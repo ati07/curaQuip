@@ -1,0 +1,564 @@
+/**
+ * Server-side data-access layer (Prisma). Each repository mirrors the method
+ * surface of the old localStorage services in src/services, but reads/writes
+ * PostgreSQL. Every record returns the exact domain shape stored in the `data`
+ * jsonb column, so API responses match src/types verbatim.
+ *
+ * Records created here default to `isMockData: false` — only the seed script
+ * sets it true. See docs/PROGRESS.md.
+ */
+import 'server-only';
+import { prisma } from '@/lib/prisma';
+import type {
+  Product,
+  Category,
+  Order,
+  RentalRecord,
+  Customer,
+  BlogPost,
+  FAQItem,
+  Banner,
+  Enquiry,
+  Coupon,
+  SiteSettings,
+  RepairRequest,
+  RepairServicePackage,
+  RepairStatus,
+} from '@/types';
+import type { Prisma } from '@prisma/client';
+
+// jsonb round-trips lose `undefined`; also satisfies Prisma's InputJsonValue.
+const json = (o: unknown): Prisma.InputJsonValue => JSON.parse(JSON.stringify(o));
+const today = () => new Date().toISOString().split('T')[0];
+
+// ---------------- PRODUCTS ----------------
+export const productRepo = {
+  async getAll(): Promise<Product[]> {
+    const rows = await prisma.product.findMany({ orderBy: { createdAt: 'desc' } });
+    return rows.map((r) => r.data as unknown as Product);
+  },
+
+  async getById(id: string): Promise<Product | null> {
+    const row = await prisma.product.findUnique({ where: { id } });
+    return row ? (row.data as unknown as Product) : null;
+  },
+
+  async create(input: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<Product> {
+    const product: Product = {
+      ...(input as Product),
+      id: `prod-${Date.now()}`,
+      createdAt: today(),
+      updatedAt: today(),
+    };
+    await prisma.product.create({
+      data: {
+        id: product.id,
+        slug: product.slug,
+        sku: product.sku,
+        categoryId: product.categoryId,
+        type: product.type,
+        status: product.status,
+        brand: product.brand,
+        featured: !!product.featured,
+        bestSeller: !!product.bestSeller,
+        rating: product.rating ?? 0,
+        isMockData: false,
+        data: json(product),
+      },
+    });
+    return product;
+  },
+
+  async update(id: string, updates: Partial<Product>): Promise<Product | null> {
+    const existing = await prisma.product.findUnique({ where: { id } });
+    if (!existing) return null;
+    const merged: Product = {
+      ...(existing.data as unknown as Product),
+      ...updates,
+      updatedAt: today(),
+    };
+    await prisma.product.update({
+      where: { id },
+      data: {
+        slug: merged.slug,
+        sku: merged.sku,
+        categoryId: merged.categoryId,
+        type: merged.type,
+        status: merged.status,
+        brand: merged.brand,
+        featured: !!merged.featured,
+        bestSeller: !!merged.bestSeller,
+        rating: merged.rating ?? 0,
+        data: json(merged),
+      },
+    });
+    return merged;
+  },
+
+  async delete(id: string): Promise<boolean> {
+    await prisma.product.delete({ where: { id } }).catch(() => null);
+    return true;
+  },
+
+  async duplicate(id: string): Promise<Product | null> {
+    const product = await this.getById(id);
+    if (!product) return null;
+    const cloned = {
+      ...product,
+      name: `${product.name} (Copy)`,
+      slug: `${product.slug}-copy-${Date.now().toString().slice(-4)}`,
+      sku: `${product.sku}-CPY`,
+      status: 'draft' as const,
+    };
+    delete (cloned as Partial<Product>).id;
+    delete (cloned as Partial<Product>).createdAt;
+    delete (cloned as Partial<Product>).updatedAt;
+    return this.create(cloned);
+  },
+};
+
+// ---------------- CATEGORIES ----------------
+export const categoryRepo = {
+  async getAll(): Promise<Category[]> {
+    const [rows, products] = await Promise.all([
+      prisma.category.findMany({ orderBy: { sortOrder: 'asc' } }),
+      prisma.product.findMany({ select: { categoryId: true } }),
+    ]);
+    return rows.map((r) => {
+      const c = r.data as unknown as Category;
+      return { ...c, productCount: products.filter((p) => p.categoryId === c.id).length };
+    });
+  },
+
+  async create(input: Omit<Category, 'id'>): Promise<Category> {
+    const category: Category = { ...(input as Category), id: `cat-${Date.now()}` };
+    await prisma.category.create({
+      data: {
+        id: category.id,
+        slug: category.slug,
+        parentId: category.parentId ?? null,
+        sortOrder: category.sortOrder ?? 0,
+        isActive: category.isActive ?? true,
+        isMockData: false,
+        data: json(category),
+      },
+    });
+    return category;
+  },
+
+  async update(id: string, updates: Partial<Category>): Promise<Category | null> {
+    const existing = await prisma.category.findUnique({ where: { id } });
+    if (!existing) return null;
+    const merged: Category = { ...(existing.data as unknown as Category), ...updates };
+    await prisma.category.update({
+      where: { id },
+      data: {
+        slug: merged.slug,
+        parentId: merged.parentId ?? null,
+        sortOrder: merged.sortOrder ?? 0,
+        isActive: merged.isActive ?? true,
+        data: json(merged),
+      },
+    });
+    return merged;
+  },
+
+  async delete(id: string): Promise<boolean> {
+    await prisma.category.delete({ where: { id } }).catch(() => null);
+    return true;
+  },
+};
+
+// ---------------- ORDERS ----------------
+export const orderRepo = {
+  async getAll(): Promise<Order[]> {
+    const rows = await prisma.order.findMany({ orderBy: { createdAt: 'desc' } });
+    return rows.map((r) => r.data as unknown as Order);
+  },
+
+  async getById(id: string): Promise<Order | null> {
+    const row = await prisma.order.findUnique({ where: { id } });
+    return row ? (row.data as unknown as Order) : null;
+  },
+
+  async create(
+    input: Omit<Order, 'id' | 'orderNumber' | 'createdAt' | 'updatedAt' | 'deliveryTimeline'>
+  ): Promise<Order> {
+    const now = new Date().toISOString();
+    const order: Order = {
+      ...(input as Order),
+      id: `ord-${Date.now()}`,
+      orderNumber: `CQ-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      createdAt: now,
+      updatedAt: now,
+      deliveryTimeline: [
+        {
+          status: 'Confirmed',
+          timestamp: new Date().toLocaleString(),
+          description: 'Order placed successfully and payment authorized.',
+        },
+      ],
+    };
+    await prisma.order.create({
+      data: {
+        id: order.id,
+        orderNumber: order.orderNumber,
+        customerId: order.customerId,
+        status: order.status,
+        paymentStatus: String(order.paymentStatus),
+        isMockData: false,
+        data: json(order),
+      },
+    });
+
+    // Auto-create a rental record if the order contains a rental item.
+    const rentalItem = order.items.find((i) => i.orderType === 'rent');
+    if (rentalItem) {
+      const startDate = order.rentalStartDate || today();
+      const endDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      await rentalRepo.create({
+        orderId: order.id,
+        customerId: order.customerId,
+        customerName: order.customerName,
+        customerPhone: order.customerPhone,
+        customerEmail: order.customerEmail,
+        productId: rentalItem.productId,
+        productName: rentalItem.productName,
+        productImage: rentalItem.productImage,
+        startDate,
+        endDate,
+        duration: rentalItem.rentalDuration || 'monthly',
+        monthlyAmount: rentalItem.unitPrice,
+        totalAmount: rentalItem.totalPrice,
+        securityDeposit: Math.round(rentalItem.unitPrice * 0.5),
+        status: 'Upcoming',
+        deliveryAddress: `${order.shippingAddress.addressLine1}, ${order.shippingAddress.city}`,
+        notes: order.notes,
+      });
+    }
+    return order;
+  },
+
+  async updateStatus(id: string, status: Order['status'], note?: string): Promise<Order | null> {
+    const existing = await prisma.order.findUnique({ where: { id } });
+    if (!existing) return null;
+    const order = existing.data as unknown as Order;
+    order.status = status;
+    order.updatedAt = new Date().toISOString();
+    order.deliveryTimeline = [
+      ...order.deliveryTimeline,
+      { status, timestamp: new Date().toLocaleString(), description: note || `Status updated to ${status}.` },
+    ];
+    await prisma.order.update({ where: { id }, data: { status, data: json(order) } });
+    return order;
+  },
+};
+
+// ---------------- RENTALS ----------------
+export const rentalRepo = {
+  async getAll(): Promise<RentalRecord[]> {
+    const rows = await prisma.rental.findMany({ orderBy: { createdAt: 'desc' } });
+    return rows.map((r) => r.data as unknown as RentalRecord);
+  },
+
+  async getById(id: string): Promise<RentalRecord | null> {
+    const row = await prisma.rental.findUnique({ where: { id } });
+    return row ? (row.data as unknown as RentalRecord) : null;
+  },
+
+  async create(input: Omit<RentalRecord, 'id' | 'rentalId'>): Promise<RentalRecord> {
+    const record: RentalRecord = {
+      ...(input as RentalRecord),
+      id: `rent-${Date.now()}`,
+      rentalId: `RNT-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+    };
+    await prisma.rental.create({
+      data: {
+        id: record.id,
+        rentalId: record.rentalId,
+        orderId: record.orderId,
+        customerId: record.customerId,
+        productId: record.productId,
+        status: record.status,
+        isMockData: false,
+        data: json(record),
+      },
+    });
+    return record;
+  },
+
+  async updateStatus(id: string, status: RentalRecord['status']): Promise<RentalRecord | null> {
+    const existing = await prisma.rental.findUnique({ where: { id } });
+    if (!existing) return null;
+    const record = existing.data as unknown as RentalRecord;
+    record.status = status;
+    await prisma.rental.update({ where: { id }, data: { status, data: json(record) } });
+    return record;
+  },
+
+  async extendRental(id: string, monthsToAdd: number): Promise<RentalRecord | null> {
+    const existing = await prisma.rental.findUnique({ where: { id } });
+    if (!existing) return null;
+    const r = existing.data as unknown as RentalRecord;
+    const currentEnd = new Date(r.endDate);
+    currentEnd.setMonth(currentEnd.getMonth() + monthsToAdd);
+    const newEndDate = currentEnd.toISOString().split('T')[0];
+    const extraAmount = r.monthlyAmount * monthsToAdd;
+    r.renewalHistory = r.renewalHistory || [];
+    r.renewalHistory.push({
+      extendedAt: today(),
+      previousEndDate: r.endDate,
+      newEndDate,
+      additionalAmount: extraAmount,
+    });
+    r.endDate = newEndDate;
+    r.totalAmount += extraAmount;
+    r.status = 'Active';
+    await prisma.rental.update({ where: { id }, data: { status: r.status, data: json(r) } });
+    return r;
+  },
+};
+
+// ---------------- CUSTOMERS ----------------
+export const customerRepo = {
+  async getAll(): Promise<Customer[]> {
+    const rows = await prisma.customer.findMany({ orderBy: { createdAt: 'desc' } });
+    return rows.map((r) => r.data as unknown as Customer);
+  },
+
+  async getById(id: string): Promise<Customer | null> {
+    const row = await prisma.customer.findUnique({ where: { id } });
+    return row ? (row.data as unknown as Customer) : null;
+  },
+
+  async update(id: string, updates: Partial<Customer>): Promise<Customer | null> {
+    const existing = await prisma.customer.findUnique({ where: { id } });
+    if (!existing) return null;
+    const merged: Customer = { ...(existing.data as unknown as Customer), ...updates };
+    await prisma.customer.update({
+      where: { id },
+      data: { email: merged.email, status: merged.status, data: json(merged) },
+    });
+    return merged;
+  },
+};
+
+// ---------------- BLOG ----------------
+export const blogRepo = {
+  async getAll(): Promise<BlogPost[]> {
+    const rows = await prisma.blogPost.findMany({ orderBy: { publishedAt: 'desc' } });
+    return rows.map((r) => r.data as unknown as BlogPost);
+  },
+
+  async create(input: Omit<BlogPost, 'id' | 'publishedAt'>): Promise<BlogPost> {
+    const post: BlogPost = { ...(input as BlogPost), id: `blog-${Date.now()}`, publishedAt: today() };
+    await prisma.blogPost.create({
+      data: {
+        id: post.id,
+        slug: post.slug,
+        status: post.status,
+        isMockData: false,
+        data: json(post),
+        publishedAt: new Date(post.publishedAt),
+      },
+    });
+    return post;
+  },
+
+  async update(id: string, updates: Partial<BlogPost>): Promise<BlogPost | null> {
+    const existing = await prisma.blogPost.findUnique({ where: { id } });
+    if (!existing) return null;
+    const merged: BlogPost = { ...(existing.data as unknown as BlogPost), ...updates };
+    await prisma.blogPost.update({
+      where: { id },
+      data: { slug: merged.slug, status: merged.status, data: json(merged) },
+    });
+    return merged;
+  },
+
+  async delete(id: string): Promise<boolean> {
+    await prisma.blogPost.delete({ where: { id } }).catch(() => null);
+    return true;
+  },
+};
+
+// ---------------- CMS: FAQ / BANNER / ENQUIRY / COUPON / SETTINGS ----------------
+export const faqRepo = {
+  async getAll(): Promise<FAQItem[]> {
+    const rows = await prisma.faq.findMany({ orderBy: { sortOrder: 'asc' } });
+    return rows.map((r) => r.data as unknown as FAQItem);
+  },
+  async save(input: Omit<FAQItem, 'id'>, id?: string): Promise<FAQItem> {
+    if (id) {
+      const existing = await prisma.faq.findUnique({ where: { id } });
+      if (existing) {
+        const merged: FAQItem = { ...(existing.data as unknown as FAQItem), ...input, id };
+        await prisma.faq.update({
+          where: { id },
+          data: { category: merged.category, sortOrder: merged.sortOrder ?? 0, isActive: merged.isActive ?? true, data: json(merged) },
+        });
+        return merged;
+      }
+    }
+    const faq: FAQItem = { ...(input as FAQItem), id: `faq-${Date.now()}` };
+    await prisma.faq.create({
+      data: { id: faq.id, category: faq.category, sortOrder: faq.sortOrder ?? 0, isActive: faq.isActive ?? true, isMockData: false, data: json(faq) },
+    });
+    return faq;
+  },
+  async delete(id: string): Promise<boolean> {
+    await prisma.faq.delete({ where: { id } }).catch(() => null);
+    return true;
+  },
+};
+
+export const bannerRepo = {
+  async getAll(): Promise<Banner[]> {
+    const rows = await prisma.banner.findMany({ orderBy: { sortOrder: 'asc' } });
+    return rows.map((r) => r.data as unknown as Banner);
+  },
+  async save(input: Omit<Banner, 'id'>, id?: string): Promise<Banner> {
+    if (id) {
+      const existing = await prisma.banner.findUnique({ where: { id } });
+      if (existing) {
+        const merged: Banner = { ...(existing.data as unknown as Banner), ...input, id };
+        await prisma.banner.update({
+          where: { id },
+          data: { isActive: merged.isActive ?? true, sortOrder: merged.sortOrder ?? 0, data: json(merged) },
+        });
+        return merged;
+      }
+    }
+    const banner: Banner = { ...(input as Banner), id: `ban-${Date.now()}` };
+    await prisma.banner.create({
+      data: { id: banner.id, isActive: banner.isActive ?? true, sortOrder: banner.sortOrder ?? 0, isMockData: false, data: json(banner) },
+    });
+    return banner;
+  },
+  async delete(id: string): Promise<boolean> {
+    await prisma.banner.delete({ where: { id } }).catch(() => null);
+    return true;
+  },
+};
+
+export const enquiryRepo = {
+  async getAll(): Promise<Enquiry[]> {
+    const rows = await prisma.enquiry.findMany({ orderBy: { createdAt: 'desc' } });
+    return rows.map((r) => r.data as unknown as Enquiry);
+  },
+  async create(input: Omit<Enquiry, 'id' | 'createdAt' | 'status'>): Promise<Enquiry> {
+    const enquiry: Enquiry = { ...(input as Enquiry), id: `enq-${Date.now()}`, status: 'New', createdAt: new Date().toISOString() };
+    await prisma.enquiry.create({
+      data: { id: enquiry.id, status: enquiry.status, isMockData: false, data: json(enquiry) },
+    });
+    return enquiry;
+  },
+  async updateStatus(id: string, status: Enquiry['status']): Promise<Enquiry | null> {
+    const existing = await prisma.enquiry.findUnique({ where: { id } });
+    if (!existing) return null;
+    const enquiry = existing.data as unknown as Enquiry;
+    enquiry.status = status;
+    await prisma.enquiry.update({ where: { id }, data: { status, data: json(enquiry) } });
+    return enquiry;
+  },
+};
+
+export const couponRepo = {
+  async getAll(): Promise<Coupon[]> {
+    const rows = await prisma.coupon.findMany();
+    return rows.map((r) => r.data as unknown as Coupon);
+  },
+  async save(input: Omit<Coupon, 'id' | 'usedCount'>, id?: string): Promise<Coupon> {
+    if (id) {
+      const existing = await prisma.coupon.findUnique({ where: { id } });
+      if (existing) {
+        const prev = existing.data as unknown as Coupon;
+        const merged: Coupon = { ...prev, ...input, id, usedCount: prev.usedCount };
+        await prisma.coupon.update({
+          where: { id },
+          data: { code: merged.code, isActive: merged.isActive ?? true, expiryDate: new Date(merged.expiryDate), data: json(merged) },
+        });
+        return merged;
+      }
+    }
+    const coupon: Coupon = { ...(input as Coupon), id: `coup-${Date.now()}`, usedCount: 0 };
+    await prisma.coupon.create({
+      data: { id: coupon.id, code: coupon.code, isActive: coupon.isActive ?? true, expiryDate: new Date(coupon.expiryDate), isMockData: false, data: json(coupon) },
+    });
+    return coupon;
+  },
+  async delete(id: string): Promise<boolean> {
+    await prisma.coupon.delete({ where: { id } }).catch(() => null);
+    return true;
+  },
+};
+
+export const settingsRepo = {
+  async get(): Promise<SiteSettings> {
+    const row = await prisma.settings.findUnique({ where: { id: 'site' } });
+    return row!.data as unknown as SiteSettings;
+  },
+  async update(updates: Partial<SiteSettings>): Promise<SiteSettings> {
+    const current = await this.get();
+    const merged = { ...current, ...updates };
+    await prisma.settings.upsert({
+      where: { id: 'site' },
+      create: { id: 'site', data: json(merged) },
+      update: { data: json(merged) },
+    });
+    return merged;
+  },
+};
+
+// ---------------- REPAIRS ----------------
+export const repairRepo = {
+  async getAll(): Promise<RepairRequest[]> {
+    const rows = await prisma.repairRequest.findMany({ orderBy: { createdAt: 'desc' } });
+    return rows.map((r) => r.data as unknown as RepairRequest);
+  },
+  async getById(id: string): Promise<RepairRequest | null> {
+    const row = await prisma.repairRequest.findUnique({ where: { id } });
+    return row ? (row.data as unknown as RepairRequest) : null;
+  },
+  async getPackages(): Promise<RepairServicePackage[]> {
+    const rows = await prisma.repairPackage.findMany();
+    return rows.map((r) => r.data as unknown as RepairServicePackage);
+  },
+  async create(
+    input: Omit<RepairRequest, 'id' | 'ticketNumber' | 'status' | 'createdAt' | 'updatedAt'>
+  ): Promise<RepairRequest> {
+    const now = new Date().toISOString();
+    const request: RepairRequest = {
+      ...(input as RepairRequest),
+      id: `rep-${Date.now()}`,
+      ticketNumber: `REP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+      status: 'Requested',
+      createdAt: now,
+      updatedAt: now,
+    };
+    await prisma.repairRequest.create({
+      data: { id: request.id, ticketNumber: request.ticketNumber, status: request.status, isMockData: false, data: json(request) },
+    });
+    return request;
+  },
+  async update(id: string, updates: Partial<RepairRequest>): Promise<RepairRequest | null> {
+    const existing = await prisma.repairRequest.findUnique({ where: { id } });
+    if (!existing) return null;
+    const merged: RepairRequest = {
+      ...(existing.data as unknown as RepairRequest),
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+    await prisma.repairRequest.update({
+      where: { id },
+      data: { status: merged.status, data: json(merged) },
+    });
+    return merged;
+  },
+  async updateStatus(id: string, status: RepairStatus, diagnosticNotes?: string): Promise<RepairRequest | null> {
+    return this.update(id, diagnosticNotes ? { status, diagnosticNotes } : { status });
+  },
+  async assignTechnician(id: string, technicianName: string): Promise<RepairRequest | null> {
+    return this.update(id, { assignedTechnician: technicianName, status: 'Technician Assigned' });
+  },
+};

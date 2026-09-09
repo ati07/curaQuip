@@ -1,6 +1,6 @@
 # CuraQuip — Build Progress
 
-_Last updated: 2026-09-09_
+_Last updated: 2026-09-09 (Phase 2a complete)_
 
 This document tracks what has been implemented and what remains. The project is a medical
 equipment **sales + rental + repair** platform built on Next.js 16 (App Router), React 19,
@@ -48,7 +48,7 @@ backend without touching UI code.
 
 ---
 
-## Phase 2 — Production Backend ⏳ NEXT
+## Phase 2 — Production Backend
 
 Confirmed architecture decisions:
 
@@ -57,6 +57,32 @@ Confirmed architecture decisions:
 | Database | **PostgreSQL + Prisma** |
 | Auth | **Custom JWT + bcrypt**, roles `ADMIN` / `STAFF` / `CUSTOMER` |
 | Payments | **Razorpay** (TEST keys available) — order-create → checkout → signature verification → webhook |
+
+### Phase 2a — Data layer + API ✅ COMPLETE
+Persistence is live end-to-end. The UI is untouched; the service layer now talks to a real DB.
+
+- **Prisma schema** (`prisma/schema.prisma`, Prisma 6.19.3): hybrid design — indexed scalar
+  columns for querying + a `data Json` (jsonb) blob holding the full typed domain object, so the
+  API returns shapes identical to `src/types` with zero client reshaping. Every seedable model
+  carries `isMockData Boolean @default(false)`.
+- **Migration** applied (`init`) against local PostgreSQL (`curaquip` database).
+- **Seed** (`prisma/seed.ts`, `npm run db:seed`): inserts all `INITIAL_*` datasets flagged
+  `isMockData: true`. Idempotent — deletes existing mock rows first, never touches real data.
+- **Cleanup** (`prisma/cleanup-mock.ts`, `npm run db:cleanup-mock`): purges all `isMockData: true`
+  rows across every table once real data is uploaded.
+- **Repositories** (`src/lib/repositories.ts`, `server-only`): Prisma-backed data access mirroring
+  the old service methods, including cross-entity logic (category `productCount`, order→rental
+  auto-creation, rental extension history, order/repair status transitions). App-created records
+  default `isMockData: false`.
+- **REST API** (`src/app/api/*`): 22 route handlers (list/create + id-scoped update/delete/actions).
+- **Service swap** (`src/services/index.ts`): now `fetch`es the API instead of localStorage,
+  preserving every async signature — client components are unchanged. Single-item getters remain
+  derived client-side from list fetches, as before.
+- **Verification:** `npm run build` → exit 0 (48 pages, 22 API routes); DB round-trip smoke-tested
+  (`/api/products`, `/api/categories`, `/api/settings`, `/api/repair-packages`) returning correct shapes.
+
+### Phase 2b — Auth + RBAC ⏳ NEXT
+### Phase 2c — Razorpay payments
 
 ### Security constraints (must hold)
 - **Raw card details are never stored** (PRD §31). Razorpay keys live in server env vars only.
@@ -72,11 +98,19 @@ production data can be distinguished and the seed data purged later.
   once real data has been uploaded.
 - New records created through the app/admin default to `isMockData: false`.
 
-### Planned steps
-1. Prisma schema modelling all entities (Product, Category, Order, Rental, Repair, Customer,
-   Blog, FAQ, Banner, Coupon, Enquiry, Settings, User) + `isMockData` flag.
-2. DB connection, migrations, seed script from `mockData.ts`.
-3. Swap the `src/services` layer from localStorage to API routes / server actions.
-4. Custom JWT + bcrypt auth (register/login/session), route protection + RBAC middleware.
-5. Razorpay integration (order create, checkout, signature verify, webhook).
-6. Cleanup tooling for flagged mock data.
+### Remaining steps
+1. ~~Prisma schema + `isMockData` flag.~~ ✅
+2. ~~DB connection, migrations, seed script from `mockData.ts`.~~ ✅
+3. ~~Swap the `src/services` layer from localStorage to API routes.~~ ✅
+4. ~~Cleanup tooling for flagged mock data.~~ ✅
+5. Custom JWT + bcrypt auth (register/login/session), route protection + RBAC middleware — **Phase 2b**.
+6. Razorpay integration (order create, checkout, signature verify, webhook) — **Phase 2c**.
+
+### DB commands
+| Command | Purpose |
+|---------|---------|
+| `npm run db:migrate` | Create/apply a migration (dev) |
+| `npm run db:generate` | Regenerate Prisma client |
+| `npm run db:seed` | Seed flagged mock data (idempotent) |
+| `npm run db:cleanup-mock` | Delete all `isMockData: true` rows |
+| `npm run db:studio` | Open Prisma Studio |

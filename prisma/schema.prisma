@@ -1,0 +1,186 @@
+// CuraQuip — Prisma schema
+// Hybrid model: indexed scalar columns for querying + a `data` jsonb column that
+// holds the full typed domain object (matching src/types). Every seedable table
+// carries `isMockData` so seed data can be identified and purged once real data
+// is uploaded. See docs/PROGRESS.md and prisma/cleanup-mock.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id         String   @id
+  slug       String   @unique
+  sku        String
+  categoryId String
+  type       String
+  status     String
+  brand      String
+  featured   Boolean  @default(false)
+  bestSeller Boolean  @default(false)
+  rating     Float    @default(0)
+  isMockData Boolean  @default(false)
+  data       Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([categoryId])
+  @@index([status])
+  @@index([isMockData])
+}
+
+model Category {
+  id         String   @id
+  slug       String   @unique
+  parentId   String?
+  sortOrder  Int      @default(0)
+  isActive   Boolean  @default(true)
+  isMockData Boolean  @default(false)
+  data       Json
+
+  @@index([isMockData])
+}
+
+model Order {
+  id            String   @id
+  orderNumber   String   @unique
+  customerId    String
+  status        String
+  paymentStatus String
+  isMockData    Boolean  @default(false)
+  data          Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+  @@index([isMockData])
+}
+
+model Rental {
+  id         String   @id
+  rentalId   String   @unique
+  orderId    String
+  customerId String
+  productId  String
+  status     String
+  isMockData Boolean  @default(false)
+  data       Json
+  createdAt  DateTime @default(now())
+
+  @@index([customerId])
+  @@index([status])
+  @@index([isMockData])
+}
+
+model Customer {
+  id         String   @id
+  email      String   @unique
+  status     String   @default("active")
+  isMockData Boolean  @default(false)
+  data       Json
+  createdAt  DateTime @default(now())
+
+  @@index([isMockData])
+}
+
+model BlogPost {
+  id          String   @id
+  slug        String   @unique
+  status      String
+  isMockData  Boolean  @default(false)
+  data        Json
+  publishedAt DateTime @default(now())
+
+  @@index([status])
+  @@index([isMockData])
+}
+
+model Faq {
+  id         String  @id
+  category   String
+  sortOrder  Int     @default(0)
+  isActive   Boolean @default(true)
+  isMockData Boolean @default(false)
+  data       Json
+
+  @@index([isMockData])
+}
+
+model Banner {
+  id         String  @id
+  isActive   Boolean @default(true)
+  sortOrder  Int     @default(0)
+  isMockData Boolean @default(false)
+  data       Json
+
+  @@index([isMockData])
+}
+
+model Enquiry {
+  id         String   @id
+  status     String
+  isMockData Boolean  @default(false)
+  data       Json
+  createdAt  DateTime @default(now())
+
+  @@index([status])
+  @@index([isMockData])
+}
+
+model Coupon {
+  id         String   @id
+  code       String   @unique
+  isActive   Boolean  @default(true)
+  expiryDate DateTime
+  isMockData Boolean  @default(false)
+  data       Json
+
+  @@index([isMockData])
+}
+
+model RepairRequest {
+  id           String   @id
+  ticketNumber String   @unique
+  status       String
+  isMockData   Boolean  @default(false)
+  data         Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([status])
+  @@index([isMockData])
+}
+
+model RepairPackage {
+  id         String  @id
+  isMockData Boolean @default(false)
+  data       Json
+
+  @@index([isMockData])
+}
+
+// Singleton site settings — one row (id = "site").
+model Settings {
+  id   String @id @default("site")
+  data Json
+}
+
+// Auth users (Phase 2b). Real columns because auth queries filter on them.
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("CUSTOMER")
+  department   String?
+  isActive     Boolean  @default(true)
+  isMockData   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
