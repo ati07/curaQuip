@@ -21,14 +21,11 @@ import {
   Layers,
   ArrowRight,
   Wrench,
-  Sun,
-  Moon,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useCompare } from '@/context/CompareContext';
 import { useAuth } from '@/context/AuthContext';
-import { useTheme } from '@/context/ThemeContext';
 import { Product, Category, SiteSettings } from '@/types';
 import { ProductService, CategoryService, CMSService } from '@/services';
 import CartDrawer from '@/components/cart/CartDrawer';
@@ -39,7 +36,6 @@ export default function Header() {
   const { wishlist } = useWishlist();
   const { compareList } = useCompare();
   const { user, role, loginAs, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
@@ -275,17 +271,6 @@ export default function Header() {
 
             {/* Right Quick Actions */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto md:ml-0">
-              {/* Theme Toggle */}
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="p-2.5 rounded-xl text-slate-700 hover:text-teal-700 hover:bg-slate-100 transition-colors"
-                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                aria-label="Toggle color theme"
-              >
-                {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-              </button>
-
               {/* Compare Button */}
               <Link
                 href="/compare"

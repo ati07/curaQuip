@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { useTheme } from '@/context/ThemeContext';
 import {
   LayoutDashboard,
   Package,
@@ -27,8 +26,6 @@ import {
   Megaphone,
   Settings,
   UserCog,
-  Sun,
-  Moon,
 } from 'lucide-react';
 
 const NAV_GROUPS: {
@@ -86,10 +83,9 @@ const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { loginAs } = useAuth();
-  const { theme, toggleTheme } = useTheme();
 
   return (
-    <div className="cq-admin min-h-screen flex bg-slate-900 text-slate-100">
+    <div className="min-h-screen flex bg-slate-900 text-slate-100">
       {/* Sidebar */}
       <aside className="w-64 bg-slate-950 border-r border-slate-800 flex-col justify-between shrink-0 hidden md:flex h-screen sticky top-0">
         <div className="flex-1 min-h-0 flex flex-col">
@@ -176,15 +172,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors"
-              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              aria-label="Toggle color theme"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
             <Link
               href="/"
               target="_blank"
