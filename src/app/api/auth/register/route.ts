@@ -1,13 +1,25 @@
 import { NextResponse } from 'next/server';
-import { userRepo, customerRepo } from '@/lib/repositories';
+import { userRepo, customerRepo, tokenRepo } from '@/lib/repositories';
 import { hashPassword, createSession } from '@/lib/auth';
+import { createToken, TOKEN_TTL } from '@/lib/tokens';
+import { sendEmail, verificationEmail, siteUrl } from '@/lib/email';
+import { rateLimit, clientIp } from '@/lib/rate-limit';
 import type { Customer } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   try {
-    const { name, email, phone, password } = await req.json();
+    // Throttle account creation per IP.
+    const limit = rateLimit(`register:${clientIp(req)}`, 5, 60_000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: 'Too many attempts. Please try again shortly.' },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+      );
+    }
+
+    const { name, email, phone, password, organization } = await req.json();
 
     if (!name?.trim() || !email?.trim() || !password) {
       return NextResponse.json({ error: 'Name, email and password are required.' }, { status: 400 });
@@ -31,6 +43,7 @@ export async function POST(req: Request) {
       name: name.trim(),
       email: normalizedEmail,
       phone: phone?.trim() || '',
+      organization: organization?.trim() || undefined,
       totalOrders: 0,
       activeRentals: 0,
       totalSpent: 0,
@@ -40,10 +53,30 @@ export async function POST(req: Request) {
     };
     await customerRepo.create(profile);
 
+    // Issue an email-verification link. Failure to send must not break signup —
+    // the user can resend from their account page.
+    try {
+      const { raw, hash } = createToken();
+      await tokenRepo.create({
+        userId: user.id,
+        tokenHash: hash,
+        type: 'EMAIL_VERIFY',
+        expiresAt: new Date(Date.now() + TOKEN_TTL.EMAIL_VERIFY),
+      });
+      const link = `${siteUrl()}/auth/verify-email?token=${raw}`;
+      const mail = verificationEmail(user.name, link);
+      await sendEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text });
+    } catch (mailErr) {
+      console.error('[api/auth/register] verification email failed', mailErr);
+    }
+
     await createSession({ sub: user.id, email: user.email, name: user.name, role: 'CUSTOMER', phone: profile.phone });
 
     return NextResponse.json(
-      { user: { id: user.id, name: user.name, email: user.email, phone: profile.phone, role: 'CUSTOMER' }, profile },
+      {
+        user: { id: user.id, name: user.name, email: user.email, phone: profile.phone, role: 'CUSTOMER', emailVerified: false },
+        profile,
+      },
       { status: 201 }
     );
   } catch (err) {

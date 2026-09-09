@@ -82,7 +82,10 @@ const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { loginAs } = useAuth();
+  const { user, logout } = useAuth();
+  const initials = user?.name
+    ? user.name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()
+    : 'CQ';
 
   return (
     <div className="min-h-screen flex bg-slate-900 text-slate-100">
@@ -140,21 +143,27 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="p-4 border-t border-slate-800 space-y-3">
           <div className="flex items-center gap-3 px-2">
             <div className="w-8 h-8 rounded-full bg-teal-600 text-white font-black text-xs flex items-center justify-center">
-              AD
+              {initials}
             </div>
             <div className="truncate">
-              <div className="text-xs font-bold text-white truncate">Administrator</div>
-              <div className="text-[10px] text-slate-400">admin@curaequip.com</div>
+              <div className="text-xs font-bold text-white truncate">{user?.name ?? 'Staff'}</div>
+              <div className="text-[10px] text-slate-400 truncate">{user?.email ?? ''}</div>
             </div>
           </div>
 
           <Link
             href="/"
-            onClick={() => loginAs('CUSTOMER')}
             className="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-bold flex items-center justify-center gap-2 border border-slate-800 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Return to Customer Store
           </Link>
+          <button
+            type="button"
+            onClick={() => logout()}
+            className="w-full py-2.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-bold flex items-center justify-center gap-2 border border-rose-500/20 transition-colors"
+          >
+            Sign Out
+          </button>
         </div>
       </aside>
 

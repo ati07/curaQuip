@@ -12,12 +12,15 @@ export interface UserSession {
   email: string;
   phone: string;
   role: UserRole;
+  emailVerified?: boolean;
   avatar?: string;
 }
 
 interface AuthResult {
   success: boolean;
   error?: string;
+  role?: UserRole;
+  emailVerified?: boolean;
 }
 
 interface AuthContextType {
@@ -25,30 +28,21 @@ interface AuthContextType {
   customerProfile: Customer | null;
   role: UserRole;
   loading: boolean;
-  loginAs: (role: UserRole, email?: string) => Promise<void>;
-  login: (email: string, password?: string, role?: UserRole) => Promise<AuthResult>;
+  login: (email: string, password: string) => Promise<AuthResult>;
   signup: (details: {
     name: string;
     email: string;
     phone: string;
-    password?: string;
-    role?: UserRole;
+    password: string;
     organization?: string;
   }) => Promise<AuthResult>;
   logout: () => Promise<void>;
+  resendVerification: () => Promise<AuthResult>;
   updateProfile: (updated: Partial<Customer>) => void;
   addAddress: (address: ShippingAddress) => void;
   isAuthenticated: boolean;
   isAdmin: boolean;
 }
-
-// Demo credentials (match the seeded users + sign-in page presets). Used by the
-// one-click role switcher so it establishes a real server session.
-const DEMO_CREDENTIALS: Record<UserRole, { email: string; password: string }> = {
-  ADMIN: { email: 'admin@curaquip.com', password: 'admin2026@secure' },
-  STAFF: { email: 'staff@curaquip.com', password: 'tech2026@secure' },
-  CUSTOMER: { email: 'aarav.malhotra@example.com', password: 'patient2026@care' },
-};
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -85,7 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [applySession]);
 
   const login = useCallback(
-    async (email: string, password?: string): Promise<AuthResult> => {
+    async (email: string, password: string): Promise<AuthResult> => {
       try {
         const res = await fetch('/api/auth/login', {
           method: 'POST',
@@ -96,7 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!res.ok) return { success: false, error: data.error || 'Sign in failed.' };
         applySession(data.user, data.profile ?? null);
         showToast(`Welcome back, ${data.user.name}`, 'success');
-        return { success: true };
+        return { success: true, role: data.user.role, emailVerified: data.user.emailVerified };
       } catch {
         return { success: false, error: 'Network error. Please try again.' };
       }
@@ -104,21 +98,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [applySession, showToast]
   );
 
-  const loginAs = useCallback(
-    async (role: UserRole) => {
-      const creds = DEMO_CREDENTIALS[role];
-      await login(creds.email, creds.password);
-    },
-    [login]
-  );
-
   const signup = useCallback(
     async (details: {
       name: string;
       email: string;
       phone: string;
-      password?: string;
-      role?: UserRole; // accepted for API compatibility but ignored — server forces CUSTOMER
+      password: string;
       organization?: string;
     }): Promise<AuthResult> => {
       try {
@@ -130,13 +115,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             email: details.email,
             phone: details.phone,
             password: details.password,
+            organization: details.organization,
           }),
         });
         const data = await res.json();
         if (!res.ok) return { success: false, error: data.error || 'Registration failed.' };
         applySession(data.user, data.profile ?? null);
         showToast(`Account created! Welcome, ${data.user.name}`, 'success');
-        return { success: true };
+        return { success: true, role: data.user.role, emailVerified: data.user.emailVerified };
       } catch {
         return { success: false, error: 'Network error. Please try again.' };
       }
@@ -153,6 +139,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     applySession(null, null);
     showToast('Logged out of session', 'info');
   }, [applySession, showToast]);
+
+  // Re-send the email-verification link to the signed-in user's address.
+  const resendVerification = useCallback(async (): Promise<AuthResult> => {
+    try {
+      const res = await fetch('/api/auth/resend-verification', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { success: false, error: data.error || 'Could not send the verification email.' };
+      showToast('Verification email sent — check your inbox.', 'success');
+      return { success: true };
+    } catch {
+      return { success: false, error: 'Network error. Please try again.' };
+    }
+  }, [showToast]);
 
   // Local-only profile edit (self-service persistence is a Phase 2b follow-up;
   // customer PATCH is admin-scoped). Keeps the account UI responsive.
@@ -189,10 +188,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         customerProfile,
         role: user?.role || 'CUSTOMER',
         loading,
-        loginAs,
         login,
         signup,
         logout,
+        resendVerification,
         updateProfile,
         addAddress,
         isAuthenticated: !!user,

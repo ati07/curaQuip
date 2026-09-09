@@ -24,7 +24,14 @@ export async function POST(req: Request) {
     await createSession({ sub: user.id, email: user.email, name: user.name, role: user.role as Role, phone });
 
     return NextResponse.json({
-      user: { id: user.id, name: user.name, email: user.email, phone, role: user.role },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone,
+        role: user.role,
+        emailVerified: !!user.emailVerified,
+      },
       profile,
     });
   } catch (err) {
