@@ -1,6 +1,6 @@
 # CuraQuip — Build Progress
 
-_Last updated: 2026-09-09 (Phase 2b complete)_
+_Last updated: 2026-09-09 (Phase 2c complete — online purchases)_
 
 This document tracks what has been implemented and what remains. The project is a medical
 equipment **sales + rental + repair** platform built on Next.js 16 (App Router), React 19,
@@ -109,7 +109,49 @@ protected.
   PII/mutations, guests get **401**. (Note: `npm start` serves over plain HTTP where the `secure`
   cookie won't round-trip; production must be behind HTTPS.)
 
-### Phase 2c — Razorpay payments ⏳ NEXT
+### Phase 2c — Razorpay payments ✅ COMPLETE (online purchases)
+One-time online payments (card / UPI / net banking) are wired end-to-end through
+Razorpay's hosted Checkout. Cash-on-delivery is unchanged. **Scope:** one-time
+purchases only — rental deposits / recurring auto-debit are intentionally out of
+scope for this phase.
+
+- **Server helper** (`src/lib/razorpay.ts`, `server-only`): talks to the Razorpay
+  REST API via Basic auth (no extra dependency) to create orders; verifies the
+  Checkout payment signature and webhook signature with Node `crypto`
+  (constant-time compare). Keys come from env only; the publishable `key_id` is
+  the only value sent to the browser (it is not a secret).
+- **Flow:** checkout creates our order as `Pending` → `POST /api/payments/order`
+  creates a matching Razorpay order using the amount **from our persisted order**
+  (never the client) → Razorpay Checkout modal (`src/lib/razorpayCheckout.ts`)
+  → `POST /api/payments/verify` validates the signature and settles the order
+  `Paid`/`Confirmed`. COD confirms immediately with no online step.
+- **Webhook** (`POST /api/payments/webhook`): authoritative backstop. Verifies the
+  `x-razorpay-signature` HMAC against the raw body; handles `payment.captured` /
+  `order.paid` / `payment.failed`. Idempotent — a re-delivered event or a
+  duplicate verify call never double-settles (`orderRepo.markPaid` is a no-op once
+  Paid).
+- **Repo** (`src/lib/repositories.ts`): `orderRepo.attachRazorpayOrder`,
+  `markPaid`, `markPaymentFailed`, `getByRazorpayOrderId`. Razorpay ids live in the
+  order's jsonb `data` blob — **no schema migration**.
+- **Rate limiting** (`src/lib/rate-limit.ts`): in-memory fixed-window guard on the
+  payment order/verify endpoints (PRD §43). Per-process only — back with Redis for
+  multi-instance production.
+- **Proxy**: `/api/payments/{order,verify,webhook}` added to the public-POST
+  allowlist (guest checkout); each is self-guarded by signature + server-side amount.
+- **Admin Payments** page already derives from `order.paymentStatus`, so verified
+  payments show as **Paid** automatically.
+- **Verification:** `npm run build` → exit 0 (48 pages; the 3 payment routes
+  registered). Live Razorpay test-mode smoke test pending real keys in `.env`.
+
+#### Required env (`.env`)
+```
+RAZORPAY_KEY_ID="rzp_test_xxxxxxxx"
+RAZORPAY_KEY_SECRET="xxxxxxxx"
+RAZORPAY_WEBHOOK_SECRET="xxxxxxxx"   # matches the secret set on the dashboard webhook
+```
+Webhook URL to register in the Razorpay dashboard (must be publicly reachable —
+use a tunnel like ngrok in dev): `https://<host>/api/payments/webhook`, events
+`payment.captured`, `payment.failed`, `order.paid`.
 
 ### Security constraints (must hold)
 - **Raw card details are never stored** (PRD §31). Razorpay keys live in server env vars only.
@@ -131,7 +173,7 @@ production data can be distinguished and the seed data purged later.
 3. ~~Swap the `src/services` layer from localStorage to API routes.~~ ✅
 4. ~~Cleanup tooling for flagged mock data.~~ ✅
 5. ~~Custom JWT + bcrypt auth (register/login/session), route protection + RBAC middleware.~~ ✅
-6. Razorpay integration (order create, checkout, signature verify, webhook) — **Phase 2c**.
+6. ~~Razorpay integration (order create, checkout, signature verify, webhook).~~ ✅ (one-time purchases)
 
 ### DB commands
 | Command | Purpose |

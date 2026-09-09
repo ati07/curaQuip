@@ -252,6 +252,81 @@ export const orderRepo = {
     await prisma.order.update({ where: { id }, data: { status, data: json(order) } });
     return order;
   },
+
+  /** Attach a created Razorpay order id to our order (before checkout). */
+  async attachRazorpayOrder(id: string, razorpayOrderId: string): Promise<Order | null> {
+    const existing = await prisma.order.findUnique({ where: { id } });
+    if (!existing) return null;
+    const order = existing.data as unknown as Order;
+    order.razorpayOrderId = razorpayOrderId;
+    order.updatedAt = new Date().toISOString();
+    await prisma.order.update({ where: { id }, data: { data: json(order) } });
+    return order;
+  },
+
+  /**
+   * Mark an order paid after a verified Razorpay payment. Idempotent: if the
+   * order is already marked Paid it is returned unchanged. `expectedRazorpayOrderId`
+   * guards against settling an order against a mismatched Razorpay order.
+   */
+  async markPaid(
+    id: string,
+    payment: { razorpayPaymentId: string; expectedRazorpayOrderId?: string }
+  ): Promise<Order | null> {
+    const existing = await prisma.order.findUnique({ where: { id } });
+    if (!existing) return null;
+    const order = existing.data as unknown as Order;
+
+    if (
+      payment.expectedRazorpayOrderId &&
+      order.razorpayOrderId &&
+      order.razorpayOrderId !== payment.expectedRazorpayOrderId
+    ) {
+      return null;
+    }
+
+    if (String(order.paymentStatus).toLowerCase() === 'paid') return order;
+
+    order.paymentStatus = 'Paid';
+    order.status = 'Confirmed';
+    order.razorpayPaymentId = payment.razorpayPaymentId;
+    order.updatedAt = new Date().toISOString();
+    order.deliveryTimeline = [
+      ...(order.deliveryTimeline || []),
+      {
+        status: 'Confirmed',
+        timestamp: new Date().toLocaleString(),
+        description: 'Online payment captured and verified.',
+      },
+    ];
+    await prisma.order.update({
+      where: { id },
+      data: { status: order.status, paymentStatus: 'Paid', data: json(order) },
+    });
+    return order;
+  },
+
+  /** Mark an order's payment failed (e.g. from a webhook). Idempotent. */
+  async markPaymentFailed(id: string): Promise<Order | null> {
+    const existing = await prisma.order.findUnique({ where: { id } });
+    if (!existing) return null;
+    const order = existing.data as unknown as Order;
+    if (String(order.paymentStatus).toLowerCase() === 'paid') return order; // don't override a capture
+    order.paymentStatus = 'failed';
+    order.updatedAt = new Date().toISOString();
+    await prisma.order.update({
+      where: { id },
+      data: { paymentStatus: 'failed', data: json(order) },
+    });
+    return order;
+  },
+
+  /** Look up an order by its linked Razorpay order id (used by the webhook). */
+  async getByRazorpayOrderId(razorpayOrderId: string): Promise<Order | null> {
+    const rows = await prisma.order.findMany({ orderBy: { createdAt: 'desc' } });
+    const match = rows.find((r) => (r.data as unknown as Order).razorpayOrderId === razorpayOrderId);
+    return match ? (match.data as unknown as Order) : null;
+  },
 };
 
 // ---------------- RENTALS ----------------

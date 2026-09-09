@@ -8,7 +8,8 @@ import Footer from '@/components/layout/Footer';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { OrderService } from '@/services';
+import { OrderService, PaymentService } from '@/services';
+import { loadRazorpay } from '@/lib/razorpayCheckout';
 import { ShippingAddress, OrderItem } from '@/types';
 import {
   ShieldCheck,
@@ -83,6 +84,8 @@ export default function CheckoutPage() {
 
     setIsSubmitting(true);
 
+    const isCOD = formData.paymentMethod === 'COD';
+
     try {
       const shippingAddress: ShippingAddress = {
         id: `addr-${Date.now()}`,
@@ -112,6 +115,8 @@ export default function CheckoutPage() {
       const orderType: 'purchase' | 'rental' | 'mixed' =
         hasRentalItems && hasBuyItems ? 'mixed' : hasRentalItems ? 'rental' : 'purchase';
 
+      // Online payments start Pending and are settled only after Razorpay
+      // verifies the signature. COD is confirmed immediately (pay on delivery).
       const newOrder = await OrderService.create({
         customerId: user?.id || 'cust-1',
         customerName: formData.fullName,
@@ -125,8 +130,8 @@ export default function CheckoutPage() {
         deliveryFee,
         total,
         totalAmount: total,
-        status: 'Confirmed',
-        paymentStatus: formData.paymentMethod === 'COD' ? 'Pending' : 'Paid',
+        status: isCOD ? 'Confirmed' : 'Pending',
+        paymentStatus: 'Pending',
         paymentMethod: formData.paymentMethod,
         shippingAddress,
         billingAddress: shippingAddress,
@@ -136,13 +141,59 @@ export default function CheckoutPage() {
         })`,
       });
 
-      clearCart();
-      showToast('Order confirmed successfully!', 'success');
-      router.push(`/order-success/${newOrder.id}`);
+      // Cash / pay-on-delivery: no online payment step.
+      if (isCOD) {
+        clearCart();
+        showToast('Order confirmed successfully!', 'success');
+        router.push(`/order-success/${newOrder.id}`);
+        return;
+      }
+
+      // Online payment via Razorpay Checkout.
+      const rzp = await PaymentService.createRazorpayOrder(newOrder.id);
+      const Razorpay = await loadRazorpay();
+
+      const instance = new Razorpay({
+        key: rzp.keyId,
+        amount: rzp.amount,
+        currency: rzp.currency,
+        name: 'CuraQuip Medical',
+        description: `Order ${rzp.orderNumber}`,
+        order_id: rzp.razorpayOrderId,
+        prefill: rzp.prefill,
+        notes: { orderId: newOrder.id },
+        theme: { color: '#0d9488' },
+        handler: async (response) => {
+          try {
+            await PaymentService.verify({
+              orderId: newOrder.id,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+            clearCart();
+            showToast('Payment successful! Order confirmed.', 'success');
+          } catch (verifyErr) {
+            console.error(verifyErr);
+            // Payment likely captured; the webhook will reconcile. Don't block the user.
+            clearCart();
+            showToast('Payment received — confirming your order shortly.', 'info');
+          } finally {
+            router.push(`/order-success/${newOrder.id}`);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setIsSubmitting(false);
+            showToast('Payment cancelled. Your order is saved as pending.', 'info');
+          },
+        },
+      });
+
+      instance.open();
     } catch (err) {
       console.error(err);
       showToast('Failed to place order. Please try again.', 'error');
-    } finally {
       setIsSubmitting(false);
     }
   };
@@ -562,11 +613,12 @@ export default function CheckoutPage() {
                     className="w-full py-3.5 px-6 rounded-2xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-black text-sm text-center transition-all flex items-center justify-center gap-2 shadow-lg shadow-teal-600/25"
                   >
                     {isSubmitting ? (
-                      <span>Processing Order...</span>
+                      <span>Processing…</span>
                     ) : (
                       <>
                         <ShieldCheck className="w-4 h-4" />
-                        Confirm &amp; Place Order • ₹{total.toLocaleString('en-IN')}
+                        {formData.paymentMethod === 'COD' ? 'Confirm & Place Order' : 'Pay Securely'} • ₹
+                        {total.toLocaleString('en-IN')}
                       </>
                     )}
                   </button>

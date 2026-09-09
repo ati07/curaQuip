@@ -203,6 +203,10 @@ export interface Order {
   tax: number;
   total: number;
   totalAmount?: number;
+  // Razorpay payment linkage (online payments). Stored in the order's jsonb
+  // blob — no schema migration needed. Card data itself is never stored.
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
   rentalStartDate?: string;
   rentalDuration?: RentalDuration;
   notes?: string;

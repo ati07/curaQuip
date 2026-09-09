@@ -3,7 +3,16 @@ import type { NextRequest } from 'next/server';
 import { SESSION_COOKIE, verifySession, type SessionPayload } from '@/lib/jwt';
 
 // Mutating API calls that must stay open to guests / customers.
-const PUBLIC_POST = new Set(['/api/enquiries', '/api/orders', '/api/repairs']);
+// Payment routes are guarded by amount-from-DB + Razorpay signature verification,
+// and the webhook by its own HMAC — so they are safe to expose without a session.
+const PUBLIC_POST = new Set([
+  '/api/enquiries',
+  '/api/orders',
+  '/api/repairs',
+  '/api/payments/order',
+  '/api/payments/verify',
+  '/api/payments/webhook',
+]);
 // GET endpoints that expose PII → restricted.
 const ADMIN_GET_PREFIXES = ['/api/customers', '/api/enquiries'];
 const AUTH_GET_PREFIXES = ['/api/orders', '/api/rentals'];

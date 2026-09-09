@@ -154,6 +154,33 @@ export const OrderService = {
   },
 };
 
+// ---------------- PAYMENTS SERVICE (Razorpay) ----------------
+export interface RazorpayOrderResponse {
+  razorpayOrderId: string;
+  amount: number; // paise
+  currency: string;
+  keyId: string;
+  orderNumber: string;
+  prefill: { name: string; email: string; contact: string };
+}
+
+export const PaymentService = {
+  /** Create a Razorpay order for one of our persisted (Pending) orders. */
+  async createRazorpayOrder(orderId: string): Promise<RazorpayOrderResponse> {
+    return apiSend<RazorpayOrderResponse>('/api/payments/order', 'POST', { orderId });
+  },
+
+  /** Verify the Razorpay Checkout result server-side; settles the order if valid. */
+  async verify(payload: {
+    orderId: string;
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }): Promise<{ success: boolean; orderId: string; paymentStatus: string; status: string }> {
+    return apiSend('/api/payments/verify', 'POST', payload);
+  },
+};
+
 // ---------------- RENTALS SERVICE ----------------
 export const RentalService = {
   async getAll(): Promise<RentalRecord[]> {
