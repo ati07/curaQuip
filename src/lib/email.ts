@@ -80,6 +80,25 @@ export function verificationEmail(name: string, link: string): { subject: string
   return { subject, html, text };
 }
 
+export function staffInviteEmail(
+  name: string,
+  link: string,
+  role: string
+): { subject: string; html: string; text: string } {
+  const roleLabel = role === 'ADMIN' ? 'Administrator' : 'Staff';
+  const subject = 'You have been invited to the CuraQuip console';
+  const html = shell(
+    'Set up your account',
+    `<p>Hi ${name || 'there'},</p>
+     <p>An administrator has created a CuraQuip console account for you with <b>${roleLabel}</b> access. Choose a password to activate your account and sign in.</p>
+     ${button(link, 'Set your password')}
+     <p style="font-size:12px;color:#64748b;">Or paste this link into your browser:<br><a href="${link}" style="color:#0d9488;word-break:break-all;">${link}</a></p>
+     <p style="font-size:12px;color:#64748b;">This link expires in 7 days. If you weren't expecting this invitation, you can ignore this email.</p>`
+  );
+  const text = `You've been invited to the CuraQuip console (${roleLabel}). Set your password: ${link} (expires in 7 days)`;
+  return { subject, html, text };
+}
+
 export function passwordResetEmail(name: string, link: string): { subject: string; html: string; text: string } {
   const subject = 'Reset your CuraQuip password';
   const html = shell(

@@ -660,6 +660,53 @@ export const repairRepo = {
 // ---------------- USERS (auth) ----------------
 // Unlike other models, User stores real columns (no jsonb blob) since it holds
 // credentials. Never expose passwordHash beyond this layer.
+
+/** A user record safe to return over the API (no passwordHash). */
+export interface SafeUser {
+  id: string;
+  email: string;
+  name: string;
+  role: 'ADMIN' | 'STAFF' | 'CUSTOMER';
+  department: string | null;
+  isActive: boolean;
+  emailVerified: boolean;
+  createdAt: string;
+}
+
+// Fields selected whenever a user is returned to callers — never passwordHash.
+const SAFE_USER_SELECT = {
+  id: true,
+  email: true,
+  name: true,
+  role: true,
+  department: true,
+  isActive: true,
+  emailVerified: true,
+  createdAt: true,
+} as const;
+
+type SafeUserRow = {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  department: string | null;
+  isActive: boolean;
+  emailVerified: Date | null;
+  createdAt: Date;
+};
+
+const toSafeUser = (u: SafeUserRow): SafeUser => ({
+  id: u.id,
+  email: u.email,
+  name: u.name,
+  role: u.role as SafeUser['role'],
+  department: u.department,
+  isActive: u.isActive,
+  emailVerified: !!u.emailVerified,
+  createdAt: u.createdAt.toISOString(),
+});
+
 export const userRepo = {
   findByEmail(email: string) {
     return prisma.user.findUnique({ where: { email: email.toLowerCase() } });
@@ -694,6 +741,78 @@ export const userRepo = {
 
   updatePassword(id: string, passwordHash: string) {
     return prisma.user.update({ where: { id }, data: { passwordHash } });
+  },
+
+  // ---- Staff & role administration (ADMIN-only, see /api/users) ----
+
+  /** All console users (ADMIN or STAFF). Customers are managed via customerRepo. */
+  async listStaff(): Promise<SafeUser[]> {
+    const rows = await prisma.user.findMany({
+      where: { role: { in: ['ADMIN', 'STAFF'] } },
+      orderBy: { createdAt: 'asc' },
+      select: SAFE_USER_SELECT,
+    });
+    return rows.map(toSafeUser);
+  },
+
+  async getSafeById(id: string): Promise<SafeUser | null> {
+    const row = await prisma.user.findUnique({ where: { id }, select: SAFE_USER_SELECT });
+    return row ? toSafeUser(row) : null;
+  },
+
+  /**
+   * Creates a staff/admin account provisioned by an admin. The account is
+   * pre-verified (the admin vouches for the address) and its passwordHash is a
+   * throwaway — the invitee sets a real password via the emailed invite link.
+   */
+  async createStaff(input: {
+    email: string;
+    name: string;
+    passwordHash: string;
+    role: 'ADMIN' | 'STAFF';
+    department?: string | null;
+    isActive?: boolean;
+  }): Promise<SafeUser> {
+    const row = await prisma.user.create({
+      data: {
+        email: input.email.toLowerCase(),
+        name: input.name,
+        passwordHash: input.passwordHash,
+        role: input.role,
+        department: input.department ?? null,
+        isActive: input.isActive ?? true,
+        emailVerified: new Date(),
+        isMockData: false,
+      },
+      select: SAFE_USER_SELECT,
+    });
+    return toSafeUser(row);
+  },
+
+  async updateStaff(
+    id: string,
+    updates: { name?: string; department?: string | null; role?: 'ADMIN' | 'STAFF'; isActive?: boolean }
+  ): Promise<SafeUser> {
+    const row = await prisma.user.update({
+      where: { id },
+      data: {
+        ...(updates.name !== undefined ? { name: updates.name } : {}),
+        ...(updates.department !== undefined ? { department: updates.department } : {}),
+        ...(updates.role !== undefined ? { role: updates.role } : {}),
+        ...(updates.isActive !== undefined ? { isActive: updates.isActive } : {}),
+      },
+      select: SAFE_USER_SELECT,
+    });
+    return toSafeUser(row);
+  },
+
+  delete(id: string) {
+    return prisma.user.delete({ where: { id } });
+  },
+
+  /** Count of admins who can currently sign in — used to prevent lockout. */
+  countActiveAdmins(): Promise<number> {
+    return prisma.user.count({ where: { role: 'ADMIN', isActive: true } });
   },
 };
 

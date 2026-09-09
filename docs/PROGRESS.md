@@ -1,6 +1,6 @@
 # CuraQuip — Build Progress
 
-_Last updated: 2026-09-10 (Phase 2d complete — auth production hardening + email verification & password reset)_
+_Last updated: 2026-09-10 (Phase 2e complete — real staff & role administration via `/api/users`)_
 
 This document tracks what has been implemented and what remains. The project is a medical
 equipment **sales + rental + repair** platform built on Next.js 16 (App Router), React 19,
@@ -209,6 +209,29 @@ verified sender/domain in Resend for production delivery). Links use `NEXT_PUBLI
 dev server: register → `emailVerified:false` → verify-email → `true` (token single-use,
 replay rejected); forgot-password generic-200 for known **and** unknown emails →
 reset-password → login with new password OK, old password 401.
+
+### Phase 2e — Staff & role administration (real `/api/users`) ✅ COMPLETE
+
+Replaced the admin **Staff & Roles** page's localStorage mock array with a real,
+DB-backed users API so admins can provision genuine staff/admin accounts.
+
+- **API** (`/api/users`, `/api/users/[id]`) — `GET` list console users (ADMIN+STAFF),
+  `POST` create + invite, `PATCH` update (name/department/role/active), `DELETE` remove,
+  `POST /[id]` resend invite. All return a **safe user shape** — `passwordHash` is never selected.
+- **RBAC:** `ADMIN_ONLY_PREFIXES = ['/api/users']` in `proxy.ts` gates every method to
+  `role === 'ADMIN'` (STAFF get 403, guests 401). The "Staff & Roles" nav item is hidden for STAFF.
+- **Invite flow (no plaintext passwords emailed):** new accounts are created pre-verified with a
+  throwaway password hash, then emailed a "set your password" link. Reuses the `PASSWORD_RESET`
+  token type (so the existing reset-password route consumes it) with a longer 7-day `INVITE_TTL`.
+  Helper: `src/lib/staff-invite.ts`; template: `staffInviteEmail()`.
+- **Lockout guards:** cannot demote/disable/remove the **last active administrator**; cannot
+  demote/disable/delete **your own** account mid-session.
+- **New repo methods** (`userRepo`): `listStaff`, `getSafeById`, `createStaff`, `updateStaff`,
+  `delete`, `countActiveAdmins` + `SafeUser` type.
+
+**Verification:** `npm run build` → exit 0; `tsc --noEmit` clean. Live smoke test (admin session):
+list ✓, unauth 401 ✓, STAFF 403 ✓, create→`invited:true` ✓, duplicate 409 ✓, PATCH ✓,
+demote-last-admin 403 ✓, self-delete 403 ✓, resend invite ✓, delete ✓ (cascades tokens).
 
 ### Security constraints (must hold)
 - **Raw card details are never stored** (PRD §31). Razorpay keys live in server env vars only.
