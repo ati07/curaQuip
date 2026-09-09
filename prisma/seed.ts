@@ -7,6 +7,7 @@
  * leaving any real data untouched, then re-inserts the seed set.
  */
 import { PrismaClient, Prisma } from '@prisma/client';
+import bcrypt from 'bcryptjs';
 import {
   INITIAL_PRODUCTS,
   INITIAL_CATEGORIES,
@@ -210,6 +211,27 @@ async function main() {
     })),
   });
   console.log(`  • ${INITIAL_REPAIR_PACKAGES.length} repair packages`);
+
+  // Demo users (auth). Credentials match the sign-in page's role presets.
+  const demoUsers = [
+    { email: 'admin@curaquip.com', name: 'Dr. Alok Verma', role: 'ADMIN', password: 'admin2026@secure', department: 'Operations HQ' },
+    { email: 'staff@curaquip.com', name: 'Rajesh Sunder', role: 'STAFF', password: 'tech2026@secure', department: 'Biomedical Servicing' },
+    { email: 'aarav.malhotra@example.com', name: 'Aarav Malhotra', role: 'CUSTOMER', password: 'patient2026@care', department: null as string | null },
+  ];
+  await prisma.user.deleteMany({ where: { isMockData: true } });
+  for (const u of demoUsers) {
+    await prisma.user.create({
+      data: {
+        email: u.email,
+        name: u.name,
+        role: u.role,
+        department: u.department,
+        passwordHash: await bcrypt.hash(u.password, 12),
+        isMockData: true,
+      },
+    });
+  }
+  console.log(`  • ${demoUsers.length} users (demo credentials)`);
 
   // Settings (singleton) — upsert, not flagged (it is configuration, not seed content).
   await prisma.settings.upsert({

@@ -1,6 +1,6 @@
 # CuraQuip — Build Progress
 
-_Last updated: 2026-09-09 (Phase 2a complete)_
+_Last updated: 2026-09-09 (Phase 2b complete)_
 
 This document tracks what has been implemented and what remains. The project is a medical
 equipment **sales + rental + repair** platform built on Next.js 16 (App Router), React 19,
@@ -81,8 +81,35 @@ Persistence is live end-to-end. The UI is untouched; the service layer now talks
 - **Verification:** `npm run build` → exit 0 (48 pages, 22 API routes); DB round-trip smoke-tested
   (`/api/products`, `/api/categories`, `/api/settings`, `/api/repair-packages`) returning correct shapes.
 
-### Phase 2b — Auth + RBAC ⏳ NEXT
-### Phase 2c — Razorpay payments
+### Phase 2b — Auth + RBAC ✅ COMPLETE
+Custom JWT + bcrypt authentication with role-based access control is live end-to-end. The UI
+sign-in/sign-up flows now establish real server sessions; the admin area and PII endpoints are
+protected.
+
+- **JWT (edge-safe)** (`src/lib/jwt.ts`, `jose` HS256): `signSession` / `verifySession` over a
+  `cq_session` httpOnly cookie (7-day expiry, `JWT_EXPIRES_IN` / `JWT_SECRET` from env). No
+  bcrypt/Prisma imports so it runs on the Edge runtime (used by the proxy).
+- **Password + session** (`src/lib/auth.ts`, `server-only`): bcrypt hashing (cost 12),
+  `createSession` / `destroySession` / `getSession` via `next/headers` cookies. Cookie is
+  `httpOnly`, `sameSite=lax`, and `secure` in production (HTTPS required in prod).
+- **User model + repo**: real credential columns on `User` (email, name, `passwordHash`, `role`,
+  `department`, `isActive`) — never stored in the jsonb blob. `userRepo` never exposes `passwordHash`.
+- **Auth API** (`src/app/api/auth/*`): `register` (forces `CUSTOMER` — role escalation is never
+  accepted from the client, PRD §43), `login`, `logout`, `me`.
+- **RBAC proxy** (`src/proxy.ts`, Next 16 `proxy` convention): protects `/admin` (staff only) and
+  `/account` (any session) pages; enforces API access — PII GETs (`/api/customers`, `/api/enquiries`)
+  are staff-only, `/api/orders` & `/api/rentals` require a session, mutations require staff except a
+  public POST allowlist for guest flows (`/api/enquiries`, `/api/orders`, `/api/repairs`).
+- **AuthContext** (`src/context/AuthContext.tsx`): rewritten to call the real API; restores session
+  from the cookie on mount, exposes `login` / `loginAs` (seeded demo credentials) / `signup` / `logout`.
+- **Demo users** seeded (`isMockData: true`): `admin@curaquip.com` / `staff@curaquip.com` /
+  `aarav.malhotra@example.com` with role presets matching the sign-in page.
+- **Verification:** `npm run build` → exit 0. Auth + RBAC smoke-tested against a dev server with a
+  persistent cookie jar — ADMIN 200s on protected GETs, CUSTOMER gets 200 on own data + **403** on
+  PII/mutations, guests get **401**. (Note: `npm start` serves over plain HTTP where the `secure`
+  cookie won't round-trip; production must be behind HTTPS.)
+
+### Phase 2c — Razorpay payments ⏳ NEXT
 
 ### Security constraints (must hold)
 - **Raw card details are never stored** (PRD §31). Razorpay keys live in server env vars only.
@@ -103,7 +130,7 @@ production data can be distinguished and the seed data purged later.
 2. ~~DB connection, migrations, seed script from `mockData.ts`.~~ ✅
 3. ~~Swap the `src/services` layer from localStorage to API routes.~~ ✅
 4. ~~Cleanup tooling for flagged mock data.~~ ✅
-5. Custom JWT + bcrypt auth (register/login/session), route protection + RBAC middleware — **Phase 2b**.
+5. ~~Custom JWT + bcrypt auth (register/login/session), route protection + RBAC middleware.~~ ✅
 6. Razorpay integration (order create, checkout, signature verify, webhook) — **Phase 2c**.
 
 ### DB commands

@@ -28,7 +28,7 @@ function SignInContent() {
 
   const [selectedRole, setSelectedRole] = useState<UserRole>('ADMIN');
   const [email, setEmail] = useState('admin@curaquip.com');
-  const [password, setPassword] = useState('••••••••••••');
+  const [password, setPassword] = useState('admin2026@secure');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -60,7 +60,11 @@ function SignInContent() {
 
     setLoading(true);
     try {
-      await login(email, password, selectedRole);
+      const result = await login(email, password, selectedRole);
+      if (!result.success) {
+        setErrorMessage(result.error || 'Unable to complete sign in. Please verify your credentials.');
+        return;
+      }
       // Redirect based on role or explicit redirect param
       if (redirectUrl) {
         router.push(redirectUrl);
@@ -78,13 +82,15 @@ function SignInContent() {
     }
   };
 
-  const handleQuickAdminLogin = () => {
-    loginAs('ADMIN', 'admin@curaquip.com');
+  const handleQuickAdminLogin = async () => {
+    setLoading(true);
+    await loginAs('ADMIN');
     router.push('/admin');
   };
 
-  const handleQuickCustomerLogin = () => {
-    loginAs('CUSTOMER', 'aarav.malhotra@example.com');
+  const handleQuickCustomerLogin = async () => {
+    setLoading(true);
+    await loginAs('CUSTOMER');
     router.push(redirectUrl || '/account');
   };
 

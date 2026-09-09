@@ -1,0 +1,62 @@
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { SESSION_COOKIE, verifySession, type SessionPayload } from '@/lib/jwt';
+
+// Mutating API calls that must stay open to guests / customers.
+const PUBLIC_POST = new Set(['/api/enquiries', '/api/orders', '/api/repairs']);
+// GET endpoints that expose PII → restricted.
+const ADMIN_GET_PREFIXES = ['/api/customers', '/api/enquiries'];
+const AUTH_GET_PREFIXES = ['/api/orders', '/api/rentals'];
+
+const isStaff = (s: SessionPayload | null) => s?.role === 'ADMIN' || s?.role === 'STAFF';
+
+function signinRedirect(req: NextRequest) {
+  const url = req.nextUrl.clone();
+  url.pathname = '/auth/signin';
+  url.searchParams.set('redirect', req.nextUrl.pathname);
+  return NextResponse.redirect(url);
+}
+
+const forbidden = () => NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+const unauthorized = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+export default async function proxy(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  const token = req.cookies.get(SESSION_COOKIE)?.value;
+  const session = token ? await verifySession(token) : null;
+
+  // ---- Protected pages ----
+  if (pathname.startsWith('/admin')) {
+    return isStaff(session) ? NextResponse.next() : signinRedirect(req);
+  }
+  if (pathname.startsWith('/account')) {
+    return session ? NextResponse.next() : signinRedirect(req);
+  }
+
+  // ---- API ----
+  if (pathname.startsWith('/api/')) {
+    if (pathname.startsWith('/api/auth/')) return NextResponse.next();
+
+    const method = req.method.toUpperCase();
+
+    if (method === 'GET' || method === 'HEAD') {
+      if (ADMIN_GET_PREFIXES.some((p) => pathname.startsWith(p))) {
+        return isStaff(session) ? NextResponse.next() : session ? forbidden() : unauthorized();
+      }
+      if (AUTH_GET_PREFIXES.some((p) => pathname.startsWith(p))) {
+        return session ? NextResponse.next() : unauthorized();
+      }
+      return NextResponse.next(); // public catalog/content
+    }
+
+    // Mutations
+    if (method === 'POST' && PUBLIC_POST.has(pathname)) return NextResponse.next();
+    return isStaff(session) ? NextResponse.next() : session ? forbidden() : unauthorized();
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ['/admin', '/admin/:path*', '/account', '/account/:path*', '/api/:path*'],
+};

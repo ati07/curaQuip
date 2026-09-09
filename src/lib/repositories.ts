@@ -331,6 +331,25 @@ export const customerRepo = {
     return row ? (row.data as unknown as Customer) : null;
   },
 
+  async getByEmail(email: string): Promise<Customer | null> {
+    const row = await prisma.customer.findUnique({ where: { email: email.toLowerCase() } });
+    return row ? (row.data as unknown as Customer) : null;
+  },
+
+  async create(input: Customer): Promise<Customer> {
+    await prisma.customer.create({
+      data: {
+        id: input.id,
+        email: input.email.toLowerCase(),
+        status: input.status,
+        isMockData: false,
+        data: json({ ...input, email: input.email.toLowerCase() }),
+        createdAt: new Date(input.createdAt),
+      },
+    });
+    return input;
+  },
+
   async update(id: string, updates: Partial<Customer>): Promise<Customer | null> {
     const existing = await prisma.customer.findUnique({ where: { id } });
     if (!existing) return null;
@@ -560,5 +579,37 @@ export const repairRepo = {
   },
   async assignTechnician(id: string, technicianName: string): Promise<RepairRequest | null> {
     return this.update(id, { assignedTechnician: technicianName, status: 'Technician Assigned' });
+  },
+};
+
+// ---------------- USERS (auth) ----------------
+// Unlike other models, User stores real columns (no jsonb blob) since it holds
+// credentials. Never expose passwordHash beyond this layer.
+export const userRepo = {
+  findByEmail(email: string) {
+    return prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+  },
+
+  findById(id: string) {
+    return prisma.user.findUnique({ where: { id } });
+  },
+
+  create(input: {
+    email: string;
+    name: string;
+    passwordHash: string;
+    role?: 'ADMIN' | 'STAFF' | 'CUSTOMER';
+    department?: string | null;
+  }) {
+    return prisma.user.create({
+      data: {
+        email: input.email.toLowerCase(),
+        name: input.name,
+        passwordHash: input.passwordHash,
+        role: input.role ?? 'CUSTOMER',
+        department: input.department ?? null,
+        isMockData: false,
+      },
+    });
   },
 };
