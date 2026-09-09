@@ -141,7 +141,10 @@ scope for this phase.
 - **Admin Payments** page already derives from `order.paymentStatus`, so verified
   payments show as **Paid** automatically.
 - **Verification:** `npm run build` → exit 0 (48 pages; the 3 payment routes
-  registered). Live Razorpay test-mode smoke test pending real keys in `.env`.
+  registered). Live Razorpay **test-mode credentials verified** — create-order
+  handshake against `api.razorpay.com` returns a valid `order_*` id. Keys live in
+  local `.env` (gitignored). Remaining manual check: full browser modal → verify
+  round-trip (requires a running dev server + a human in the Checkout iframe).
 
 #### Required env (`.env`)
 ```
