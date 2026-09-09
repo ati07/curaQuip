@@ -28,8 +28,15 @@ import {
 } from 'lucide-react';
 
 export default function AccountPage() {
-  const { user, customerProfile, updateProfile, role, loginAs } = useAuth();
+  const { user, customerProfile, updateProfile, isAdmin, resendVerification } = useAuth();
   const { showToast } = useToast();
+
+  const [resending, setResending] = useState(false);
+  const handleResendVerification = async () => {
+    setResending(true);
+    await resendVerification();
+    setResending(false);
+  };
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [rentals, setRentals] = useState<RentalRecord[]>([]);
@@ -97,6 +104,29 @@ export default function AccountPage() {
       <Header />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        {/* Email verification reminder */}
+        {user && !user.emailVerified && (
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+            <div className="flex items-start gap-2.5 text-amber-900">
+              <AlertCircle className="w-5 h-5 shrink-0 text-amber-500 mt-0.5" />
+              <div className="text-xs">
+                <p className="font-bold">Please verify your email address</p>
+                <p className="text-amber-800/90">
+                  We sent a verification link to {user.email}. Verify to secure your account.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={resending}
+              className="shrink-0 py-2 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-white font-bold text-xs transition-colors self-start sm:self-auto"
+            >
+              {resending ? 'Sending…' : 'Resend email'}
+            </button>
+          </div>
+        )}
+
         {/* Account Header */}
         <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs mb-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -107,9 +137,15 @@ export default function AccountPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl sm:text-2xl font-black text-slate-900">{name}</h1>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
-                    Verified Customer
-                  </span>
+                  {user?.emailVerified ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                      <CheckCircle2 className="w-3 h-3" /> Verified
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                      <AlertCircle className="w-3 h-3" /> Email unverified
+                    </span>
+                  )}
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5">
                   {email} • {phone}
@@ -117,17 +153,18 @@ export default function AccountPage() {
               </div>
             </div>
 
-            {/* Switch Role shortcut */}
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <Link
-                href="/admin"
-                onClick={() => loginAs('ADMIN')}
-                className="py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors flex items-center gap-1.5 shadow-xs"
-              >
-                <Building2 className="w-3.5 h-3.5 text-teal-400" />
-                Go to Admin Dashboard
-              </Link>
-            </div>
+            {/* Admin shortcut — only for staff/admin sessions */}
+            {isAdmin && (
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <Link
+                  href="/admin"
+                  className="py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors flex items-center gap-1.5 shadow-xs"
+                >
+                  <Building2 className="w-3.5 h-3.5 text-teal-400" />
+                  Go to Admin Dashboard
+                </Link>
+              </div>
+            )}
           </div>
         </div>
 

@@ -267,6 +267,7 @@ export interface Customer {
   name: string;
   email: string;
   phone: string;
+  organization?: string;
   avatar?: string;
   totalOrders: number;
   activeRentals: number;

@@ -687,4 +687,38 @@ export const userRepo = {
       },
     });
   },
+
+  markEmailVerified(id: string) {
+    return prisma.user.update({ where: { id }, data: { emailVerified: new Date() } });
+  },
+
+  updatePassword(id: string, passwordHash: string) {
+    return prisma.user.update({ where: { id }, data: { passwordHash } });
+  },
+};
+
+// ---------------- ONE-TIME TOKENS (email verify / password reset) ----------------
+// Stores only the SHA-256 hash of each token. See src/lib/tokens.ts.
+export const tokenRepo = {
+  create(input: { userId: string; tokenHash: string; type: string; expiresAt: Date }) {
+    return prisma.verificationToken.create({ data: input });
+  },
+
+  /** Removes any outstanding tokens of a type for a user (single active link). */
+  deleteForUser(userId: string, type: string) {
+    return prisma.verificationToken.deleteMany({ where: { userId, type } });
+  },
+
+  /**
+   * Looks up an unexpired token by hash+type and deletes it (single use).
+   * Returns the userId if valid, otherwise null.
+   */
+  async consume(tokenHash: string, type: string): Promise<string | null> {
+    const record = await prisma.verificationToken.findUnique({ where: { tokenHash } });
+    if (!record || record.type !== type) return null;
+    // Always delete the row once looked up so it can't be replayed.
+    await prisma.verificationToken.delete({ where: { id: record.id } }).catch(() => {});
+    if (record.expiresAt.getTime() < Date.now()) return null;
+    return record.userId;
+  },
 };

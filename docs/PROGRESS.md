@@ -1,6 +1,6 @@
 # CuraQuip — Build Progress
 
-_Last updated: 2026-09-09 (Phase 2c complete — online purchases)_
+_Last updated: 2026-09-10 (Phase 2d complete — auth production hardening + email verification & password reset)_
 
 This document tracks what has been implemented and what remains. The project is a medical
 equipment **sales + rental + repair** platform built on Next.js 16 (App Router), React 19,
@@ -155,6 +155,60 @@ RAZORPAY_WEBHOOK_SECRET="xxxxxxxx"   # matches the secret set on the dashboard w
 Webhook URL to register in the Razorpay dashboard (must be publicly reachable —
 use a tunnel like ngrok in dev): `https://<host>/api/payments/webhook`, events
 `payment.captured`, `payment.failed`, `order.paid`.
+
+### Phase 2d — Auth production hardening + email verification & password reset ✅ COMPLETE
+Removed all demo/scaffolding from the auth surface and added real email-based
+account verification and password recovery. **Role model confirmed: 3 roles —
+`ADMIN` / `STAFF` / `CUSTOMER`** (ADMIN = full control, STAFF = operations/technician,
+CUSTOMER = storefront). No changes to the role set.
+
+**Demo scaffolding removed (was shipping real credentials to the browser):**
+- `AuthContext`: deleted the `loginAs()` one-click role switcher and the
+  `DEMO_CREDENTIALS` map (held all three roles' plaintext passwords). `login()`
+  no longer takes a client `role`; it returns the server's role for redirect.
+- Sign-in page: removed pre-filled admin credentials, the Admin/Customer/Technician
+  role tabs, the "Quick 1-Click Access" buttons, and the fake "forgot password"
+  `alert()`. Redirect now follows the **server-returned** role.
+- Sign-up page: removed the demo "pre-fill profile" buttons and the misleading
+  **Administrator** account type (the server always forces `CUSTOMER`, PRD §43).
+  Terms consent now defaults **unchecked**. Individual/Hospital retained (both →
+  CUSTOMER); hospital `organization` is now persisted on the customer profile.
+- Header / admin layout / account page: removed every `loginAs` call. The admin
+  console link is gated on `isAdmin`; admin layout shows the **real session user**
+  (was hardcoded "Administrator / admin@curaequip.com") and has a Sign Out button.
+- Removed unsubstantiated compliance/marketing claims (ISO 13485 / HIPAA / 256-bit SSL)
+  from the auth pages.
+
+**Email verification (phone verification deferred):**
+- `User.emailVerified DateTime?` added; new `VerificationToken` model stores only
+  the **SHA-256 hash** of each one-time token (raw token is emailed, never persisted),
+  with a `type` (`EMAIL_VERIFY` | `PASSWORD_RESET`) and `expiresAt`. Migration
+  `20260909201012_auth_email_verification_reset` applied.
+- Registration issues a 24h verification link (email send failure never breaks signup).
+- `POST /api/auth/verify-email` (single-use), `POST /api/auth/resend-verification`
+  (session-guarded, rate-limited). Account page shows an "unverified" banner with a
+  resend button; login/`me` responses now include `emailVerified`.
+
+**Password reset:**
+- `POST /api/auth/forgot-password` — always returns a generic `{success:true}`
+  regardless of whether the email exists (no account enumeration), rate-limited per IP.
+- `POST /api/auth/reset-password` — validates a 1h single-use token, updates the
+  bcrypt hash, and drops the current session so the user re-authenticates.
+- Pages: `/auth/forgot-password`, `/auth/reset-password`, `/auth/verify-email`.
+
+**Email delivery** (`src/lib/email.ts`, `server-only`): Resend REST API via plain
+`fetch` (no SDK dep, mirrors the Razorpay helper). Without `RESEND_API_KEY` the
+message (and link) is logged to the server console so flows work in local dev.
+Token helpers in `src/lib/tokens.ts`; `tokenRepo` + `userRepo.markEmailVerified`/
+`updatePassword` in `src/lib/repositories.ts`.
+
+**Required env additions (`.env`):** `RESEND_API_KEY`, `EMAIL_FROM` (must be a
+verified sender/domain in Resend for production delivery). Links use `NEXT_PUBLIC_SITE_URL`.
+
+**Verification:** `npm run build` → exit 0. Full API round-trip smoke-tested against a
+dev server: register → `emailVerified:false` → verify-email → `true` (token single-use,
+replay rejected); forgot-password generic-200 for known **and** unknown emails →
+reset-password → login with new password OK, old password 401.
 
 ### Security constraints (must hold)
 - **Raw card details are never stored** (PRD §31). Razorpay keys live in server env vars only.
