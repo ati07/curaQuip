@@ -13,30 +13,82 @@ import {
   Users,
   ArrowLeft,
   ShieldCheck,
-  Bell,
-  Search,
   ExternalLink,
+  Layers,
+  Tag,
+  FileText,
+  Image as ImageIcon,
+  HelpCircle,
+  Home,
+  CreditCard,
+  Inbox,
+  Ticket,
+  Megaphone,
+  Settings,
+  UserCog,
 } from 'lucide-react';
+
+const NAV_GROUPS: {
+  section: string;
+  items: { href: string; label: string; icon: React.ElementType; exact?: boolean }[];
+}[] = [
+  {
+    section: 'Operations',
+    items: [
+      { href: '/admin', label: 'Executive Overview', icon: LayoutDashboard, exact: true },
+      { href: '/admin/orders', label: 'Patient Orders', icon: ShoppingBag },
+      { href: '/admin/rentals', label: 'Rental Operations', icon: Sparkles },
+      { href: '/admin/repairs', label: 'Repairs & Servicing', icon: Wrench },
+      { href: '/admin/inventory', label: 'Fleet & Sanitization', icon: Layers },
+    ],
+  },
+  {
+    section: 'Catalog',
+    items: [
+      { href: '/admin/products', label: 'Products & Equipment', icon: Package },
+      { href: '/admin/categories', label: 'Categories', icon: Layers },
+      { href: '/admin/brands', label: 'Brands', icon: Tag },
+    ],
+  },
+  {
+    section: 'Content',
+    items: [
+      { href: '/admin/blog', label: 'Blog & Articles', icon: FileText },
+      { href: '/admin/banners', label: 'Homepage Banners', icon: ImageIcon },
+      { href: '/admin/faqs', label: 'FAQ Manager', icon: HelpCircle },
+      { href: '/admin/homepage', label: 'Homepage Sections', icon: Home },
+    ],
+  },
+  {
+    section: 'Sales & Marketing',
+    items: [
+      { href: '/admin/payments', label: 'Payments', icon: CreditCard },
+      { href: '/admin/enquiries', label: 'Enquiries', icon: Inbox },
+      { href: '/admin/coupons', label: 'Coupons', icon: Ticket },
+      { href: '/admin/promotions', label: 'Promotions', icon: Megaphone },
+    ],
+  },
+  {
+    section: 'People & System',
+    items: [
+      { href: '/admin/customers', label: 'Customer Directory', icon: Users },
+      { href: '/admin/users', label: 'Staff & Roles', icon: UserCog },
+      { href: '/admin/settings', label: 'Settings', icon: Settings },
+    ],
+  },
+];
+
+const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, loginAs } = useAuth();
-
-  const navItems = [
-    { href: '/admin', label: 'Executive Overview', icon: LayoutDashboard, exact: true },
-    { href: '/admin/products', label: 'Products & Equipment', icon: Package },
-    { href: '/admin/rentals', label: 'Rental Operations', icon: Sparkles },
-    { href: '/admin/repairs', label: 'Repairs & Servicing', icon: Wrench },
-    { href: '/admin/orders', label: 'Patient Orders', icon: ShoppingBag },
-    { href: '/admin/inventory', label: 'Fleet & Sanitization', icon: Wrench },
-    { href: '/admin/customers', label: 'Customer Directory', icon: Users },
-  ];
+  const { loginAs } = useAuth();
 
   return (
     <div className="min-h-screen flex bg-slate-900 text-slate-100">
       {/* Sidebar */}
-      <aside className="w-64 bg-slate-950 border-r border-slate-800 flex flex-col justify-between shrink-0 hidden md:flex">
-        <div>
+      <aside className="w-64 bg-slate-950 border-r border-slate-800 flex-col justify-between shrink-0 hidden md:flex h-screen sticky top-0">
+        <div className="flex-1 min-h-0 flex flex-col">
           {/* Admin Brand */}
           <div className="p-6 border-b border-slate-800 flex items-center justify-between">
             <Link href="/admin" className="flex items-center gap-2.5">
@@ -53,30 +105,34 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
 
           {/* Navigation Links */}
-          <nav className="p-4 space-y-1">
-            <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-3 py-2">
-              Operations
-            </div>
-            {navItems.map((item) => {
-              const isActive = item.exact
-                ? pathname === item.href
-                : pathname.startsWith(item.href);
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-colors ${
-                    isActive
-                      ? 'bg-teal-500/15 text-teal-400 border border-teal-500/30'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-teal-400' : 'text-slate-400'}`} />
-                  {item.label}
-                </Link>
-              );
-            })}
+          <nav className="p-4 space-y-4 overflow-y-auto">
+            {NAV_GROUPS.map((group) => (
+              <div key={group.section} className="space-y-1">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-3 py-1">
+                  {group.section}
+                </div>
+                {group.items.map((item) => {
+                  const isActive = item.exact
+                    ? pathname === item.href
+                    : pathname.startsWith(item.href);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-colors ${
+                        isActive
+                          ? 'bg-teal-500/15 text-teal-400 border border-teal-500/30'
+                          : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                      }`}
+                    >
+                      <Icon className={`w-4 h-4 ${isActive ? 'text-teal-400' : 'text-slate-400'}`} />
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
         </div>
 
@@ -129,7 +185,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Mobile Navigation bar */}
         <div className="md:hidden flex overflow-x-auto bg-slate-950 border-b border-slate-800 p-2 gap-1 text-xs">
-          {navItems.map((item) => {
+          {ALL_NAV_ITEMS.map((item) => {
             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
             return (
               <Link

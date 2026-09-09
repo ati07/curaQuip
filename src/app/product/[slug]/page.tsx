@@ -60,7 +60,9 @@ export default function ProductPage({ params }: ProductPageProps) {
   const [pincodeStatus, setPincodeStatus] = useState<string | null>(null);
 
   // Active Tab
-  const [activeTab, setActiveTab] = useState<'specs' | 'features' | 'instructions' | 'reviews'>('specs');
+  const [activeTab, setActiveTab] = useState<
+    'description' | 'specs' | 'features' | 'rental' | 'delivery' | 'warranty' | 'instructions' | 'reviews'
+  >('description');
 
   // Review submission
   const [reviewsList, setReviewsList] = useState<ProductReview[]>([]);
@@ -198,9 +200,44 @@ export default function ProductPage({ params }: ProductPageProps) {
     showToast('Thank you! Your verified review was added.', 'success');
   };
 
+  const productJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    image: product.images.map((img) => img.url),
+    description: product.shortDescription || product.description,
+    sku: product.sku,
+    brand: { '@type': 'Brand', name: product.brand },
+    aggregateRating:
+      product.rating > 0
+        ? {
+            '@type': 'AggregateRating',
+            ratingValue: product.rating,
+            reviewCount: Math.max(1, reviewsList.length),
+          }
+        : undefined,
+    offers: {
+      '@type': 'Offer',
+      priceCurrency: 'INR',
+      price: (orderType === 'buy'
+        ? product.purchase.salePrice
+        : product.rental[selectedDuration] || product.rental.monthly || product.purchase.salePrice
+      ).toString(),
+      availability:
+        product.inventory.quantity > 0
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/PreOrder',
+    },
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Header />
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
         {/* Breadcrumbs */}
@@ -545,54 +582,58 @@ export default function ProductPage({ params }: ProductPageProps) {
         <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs mb-16">
           {/* Tabs Bar */}
           <div className="flex border-b border-slate-200 overflow-x-auto bg-slate-50/70">
-            <button
-              type="button"
-              onClick={() => setActiveTab('specs')}
-              className={`py-4 px-6 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors border-b-2 ${
-                activeTab === 'specs'
-                  ? 'border-teal-600 text-teal-800 bg-white'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Medical Specifications
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('features')}
-              className={`py-4 px-6 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors border-b-2 ${
-                activeTab === 'features'
-                  ? 'border-teal-600 text-teal-800 bg-white'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Clinical Features &amp; Benefits
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('instructions')}
-              className={`py-4 px-6 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors border-b-2 ${
-                activeTab === 'instructions'
-                  ? 'border-teal-600 text-teal-800 bg-white'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Usage &amp; Patient Safety Notes
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('reviews')}
-              className={`py-4 px-6 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors border-b-2 ${
-                activeTab === 'reviews'
-                  ? 'border-teal-600 text-teal-800 bg-white'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Reviews ({reviewsList.length})
-            </button>
+            {(
+              [
+                { key: 'description', label: 'Description' },
+                { key: 'specs', label: 'Medical Specifications' },
+                { key: 'features', label: 'Clinical Features' },
+                ...(product.rental.enabled ? [{ key: 'rental', label: 'Rental Info' }] : []),
+                { key: 'delivery', label: 'Delivery & Setup' },
+                { key: 'warranty', label: 'Warranty & Support' },
+                { key: 'instructions', label: 'Usage & Safety' },
+                { key: 'reviews', label: `Reviews (${reviewsList.length})` },
+              ] as { key: typeof activeTab; label: string }[]
+            ).map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`py-4 px-6 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors border-b-2 ${
+                  activeTab === tab.key
+                    ? 'border-teal-600 text-teal-800 bg-white'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
           {/* Tab Content */}
           <div className="p-6 sm:p-8">
+            {/* Description Tab */}
+            {activeTab === 'description' && (
+              <div className="space-y-6 max-w-3xl">
+                <h3 className="text-base font-bold text-slate-900">Product Overview</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                  {product.description || product.shortDescription}
+                </p>
+                {product.features.length > 0 && (
+                  <div className="pt-4 border-t border-slate-100">
+                    <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">Highlights</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {product.features.slice(0, 6).map((feat, idx) => (
+                        <div key={idx} className="flex items-start gap-2 text-xs text-slate-700">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0 mt-0.5" />
+                          <span>{feat}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Specs Tab */}
             {activeTab === 'specs' && (
               <div className="space-y-6">
@@ -626,15 +667,6 @@ export default function ProductPage({ params }: ProductPageProps) {
                     <span className="font-bold text-slate-900">{product.warranty || '1 Year Standard'}</span>
                   </div>
                 </div>
-
-                <div className="mt-6 pt-6 border-t border-slate-100">
-                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
-                    Comprehensive Description
-                  </h4>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">
-                    {product.description}
-                  </p>
-                </div>
               </div>
             )}
 
@@ -653,6 +685,111 @@ export default function ProductPage({ params }: ProductPageProps) {
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Rental Info Tab */}
+            {activeTab === 'rental' && (
+              <div className="space-y-6 max-w-3xl">
+                <h3 className="text-base font-bold text-slate-900">Rental Terms &amp; Pricing</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {durationOptions.map((opt) => (
+                    <div key={opt.key} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+                      <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{opt.label}</div>
+                      <div className="text-lg font-black text-slate-900 mt-1">₹{opt.price?.toLocaleString('en-IN')}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-teal-50/60 border border-teal-100">
+                    <span className="font-semibold text-slate-600">Refundable Security Deposit</span>
+                    <span className="font-bold text-teal-900">
+                      ₹{(product.rental.securityDeposit || 4000).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-teal-50/60 border border-teal-100">
+                    <span className="font-semibold text-slate-600">Minimum Rental Period</span>
+                    <span className="font-bold text-teal-900">{product.rental.minimumPeriodDays || 7} days</span>
+                  </div>
+                </div>
+                <ul className="space-y-2 text-xs text-slate-600 pt-2 border-t border-slate-100">
+                  {[
+                    'Security deposit is 100% refundable after functional inspection on return.',
+                    'Free maintenance, servicing, and instant device swap during the rental period.',
+                    'Free doorstep delivery, installation, and a biomedical demo included.',
+                    'Extend or return anytime from your account dashboard — no lock-in beyond minimum period.',
+                  ].map((line, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0 mt-0.5" />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Delivery Info Tab */}
+            {activeTab === 'delivery' && (
+              <div className="space-y-6 max-w-3xl">
+                <h3 className="text-base font-bold text-slate-900">Delivery, Installation &amp; Setup</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {[
+                    { icon: Truck, title: 'Express Metro Delivery', desc: '2–4 hour delivery & setup across major metro cities.' },
+                    { icon: MapPin, title: 'Pan-India Fleet', desc: 'Standard delivery within 24 hours via regional medical fleet.' },
+                    { icon: Wrench, title: 'Free Installation', desc: 'Certified biomedical engineer installs and demos the unit.' },
+                  ].map((c, i) => {
+                    const Icon = c.icon;
+                    return (
+                      <div key={i} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                        <Icon className="w-5 h-5 text-teal-600" />
+                        <div className="text-xs font-bold text-slate-900">{c.title}</div>
+                        <div className="text-[11px] text-slate-500 leading-relaxed">{c.desc}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="p-4 rounded-2xl bg-teal-50/60 border border-teal-100 text-xs text-slate-600 flex items-start gap-2">
+                  <Clock className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                  <span>
+                    Enter your pincode in the purchasing panel above to check the exact delivery window for your area.
+                    Same-day dispatch on all in-stock units ordered before 6 PM.
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Warranty & Support Tab */}
+            {activeTab === 'warranty' && (
+              <div className="space-y-6 max-w-3xl">
+                <h3 className="text-base font-bold text-slate-900">Warranty &amp; After-Sales Support</h3>
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3">
+                  <ShieldCheck className="w-6 h-6 text-teal-600 shrink-0" />
+                  <div>
+                    <div className="text-xs font-bold text-slate-900">
+                      {product.warranty || '1 Year Manufacturer Warranty'}
+                    </div>
+                    <div className="text-[11px] text-slate-500">Covers manufacturing defects and functional faults.</div>
+                  </div>
+                </div>
+                <ul className="space-y-2 text-xs text-slate-600">
+                  {[
+                    'ISO 13485:2016 compliant devices with 7-stage disinfection before every dispatch.',
+                    'Doorstep repair and calibration service — book anytime from the Repairs section.',
+                    '24/7 biomedical helpline at 1800-425-CURA for troubleshooting and alarms.',
+                    'Genuine spare parts and factory-sealed consumables only.',
+                  ].map((line, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0 mt-0.5" />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href="/repair"
+                  className="inline-flex items-center gap-1.5 py-2.5 px-5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition-colors"
+                >
+                  <Wrench className="w-3.5 h-3.5" /> Book a Service Request
+                </Link>
               </div>
             )}
 

@@ -1,0 +1,238 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { Plus, Edit2, Trash2, X, Save, Loader2, Eye, EyeOff } from 'lucide-react';
+import type { Banner } from '@/types';
+import { CMSService } from '@/services';
+import { useToast } from '@/context/ToastContext';
+
+type FormState = Omit<Banner, 'id'>;
+
+const empty = (sortOrder: number): FormState => ({
+  heading: '',
+  description: '',
+  ctaText: 'Shop Now',
+  ctaUrl: '/products',
+  badge: '',
+  desktopImage: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1400&q=80',
+  mobileImage: '',
+  isActive: true,
+  sortOrder,
+});
+
+const inputCls =
+  'w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-teal-500 outline-hidden text-xs';
+const labelCls = 'block text-slate-300 font-semibold mb-1 text-xs';
+
+export default function AdminBannersPage() {
+  const { showToast } = useToast();
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<FormState>(empty(0));
+
+  const load = async () => {
+    setLoading(true);
+    setBanners(await CMSService.getBanners());
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+    setForm((f) => ({ ...f, [key]: value }));
+
+  const openAdd = () => {
+    setEditingId(null);
+    setForm(empty(banners.length));
+    setModalOpen(true);
+  };
+
+  const openEdit = (b: Banner) => {
+    setEditingId(b.id);
+    const { id, ...rest } = b;
+    void id;
+    setForm(rest);
+    setModalOpen(true);
+  };
+
+  const toggleActive = async (b: Banner) => {
+    const { id, ...rest } = b;
+    await CMSService.saveBanner({ ...rest, isActive: !b.isActive }, id);
+    load();
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Delete this banner?')) return;
+    await CMSService.deleteBanner(id);
+    setBanners((prev) => prev.filter((b) => b.id !== id));
+    showToast('Banner deleted', 'success');
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.heading.trim()) {
+      showToast('Heading is required', 'error');
+      return;
+    }
+    await CMSService.saveBanner(form, editingId ?? undefined);
+    showToast(editingId ? 'Banner updated' : 'Banner created', 'success');
+    setModalOpen(false);
+    load();
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Homepage Banners ({banners.length})</h1>
+          <p className="text-xs text-slate-400 mt-1">Manage the hero carousel shown on the storefront homepage.</p>
+        </div>
+        <button
+          onClick={openAdd}
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs self-start sm:self-auto"
+        >
+          <Plus className="w-4 h-4" /> Add Banner
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center py-24 text-slate-500">
+          <Loader2 className="w-6 h-6 animate-spin" />
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {banners
+            .slice()
+            .sort((a, b) => a.sortOrder - b.sortOrder)
+            .map((b) => (
+              <div
+                key={b.id}
+                className="bg-slate-950 border border-slate-800 rounded-3xl overflow-hidden flex flex-col sm:flex-row"
+              >
+                <div className="relative w-full sm:w-64 h-40 sm:h-auto bg-slate-800 shrink-0">
+                  {b.desktopImage && (
+                    <Image src={b.desktopImage} alt={b.heading} fill className="object-cover" referrerPolicy="no-referrer" />
+                  )}
+                </div>
+                <div className="flex-1 p-5 flex flex-col justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      {b.badge && (
+                        <span className="px-2 py-0.5 rounded bg-teal-500/15 text-teal-400 text-[10px] font-bold">
+                          {b.badge}
+                        </span>
+                      )}
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          b.isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-700/40 text-slate-400'
+                        }`}
+                      >
+                        {b.isActive ? 'Active' : 'Hidden'}
+                      </span>
+                      <span className="text-[10px] text-slate-500">Order {b.sortOrder}</span>
+                    </div>
+                    <h3 className="font-black text-white">{b.heading}</h3>
+                    <p className="text-xs text-slate-400 line-clamp-2">{b.description}</p>
+                    <p className="text-[10px] text-slate-500 mt-1 font-mono">
+                      {b.ctaText} → {b.ctaUrl}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => toggleActive(b)}
+                      className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300"
+                      title={b.isActive ? 'Hide' : 'Show'}
+                    >
+                      {b.isActive ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                    <button onClick={() => openEdit(b)} className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-teal-400" title="Edit">
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={() => handleDelete(b.id)} className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-rose-400" title="Delete">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          {banners.length === 0 && (
+            <div className="text-center py-16 text-slate-500">No banners yet.</div>
+          )}
+        </div>
+      )}
+
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full my-8 text-white max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
+              <h2 className="text-lg font-black">{editingId ? 'Edit Banner' : 'New Banner'}</h2>
+              <button onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSave} className="space-y-4">
+              <div>
+                <label className={labelCls}>Heading *</label>
+                <input className={inputCls} value={form.heading} onChange={(e) => set('heading', e.target.value)} required />
+              </div>
+              <div>
+                <label className={labelCls}>Description</label>
+                <textarea rows={2} className={inputCls} value={form.description} onChange={(e) => set('description', e.target.value)} />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className={labelCls}>CTA Text</label>
+                  <input className={inputCls} value={form.ctaText} onChange={(e) => set('ctaText', e.target.value)} />
+                </div>
+                <div>
+                  <label className={labelCls}>CTA URL</label>
+                  <input className={`${inputCls} font-mono`} value={form.ctaUrl} onChange={(e) => set('ctaUrl', e.target.value)} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className={labelCls}>Badge</label>
+                  <input className={inputCls} value={form.badge ?? ''} onChange={(e) => set('badge', e.target.value)} />
+                </div>
+                <div>
+                  <label className={labelCls}>Sort Order</label>
+                  <input type="number" className={inputCls} value={form.sortOrder} onChange={(e) => set('sortOrder', Number(e.target.value))} />
+                </div>
+              </div>
+              <div>
+                <label className={labelCls}>Desktop Image URL</label>
+                <input className={inputCls} value={form.desktopImage} onChange={(e) => set('desktopImage', e.target.value)} />
+              </div>
+              <div>
+                <label className={labelCls}>Mobile Image URL (optional)</label>
+                <input className={inputCls} value={form.mobileImage ?? ''} onChange={(e) => set('mobileImage', e.target.value)} />
+              </div>
+              <label className="flex items-center gap-2 text-xs text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={form.isActive}
+                  onChange={(e) => set('isActive', e.target.checked)}
+                  className="accent-teal-500 w-4 h-4"
+                />
+                Active
+              </label>
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
+                <button type="button" onClick={() => setModalOpen(false)} className="px-5 py-2.5 rounded-xl border border-slate-700 text-slate-300 font-bold text-xs">
+                  Cancel
+                </button>
+                <button type="submit" className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs">
+                  <Save className="w-4 h-4" /> Save
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

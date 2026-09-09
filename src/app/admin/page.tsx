@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Order, RentalRecord, Product } from '@/types';
 import { OrderService, RentalService, ProductService } from '@/services';
+import { BarChart, DonutChart, type BarDatum } from '@/components/admin/Charts';
 
 export default function AdminDashboardPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -69,6 +70,46 @@ export default function AdminDashboardPage() {
   const totalUnits = products.reduce((sum, p) => sum + p.inventory.quantity + (p.rental.enabled ? 4 : 0), 0);
   const rentedUnits = activeRentals.length;
   const utilizationRate = Math.min(94, Math.round((rentedUnits / (totalUnits || 1)) * 100) + 48);
+
+  // Revenue trend — group order totals into the last 6 month buckets
+  const monthlyRevenue: BarDatum[] = (() => {
+    const now = new Date();
+    const buckets: { key: string; label: string; value: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      buckets.push({
+        key: `${d.getFullYear()}-${d.getMonth()}`,
+        label: d.toLocaleString('en-IN', { month: 'short' }),
+        value: 0,
+      });
+    }
+    for (const o of orders) {
+      const d = new Date(o.createdAt);
+      if (Number.isNaN(d.getTime())) continue;
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const bucket = buckets.find((b) => b.key === key);
+      if (bucket) bucket.value += o.total || o.totalAmount || 0;
+    }
+    return buckets.map(({ label, value }) => ({ label, value }));
+  })();
+
+  // Orders by status for the donut
+  const statusColors: Record<string, string> = {
+    Delivered: '#10b981',
+    Completed: '#14b8a6',
+    Dispatched: '#0ea5e9',
+    Confirmed: '#f59e0b',
+    Pending: '#f59e0b',
+    Cancelled: '#f43f5e',
+  };
+  const statusSegments = (() => {
+    const counts = new Map<string, number>();
+    for (const o of orders) counts.set(o.status, (counts.get(o.status) ?? 0) + 1);
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([label, value]) => ({ label, value, color: statusColors[label] ?? '#64748b' }));
+  })();
 
   return (
     <div className="space-y-8">
@@ -176,6 +217,32 @@ export default function AdminDashboardPage() {
           <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
             <div className="bg-teal-400 h-full rounded-full" style={{ width: `${utilizationRate}%` }} />
           </div>
+        </div>
+      </div>
+
+      {/* Charts: Revenue trend + Order status mix */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8 bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-xs">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-teal-400" />
+              Revenue Trend (6 months)
+            </h2>
+            <span className="text-[11px] text-slate-500">Booked order value</span>
+          </div>
+          <BarChart data={monthlyRevenue} formatValue={(v) => `₹${v.toLocaleString('en-IN')}`} />
+        </div>
+
+        <div className="lg:col-span-4 bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-xs">
+          <h2 className="text-base font-bold text-white flex items-center gap-2 mb-6">
+            <ShoppingBag className="w-4 h-4 text-teal-400" />
+            Order Status Mix
+          </h2>
+          {statusSegments.length > 0 ? (
+            <DonutChart segments={statusSegments} centerLabel="Orders" centerValue={String(orders.length)} />
+          ) : (
+            <p className="text-xs text-slate-500">No orders yet.</p>
+          )}
         </div>
       </div>
 

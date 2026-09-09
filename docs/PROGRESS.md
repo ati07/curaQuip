@@ -1,0 +1,82 @@
+# CuraQuip — Build Progress
+
+_Last updated: 2026-09-09_
+
+This document tracks what has been implemented and what remains. The project is a medical
+equipment **sales + rental + repair** platform built on Next.js 16 (App Router), React 19,
+TypeScript, and Tailwind CSS v4.
+
+---
+
+## Phase 1 — Frontend Gap Closure ✅ COMPLETE
+
+All PRD frontend pages/modules are implemented against a **centralized mock-data +
+localStorage service layer** (`src/services`), which is intentionally swappable for the real
+backend without touching UI code.
+
+### Public storefront
+- **Info pages:** `/about`, `/contact` (enquiry form → `CMSService`), `/faq` (searchable accordion).
+- **Legal pages:** `/terms`, `/privacy`, `/shipping`, `/returns` — via shared `PolicyPage` component.
+- **Product detail (`/product/[slug]`):** full PRD tab set — Description, Medical Specifications,
+  Clinical Features, **Rental Info**, **Delivery & Setup**, **Warranty & Support**, Usage & Safety, Reviews.
+- **Account (`/account`):** new **Dashboard** overview tab (stat cards, quick actions, recent activity)
+  in addition to Orders, Rentals, Repairs, Profile, Addresses.
+- Existing: home, shop, category, cart, checkout, wishlist, compare, search, blog, repair, order-success.
+
+### Admin console (`/admin`)
+- **Dashboard:** KPI cards + dependency-free charts (6-month revenue `BarChart`, order-status `DonutChart`),
+  recent orders / rental fleet tables. Grouped sidebar navigation.
+- **Catalog:** Products (list + create/edit via shared `ProductForm`, duplicate action),
+  Categories (full CRUD), Brands (derived from products).
+- **Content:** Blog (list + create/edit via shared `BlogForm`), Banners, FAQs, Homepage (announcement + rails).
+- **Sales & Marketing:** Payments (derived from orders), Enquiries, Coupons, Promotions overview.
+- **People & System:** Customers, Users (staff & roles), Settings
+  (general / delivery & tax / payment / notifications).
+
+### SEO infrastructure (PRD §39)
+- `src/app/sitemap.ts` — static routes + product/category/blog slugs.
+- `src/app/robots.ts` — disallows admin/account/checkout/auth; references sitemap.
+- **JSON-LD structured data:** `Organization` + `WebSite` (root layout), `Product` (product page),
+  `BlogPosting` (blog detail).
+- Metadata: `metadataBase`, title template.
+
+### Shared components (built to avoid duplication)
+`PageHero`, `PolicyPage`, `ProductForm`, `BlogForm`, `Charts` (`BarChart` / `DonutChart`).
+
+### Verification
+`npm run build` → exit 0. All 50+ routes prerender / type-check / lint clean.
+
+---
+
+## Phase 2 — Production Backend ⏳ NEXT
+
+Confirmed architecture decisions:
+
+| Area | Decision |
+|------|----------|
+| Database | **PostgreSQL + Prisma** |
+| Auth | **Custom JWT + bcrypt**, roles `ADMIN` / `STAFF` / `CUSTOMER` |
+| Payments | **Razorpay** (TEST keys available) — order-create → checkout → signature verification → webhook |
+
+### Security constraints (must hold)
+- **Raw card details are never stored** (PRD §31). Razorpay keys live in server env vars only.
+- Admin area: auth, RBAC, protected routes, session handling, input validation, rate limiting (PRD §43).
+
+### Mock-data seeding strategy 🔖
+Seed the real database with the existing mock data, but **flag every seeded row** so real
+production data can be distinguished and the seed data purged later.
+
+- Add an `isMockData Boolean @default(false)` (or `source String`) column to every seeded model.
+- Seed script inserts all `INITIAL_*` datasets from `src/data/mockData.ts` with `isMockData: true`.
+- Provide a cleanup script (`prisma/cleanup-mock.ts`) that deletes `where: { isMockData: true }`
+  once real data has been uploaded.
+- New records created through the app/admin default to `isMockData: false`.
+
+### Planned steps
+1. Prisma schema modelling all entities (Product, Category, Order, Rental, Repair, Customer,
+   Blog, FAQ, Banner, Coupon, Enquiry, Settings, User) + `isMockData` flag.
+2. DB connection, migrations, seed script from `mockData.ts`.
+3. Swap the `src/services` layer from localStorage to API routes / server actions.
+4. Custom JWT + bcrypt auth (register/login/session), route protection + RBAC middleware.
+5. Razorpay integration (order create, checkout, signature verify, webhook).
+6. Cleanup tooling for flagged mock data.

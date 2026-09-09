@@ -24,6 +24,7 @@ import {
   Building2,
   Wrench,
   AlertCircle,
+  LayoutGrid,
 } from 'lucide-react';
 
 export default function AccountPage() {
@@ -33,7 +34,7 @@ export default function AccountPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [rentals, setRentals] = useState<RentalRecord[]>([]);
   const [repairs, setRepairs] = useState<RepairRequest[]>([]);
-  const [activeTab, setActiveTab] = useState<'profile' | 'orders' | 'rentals' | 'repairs' | 'addresses'>('orders');
+  const [activeTab, setActiveTab] = useState<'overview' | 'profile' | 'orders' | 'rentals' | 'repairs' | 'addresses'>('overview');
 
   // Edit profile form
   const [name, setName] = useState(user?.name || '');
@@ -134,6 +135,17 @@ export default function AccountPage() {
         <div className="flex border-b border-slate-200 overflow-x-auto gap-2 mb-6">
           <button
             type="button"
+            onClick={() => setActiveTab('overview')}
+            className={`py-3 px-5 text-xs sm:text-sm font-bold border-b-2 whitespace-nowrap transition-colors flex items-center gap-2 ${
+              activeTab === 'overview'
+                ? 'border-teal-600 text-teal-800'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <LayoutGrid className="w-4 h-4" /> Dashboard
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab('orders')}
             className={`py-3 px-5 text-xs sm:text-sm font-bold border-b-2 whitespace-nowrap transition-colors flex items-center gap-2 ${
               activeTab === 'orders'
@@ -188,6 +200,147 @@ export default function AccountPage() {
             <MapPin className="w-4 h-4" /> Saved Addresses ({customerProfile?.addresses.length || 1})
           </button>
         </div>
+
+        {/* Tab 0: Dashboard Overview */}
+        {activeTab === 'overview' && (
+          <div className="space-y-6">
+            {/* Stat cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                {
+                  label: 'Total Orders',
+                  value: orders.length,
+                  icon: Package,
+                  onClick: () => setActiveTab('orders'),
+                },
+                {
+                  label: 'Active Rentals',
+                  value: rentals.filter((r) => r.status === 'Active' || r.status === 'Upcoming').length,
+                  icon: Sparkles,
+                  onClick: () => setActiveTab('rentals'),
+                },
+                {
+                  label: 'Open Repairs',
+                  value: repairs.filter((r) => r.status !== 'Completed' && r.status !== 'Calibrated & Tested').length,
+                  icon: Wrench,
+                  onClick: () => setActiveTab('repairs'),
+                },
+                {
+                  label: 'Lifetime Spend',
+                  value: `₹${orders
+                    .reduce((sum, o) => sum + (o.totalAmount ?? o.total ?? 0), 0)
+                    .toLocaleString('en-IN')}`,
+                  icon: ShieldCheck,
+                  onClick: () => setActiveTab('orders'),
+                },
+              ].map((card, i) => {
+                const Icon = card.icon;
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={card.onClick}
+                    className="text-left bg-white rounded-3xl border border-slate-200 p-5 shadow-xs hover:border-teal-300 hover:shadow-sm transition-all"
+                  >
+                    <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mb-3">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="text-xl font-black text-slate-900">{card.value}</div>
+                    <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider mt-0.5">
+                      {card.label}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Quick actions */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {[
+                { href: '/shop', label: 'Browse Catalog', desc: 'Buy or rent equipment', icon: Package },
+                { href: '/shop?type=rental', label: 'Rent Equipment', desc: 'Beds, oxygen, ventilators', icon: Sparkles },
+                { href: '/repair', label: 'Book a Repair', desc: 'Doorstep biomedical service', icon: Wrench },
+              ].map((a, i) => {
+                const Icon = a.icon;
+                return (
+                  <Link
+                    key={i}
+                    href={a.href}
+                    className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs hover:border-teal-300 hover:shadow-sm transition-all flex items-center gap-3"
+                  >
+                    <div className="w-10 h-10 rounded-2xl bg-slate-900 text-teal-400 flex items-center justify-center shrink-0">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-slate-900">{a.label}</div>
+                      <div className="text-[11px] text-slate-500">{a.desc}</div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-slate-400 ml-auto" />
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Recent orders preview */}
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-teal-600" /> Recent Activity
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('orders')}
+                  className="text-xs font-bold text-teal-700 hover:text-teal-800 flex items-center gap-1"
+                >
+                  View all <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              {orders.length === 0 ? (
+                <div className="text-center py-8">
+                  <Package className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                  <p className="text-xs text-slate-500 mb-3">No orders yet — your recent purchases and rentals appear here.</p>
+                  <Link href="/shop" className="px-4 py-2 bg-teal-600 text-white rounded-xl text-xs font-bold">
+                    Browse Catalog
+                  </Link>
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {orders.slice(0, 4).map((order) => (
+                    <div key={order.id} className="flex items-center justify-between py-3 text-xs">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                          <Package className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="font-bold text-slate-900">Order #{order.orderNumber}</div>
+                          <div className="text-[11px] text-slate-500">
+                            {new Date(order.createdAt).toLocaleDateString()} • {order.items.length} item(s)
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                            order.status === 'Delivered'
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : order.status === 'Out for Delivery'
+                              ? 'bg-sky-50 text-sky-800 border border-sky-200'
+                              : 'bg-amber-50 text-amber-800 border border-amber-200'
+                          }`}
+                        >
+                          {order.status}
+                        </span>
+                        <span className="font-bold text-slate-900">
+                          ₹{(order.totalAmount ?? order.total).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Tab 1: Orders */}
         {activeTab === 'orders' && (

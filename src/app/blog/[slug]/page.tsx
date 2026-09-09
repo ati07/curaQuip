@@ -73,9 +73,29 @@ export default function BlogPostDetailPage() {
     );
   }
 
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.excerpt,
+    image: post.featuredImage ? [post.featuredImage] : undefined,
+    datePublished: post.publishedAt,
+    author: { '@type': 'Person', name: post.author?.name || 'CuraQuip Medical Team' },
+    publisher: {
+      '@type': 'Organization',
+      name: 'CuraQuip Medical',
+    },
+    keywords: post.tags?.join(', '),
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Header />
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+      />
 
       <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full">
         {/* Breadcrumb & Back */}
