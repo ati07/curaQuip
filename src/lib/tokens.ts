@@ -14,6 +14,13 @@ export const TOKEN_TTL: Record<TokenType, number> = {
   PASSWORD_RESET: 60 * 60 * 1000, // 1 hour
 };
 
+/**
+ * Staff-invite links reuse the PASSWORD_RESET token type (so the reset-password
+ * route can consume them) but live longer, since a new hire may not act on the
+ * email immediately.
+ */
+export const INVITE_TTL = 7 * 24 * 60 * 60 * 1000; // 7 days
+
 /** Generates a URL-safe random token and its storage hash. */
 export function createToken(): { raw: string; hash: string } {
   const raw = randomBytes(32).toString('base64url');

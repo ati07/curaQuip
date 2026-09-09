@@ -30,7 +30,7 @@ import {
 
 const NAV_GROUPS: {
   section: string;
-  items: { href: string; label: string; icon: React.ElementType; exact?: boolean }[];
+  items: { href: string; label: string; icon: React.ElementType; exact?: boolean; adminOnly?: boolean }[];
 }[] = [
   {
     section: 'Operations',
@@ -72,20 +72,25 @@ const NAV_GROUPS: {
     section: 'People & System',
     items: [
       { href: '/admin/customers', label: 'Customer Directory', icon: Users },
-      { href: '/admin/users', label: 'Staff & Roles', icon: UserCog },
+      { href: '/admin/users', label: 'Staff & Roles', icon: UserCog, adminOnly: true },
       { href: '/admin/settings', label: 'Settings', icon: Settings },
     ],
   },
 ];
 
-const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
-
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user, role, logout } = useAuth();
   const initials = user?.name
     ? user.name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()
     : 'CQ';
+
+  // STAFF don't manage roles — hide admin-only destinations.
+  const visibleGroups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => !i.adminOnly || role === 'ADMIN'),
+  })).filter((g) => g.items.length > 0);
+  const allNavItems = visibleGroups.flatMap((g) => g.items);
 
   return (
     <div className="min-h-screen flex bg-slate-900 text-slate-100">
@@ -109,7 +114,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           {/* Navigation Links */}
           <nav className="p-4 space-y-4 overflow-y-auto">
-            {NAV_GROUPS.map((group) => (
+            {visibleGroups.map((group) => (
               <div key={group.section} className="space-y-1">
                 <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-3 py-1">
                   {group.section}
@@ -194,7 +199,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Mobile Navigation bar */}
         <div className="md:hidden flex overflow-x-auto bg-slate-950 border-b border-slate-800 p-2 gap-1 text-xs">
-          {ALL_NAV_ITEMS.map((item) => {
+          {allNavItems.map((item) => {
             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
             return (
               <Link

@@ -16,8 +16,11 @@ const PUBLIC_POST = new Set([
 // GET endpoints that expose PII → restricted.
 const ADMIN_GET_PREFIXES = ['/api/customers', '/api/enquiries'];
 const AUTH_GET_PREFIXES = ['/api/orders', '/api/rentals'];
+// Endpoints reserved for ADMIN on every method (staff & role administration).
+const ADMIN_ONLY_PREFIXES = ['/api/users'];
 
 const isStaff = (s: SessionPayload | null) => s?.role === 'ADMIN' || s?.role === 'STAFF';
+const isAdmin = (s: SessionPayload | null) => s?.role === 'ADMIN';
 
 function signinRedirect(req: NextRequest) {
   const url = req.nextUrl.clone();
@@ -45,6 +48,11 @@ export default async function proxy(req: NextRequest) {
   // ---- API ----
   if (pathname.startsWith('/api/')) {
     if (pathname.startsWith('/api/auth/')) return NextResponse.next();
+
+    // ADMIN-only endpoints (all methods) — staff & role administration.
+    if (ADMIN_ONLY_PREFIXES.some((p) => pathname.startsWith(p))) {
+      return isAdmin(session) ? NextResponse.next() : session ? forbidden() : unauthorized();
+    }
 
     const method = req.method.toUpperCase();
 
