@@ -1,1 +1,133 @@
 @import "tailwindcss";
+
+/*
+ * ── Light / Dark theming ──────────────────────────────────────────────
+ * Tailwind v4 compiles neutral utilities to `var(--color-slate-*)` (and
+ * `var(--color-white)` / `--color-black`). That lets us theme the entire
+ * app by remapping only those variables — no per-page class edits.
+ *
+ * The two areas start from opposite orientations:
+ *   • Storefront (global body) is light-based → invert its neutrals in DARK.
+ *   • Admin (.cq-admin) is dark-based → invert its neutrals in LIGHT, and
+ *     reset to defaults in DARK (so it doesn't inherit the body inversion).
+ *
+ * Inversion swaps the slate ramp end-for-end (50↔950 … 400↔600, 500 fixed)
+ * and white↔black. Accent ramps (teal, rose, emerald, amber, indigo) are
+ * intentionally left untouched so brand colors stay consistent.
+ */
+
+/* Reusable value blocks. `--cq-*` custom props are declared once and pulled
+   in by the scoped selectors below to avoid duplicating the ramp. */
+:root {
+  --cq-invert-slate-50: #020618;
+  --cq-invert-slate-100: #0f172b;
+  --cq-invert-slate-200: #1d293d;
+  --cq-invert-slate-300: #314158;
+  --cq-invert-slate-400: #45556c;
+  --cq-invert-slate-500: #62748e;
+  --cq-invert-slate-600: #90a1b9;
+  --cq-invert-slate-700: #cad5e2;
+  --cq-invert-slate-800: #e2e8f0;
+  --cq-invert-slate-900: #f1f5f9;
+  --cq-invert-slate-950: #f8fafc;
+  --cq-invert-white: #020618;
+  --cq-invert-black: #f8fafc;
+}
+
+/* Apply the inverted neutral ramp. */
+.cq-neutral-invert {
+  --color-slate-50: var(--cq-invert-slate-50);
+  --color-slate-100: var(--cq-invert-slate-100);
+  --color-slate-200: var(--cq-invert-slate-200);
+  --color-slate-300: var(--cq-invert-slate-300);
+  --color-slate-400: var(--cq-invert-slate-400);
+  --color-slate-500: var(--cq-invert-slate-500);
+  --color-slate-600: var(--cq-invert-slate-600);
+  --color-slate-700: var(--cq-invert-slate-700);
+  --color-slate-800: var(--cq-invert-slate-800);
+  --color-slate-900: var(--cq-invert-slate-900);
+  --color-slate-950: var(--cq-invert-slate-950);
+  --color-white: var(--cq-invert-white);
+  --color-black: var(--cq-invert-black);
+}
+
+/* Restore Tailwind's default neutral ramp (used to override an inherited
+   inversion — e.g. the admin area inside a dark storefront body). */
+.cq-neutral-default {
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cad5e2;
+  --color-slate-400: #90a1b9;
+  --color-slate-500: #62748e;
+  --color-slate-600: #45556c;
+  --color-slate-700: #314158;
+  --color-slate-800: #1d293d;
+  --color-slate-900: #0f172b;
+  --color-slate-950: #020618;
+  --color-white: #fff;
+  --color-black: #000;
+}
+
+/* ── Storefront: invert the whole body in dark theme ── */
+html[data-theme="dark"] body {
+  --color-slate-50: var(--cq-invert-slate-50);
+  --color-slate-100: var(--cq-invert-slate-100);
+  --color-slate-200: var(--cq-invert-slate-200);
+  --color-slate-300: var(--cq-invert-slate-300);
+  --color-slate-400: var(--cq-invert-slate-400);
+  --color-slate-500: var(--cq-invert-slate-500);
+  --color-slate-600: var(--cq-invert-slate-600);
+  --color-slate-700: var(--cq-invert-slate-700);
+  --color-slate-800: var(--cq-invert-slate-800);
+  --color-slate-900: var(--cq-invert-slate-900);
+  --color-slate-950: var(--cq-invert-slate-950);
+  --color-white: var(--cq-invert-white);
+  --color-black: var(--cq-invert-black);
+  color-scheme: dark;
+}
+
+/* ── Admin: invert to light in light theme ── */
+html[data-theme="light"] .cq-admin {
+  --color-slate-50: var(--cq-invert-slate-50);
+  --color-slate-100: var(--cq-invert-slate-100);
+  --color-slate-200: var(--cq-invert-slate-200);
+  --color-slate-300: var(--cq-invert-slate-300);
+  --color-slate-400: var(--cq-invert-slate-400);
+  --color-slate-500: var(--cq-invert-slate-500);
+  --color-slate-600: var(--cq-invert-slate-600);
+  --color-slate-700: var(--cq-invert-slate-700);
+  --color-slate-800: var(--cq-invert-slate-800);
+  --color-slate-900: var(--cq-invert-slate-900);
+  --color-slate-950: var(--cq-invert-slate-950);
+  --color-white: var(--cq-invert-white);
+  --color-black: var(--cq-invert-black);
+  color-scheme: light;
+}
+
+/* ── Admin: keep its native dark design in dark theme ──
+   (override the inherited body inversion back to defaults). */
+html[data-theme="dark"] .cq-admin {
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cad5e2;
+  --color-slate-400: #90a1b9;
+  --color-slate-500: #62748e;
+  --color-slate-600: #45556c;
+  --color-slate-700: #314158;
+  --color-slate-800: #1d293d;
+  --color-slate-900: #0f172b;
+  --color-slate-950: #020618;
+  --color-white: #fff;
+  --color-black: #000;
+  color-scheme: dark;
+}
+
+/* Smooth the transition when toggling. */
+body,
+body * {
+  transition-property: background-color, border-color;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
+}
