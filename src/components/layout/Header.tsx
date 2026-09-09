@@ -50,6 +50,7 @@ export default function Header() {
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     async function loadData() {
@@ -79,11 +80,14 @@ export default function Header() {
       .slice(0, 5);
   }, [searchQuery, allProducts]);
 
-  // Click outside search
+  // Click outside search / account menus
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
         setIsSearchOpen(false);
+      }
+      if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
+        setIsAccountMenuOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -99,6 +103,10 @@ export default function Header() {
     }
   };
 
+  // Shared class for the primary desktop nav links.
+  const navLinkClass =
+    'px-3 py-2 text-sm font-semibold text-slate-700 hover:text-teal-700 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap';
+
   return (
     <>
       {/* Top Announcement Bar */}
@@ -107,9 +115,9 @@ export default function Header() {
           id="announcement-bar"
           className="bg-slate-900 text-slate-200 text-xs py-2 px-4 border-b border-slate-800"
         >
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-2 truncate text-slate-300">
-              <span className="hidden sm:inline-flex items-center gap-1 font-semibold text-teal-400 bg-teal-950/80 px-2 py-0.5 rounded border border-teal-800 text-[11px]">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2 min-w-0 text-slate-300">
+              <span className="hidden sm:inline-flex items-center gap-1 font-semibold text-teal-400 bg-teal-950/80 px-2 py-0.5 rounded border border-teal-800 text-[11px] shrink-0">
                 <Clock className="w-3 h-3" /> 24/7 Response
               </span>
               <span className="truncate">{settings.announcementText}</span>
@@ -118,7 +126,7 @@ export default function Header() {
             <div className="flex items-center gap-4 shrink-0 text-xs">
               <a
                 href={`tel:${settings.emergencyPhone}`}
-                className="hidden md:flex items-center gap-1 font-bold text-teal-400 hover:text-teal-300"
+                className="hidden md:flex items-center gap-1 font-bold text-teal-400 hover:text-teal-300 whitespace-nowrap"
               >
                 <Phone className="w-3 h-3" />
                 Emergency Helpline: {settings.emergencyPhone}
@@ -129,7 +137,7 @@ export default function Header() {
                 <button
                   type="button"
                   onClick={() => loginAs(role === 'ADMIN' ? 'CUSTOMER' : 'ADMIN')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all ${
+                  className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all whitespace-nowrap ${
                     role === 'ADMIN'
                       ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
                       : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -149,10 +157,11 @@ export default function Header() {
         id="main-header"
         className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs transition-all"
       >
+        {/* Row 1 — Logo · Search · Quick Actions */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-20 gap-4">
+          <div className="flex items-center h-20 gap-3 sm:gap-4">
             {/* Mobile Menu Trigger */}
-            <div className="flex items-center lg:hidden">
+            <div className="flex items-center lg:hidden shrink-0">
               <button
                 id="mobile-menu-toggle-btn"
                 type="button"
@@ -166,123 +175,21 @@ export default function Header() {
 
             {/* Logo */}
             <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-              <div className="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center text-white font-black shadow-md shadow-teal-600/30 group-hover:bg-teal-700 transition-all">
+              <div className="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center text-white font-black shadow-md shadow-teal-600/30 group-hover:bg-teal-700 transition-all shrink-0">
                 <ShieldCheck className="w-6 h-6" />
               </div>
-              <div>
-                <div className="font-extrabold text-xl tracking-tight text-slate-950 flex items-center gap-1">
+              <div className="hidden sm:block">
+                <div className="font-extrabold text-xl tracking-tight text-slate-950 flex items-center gap-1 whitespace-nowrap">
                   CuraQuip <span className="text-teal-700 text-sm font-semibold">Medical</span>
                 </div>
-                <div className="text-[10px] text-slate-500 font-medium tracking-wide uppercase">
+                <div className="text-[10px] text-slate-500 font-medium tracking-wide uppercase whitespace-nowrap">
                   Sales &amp; Hospital Equipment Rentals
                 </div>
               </div>
             </Link>
 
-            {/* Desktop Navigation Links */}
-            <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
-              <Link
-                href="/shop"
-                className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-teal-700 rounded-lg hover:bg-slate-50 transition-colors"
-              >
-                All Equipment
-              </Link>
-
-              {/* Categories Mega Menu Trigger */}
-              <div
-                className="relative"
-                onMouseEnter={() => setIsMegaMenuOpen(true)}
-                onMouseLeave={() => setIsMegaMenuOpen(false)}
-              >
-                <button
-                  id="categories-mega-menu-trigger"
-                  type="button"
-                  className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-teal-700 rounded-lg hover:bg-slate-50 transition-colors flex items-center gap-1"
-                >
-                  Categories <ChevronDown className="w-3.5 h-3.5" />
-                </button>
-
-                {/* Mega Menu Dropdown */}
-                {isMegaMenuOpen && (
-                  <div className="absolute top-full left-0 w-[680px] bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 grid grid-cols-3 gap-3 animate-in fade-in slide-in-from-top-2 duration-150">
-                    {categories.slice(0, 9).map((cat) => (
-                      <Link
-                        key={cat.id}
-                        href={`/category/${cat.slug}`}
-                        onClick={() => setIsMegaMenuOpen(false)}
-                        className="group/item flex items-center gap-3 p-2.5 rounded-xl hover:bg-teal-50/70 border border-transparent hover:border-teal-100 transition-all"
-                      >
-                        <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-slate-100 shrink-0">
-                          <Image
-                            src={cat.image}
-                            alt={cat.name}
-                            fill
-                            className="object-cover group-hover/item:scale-110 transition-transform"
-                            referrerPolicy="no-referrer"
-                          />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-slate-800 group-hover/item:text-teal-900 truncate">
-                            {cat.name}
-                          </div>
-                          <div className="text-[11px] text-slate-500 truncate">
-                            {cat.productCount} models
-                          </div>
-                        </div>
-                      </Link>
-                    ))}
-                    <div className="col-span-3 pt-3 mt-1 border-t border-slate-100 flex items-center justify-between text-xs">
-                      <span className="text-slate-500 font-medium">All equipment sanitized &amp; calibrated</span>
-                      <Link
-                        href="/shop"
-                        onClick={() => setIsMegaMenuOpen(false)}
-                        className="font-bold text-teal-700 hover:text-teal-800 flex items-center gap-1"
-                      >
-                        Browse All Categories ({categories.length}) <ArrowRight className="w-3 h-3" />
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <Link
-                href="/shop?type=rental"
-                className="px-3 py-2 text-sm font-semibold text-teal-800 bg-teal-50/70 hover:bg-teal-100/70 rounded-lg transition-colors flex items-center gap-1 border border-teal-200/60"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-teal-600" /> Rent Equipment
-              </Link>
-
-              <Link
-                href="/repair"
-                className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-teal-700 rounded-lg hover:bg-slate-50 transition-colors flex items-center gap-1"
-              >
-                <Wrench className="w-3.5 h-3.5 text-teal-700" /> Repair &amp; Service
-              </Link>
-
-              <Link
-                href="/about"
-                className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-teal-700 rounded-lg hover:bg-slate-50 transition-colors"
-              >
-                About Us
-              </Link>
-
-              <Link
-                href="/blog"
-                className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-teal-700 rounded-lg hover:bg-slate-50 transition-colors"
-              >
-                Guides
-              </Link>
-
-              <Link
-                href="/contact"
-                className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-teal-700 rounded-lg hover:bg-slate-50 transition-colors"
-              >
-                Contact
-              </Link>
-            </nav>
-
-            {/* Desktop Search Bar with Autocomplete */}
-            <div ref={searchRef} className="hidden md:block relative flex-1 max-w-xs xl:max-w-sm">
+            {/* Desktop Search Bar with Autocomplete — flexes to fill the row */}
+            <div ref={searchRef} className="hidden md:block relative flex-1 min-w-0 max-w-2xl mx-auto">
               <form onSubmit={handleSearchSubmit}>
                 <div className="relative">
                   <input
@@ -363,7 +270,7 @@ export default function Header() {
             </div>
 
             {/* Right Quick Actions */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto md:ml-0">
               {/* Compare Button */}
               <Link
                 href="/compare"
@@ -411,14 +318,14 @@ export default function Header() {
               </button>
 
               {/* Account Dropdown */}
-              <div className="relative">
+              <div className="relative" ref={accountRef}>
                 <button
                   id="header-account-btn"
                   type="button"
                   onClick={() => setIsAccountMenuOpen(!isAccountMenuOpen)}
                   className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 transition-colors"
                 >
-                  <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 text-xs font-bold">
+                  <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 text-xs font-bold shrink-0">
                     {user?.name ? user.name.charAt(0) : <User className="w-4 h-4" />}
                   </div>
                   <div className="hidden sm:block text-left">
@@ -427,7 +334,7 @@ export default function Header() {
                     </div>
                     <div className="text-[10px] font-semibold text-teal-800">{role}</div>
                   </div>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block shrink-0" />
                 </button>
 
                 {/* Account Menu */}
@@ -517,9 +424,115 @@ export default function Header() {
           </div>
         </div>
 
+        {/* Row 2 — Desktop Primary Navigation (own row: no competition for space) */}
+        <div className="hidden lg:block border-t border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <nav className="flex items-center gap-1 h-12">
+              <Link href="/shop" className={navLinkClass}>
+                All Equipment
+              </Link>
+
+              {/* Categories Mega Menu Trigger */}
+              <div
+                className="relative"
+                onMouseEnter={() => setIsMegaMenuOpen(true)}
+                onMouseLeave={() => setIsMegaMenuOpen(false)}
+              >
+                <button
+                  id="categories-mega-menu-trigger"
+                  type="button"
+                  className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-teal-700 rounded-lg hover:bg-slate-50 transition-colors flex items-center gap-1 whitespace-nowrap"
+                >
+                  Categories <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+
+                {/* Mega Menu Dropdown */}
+                {isMegaMenuOpen && (
+                  <div className="absolute top-full left-0 w-[680px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 grid grid-cols-3 gap-3 animate-in fade-in slide-in-from-top-2 duration-150">
+                    {categories.slice(0, 9).map((cat) => (
+                      <Link
+                        key={cat.id}
+                        href={`/category/${cat.slug}`}
+                        onClick={() => setIsMegaMenuOpen(false)}
+                        className="group/item flex items-center gap-3 p-2.5 rounded-xl hover:bg-teal-50/70 border border-transparent hover:border-teal-100 transition-all"
+                      >
+                        <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-slate-100 shrink-0">
+                          <Image
+                            src={cat.image}
+                            alt={cat.name}
+                            fill
+                            className="object-cover group-hover/item:scale-110 transition-transform"
+                            referrerPolicy="no-referrer"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-800 group-hover/item:text-teal-900 truncate">
+                            {cat.name}
+                          </div>
+                          <div className="text-[11px] text-slate-500 truncate">
+                            {cat.productCount} models
+                          </div>
+                        </div>
+                      </Link>
+                    ))}
+                    <div className="col-span-3 pt-3 mt-1 border-t border-slate-100 flex items-center justify-between text-xs">
+                      <span className="text-slate-500 font-medium">All equipment sanitized &amp; calibrated</span>
+                      <Link
+                        href="/shop"
+                        onClick={() => setIsMegaMenuOpen(false)}
+                        className="font-bold text-teal-700 hover:text-teal-800 flex items-center gap-1"
+                      >
+                        Browse All Categories ({categories.length}) <ArrowRight className="w-3 h-3" />
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <Link
+                href="/shop?type=rental"
+                className="px-3 py-2 text-sm font-semibold text-teal-800 bg-teal-50/70 hover:bg-teal-100/70 rounded-lg transition-colors flex items-center gap-1 border border-teal-200/60 whitespace-nowrap"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-teal-600" /> Rent Equipment
+              </Link>
+
+              <Link
+                href="/repair"
+                className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-teal-700 rounded-lg hover:bg-slate-50 transition-colors flex items-center gap-1 whitespace-nowrap"
+              >
+                <Wrench className="w-3.5 h-3.5 text-teal-700" /> Repair &amp; Service
+              </Link>
+
+              <span className="w-px h-5 bg-slate-200 mx-1.5" aria-hidden="true" />
+
+              <Link href="/about" className={navLinkClass}>
+                About Us
+              </Link>
+
+              <Link href="/blog" className={navLinkClass}>
+                Guides
+              </Link>
+
+              <Link href="/contact" className={navLinkClass}>
+                Contact
+              </Link>
+
+              {/* Emergency helpline pinned to the far right of the nav row */}
+              {settings?.emergencyPhone && (
+                <a
+                  href={`tel:${settings.emergencyPhone}`}
+                  className="ml-auto hidden xl:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-teal-800 hover:text-teal-900 whitespace-nowrap"
+                >
+                  <Phone className="w-3.5 h-3.5" /> {settings.emergencyPhone}
+                </a>
+              )}
+            </nav>
+          </div>
+        </div>
+
         {/* Mobile Navigation Drawer */}
         {isMobileMenuOpen && (
-          <div className="lg:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-6 space-y-4 animate-in slide-in-from-top-4">
+          <div className="lg:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-6 space-y-4 animate-in slide-in-from-top-4 max-h-[calc(100vh-5rem)] overflow-y-auto">
             {/* Mobile Search */}
             <form onSubmit={handleSearchSubmit}>
               <div className="relative">
