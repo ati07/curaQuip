@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Save, X, Plus, ArrowLeft, Loader2, Trash2, Star } from 'lucide-react';
+import { Save, X, Plus, ArrowLeft, Loader2, Trash2, Star, UploadCloud } from 'lucide-react';
 import type {
   Product,
   Category,
@@ -90,6 +90,9 @@ export default function ProductForm({ productId }: ProductFormProps) {
   const [newSpec, setNewSpec] = useState({ name: '', value: '' });
   const [newFeature, setNewFeature] = useState('');
   const [newImageUrl, setNewImageUrl] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     async function load() {
@@ -157,6 +160,46 @@ export default function ProductForm({ productId }: ProductFormProps) {
     };
     set('images', [...form.images, img]);
     setNewImageUrl('');
+  };
+
+  const appendImages = (urls: string[]) => {
+    setForm((f) => {
+      const startOrder = f.images.length;
+      const additions: ProductImage[] = urls.map((url, idx) => ({
+        id: `img-${Date.now()}-${idx}`,
+        url,
+        alt: f.name || 'Product image',
+        isPrimary: f.images.length === 0 && idx === 0,
+        sortOrder: startOrder + idx,
+      }));
+      return { ...f, images: [...f.images, ...additions] };
+    });
+  };
+
+  const uploadFiles = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+    if (files.length === 0) {
+      showToast('Please choose image files only', 'error');
+      return;
+    }
+    setUploading(true);
+    try {
+      const body = new FormData();
+      files.forEach((f) => body.append('file', f));
+      const res = await fetch('/api/uploads', { method: 'POST', body });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Upload failed', 'error');
+        return;
+      }
+      appendImages((data.files as { url: string }[]).map((f) => f.url));
+      showToast(`${data.files.length} image${data.files.length > 1 ? 's' : ''} uploaded`, 'success');
+    } catch {
+      showToast('Upload failed. Please try again.', 'error');
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
   const setPrimaryImage = (id: string) =>
@@ -452,10 +495,51 @@ export default function ProductForm({ productId }: ProductFormProps) {
             ))}
           </div>
         )}
+        {/* Drag & drop / click-to-upload dropzone */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragActive(true);
+          }}
+          onDragLeave={() => setDragActive(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragActive(false);
+            if (e.dataTransfer.files?.length) uploadFiles(e.dataTransfer.files);
+          }}
+          onClick={() => !uploading && fileInputRef.current?.click()}
+          className={`flex flex-col items-center justify-center gap-2 py-8 px-4 rounded-2xl border-2 border-dashed cursor-pointer transition-colors text-center ${
+            dragActive
+              ? 'border-teal-500 bg-teal-500/10'
+              : 'border-slate-700 hover:border-slate-600 bg-slate-900/40'
+          }`}
+        >
+          {uploading ? (
+            <Loader2 className="w-6 h-6 text-teal-400 animate-spin" />
+          ) : (
+            <UploadCloud className="w-6 h-6 text-teal-400" />
+          )}
+          <div className="text-xs font-semibold text-slate-200">
+            {uploading ? 'Uploading…' : 'Drag & drop images here, or click to browse'}
+          </div>
+          <div className="text-[11px] text-slate-500">JPG, PNG, WebP, GIF or AVIF · up to 5 MB each</div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+            multiple
+            hidden
+            onChange={(e) => {
+              if (e.target.files?.length) uploadFiles(e.target.files);
+            }}
+          />
+        </div>
+
+        {/* Optional: attach an externally hosted image by URL */}
         <div className="flex gap-2">
           <input
             className={inputCls}
-            placeholder="Image URL (https://…)"
+            placeholder="…or paste an image URL (https://…)"
             value={newImageUrl}
             onChange={(e) => setNewImageUrl(e.target.value)}
             onKeyDown={(e) => {
@@ -468,9 +552,9 @@ export default function ProductForm({ productId }: ProductFormProps) {
           <button
             type="button"
             onClick={addImage}
-            className="px-3 py-2 rounded-xl bg-teal-500 text-slate-950 font-bold text-xs whitespace-nowrap"
+            className="px-3 py-2 rounded-xl border border-slate-700 text-slate-200 font-bold text-xs whitespace-nowrap hover:bg-slate-800"
           >
-            Add Image
+            Add URL
           </button>
         </div>
       </Section>

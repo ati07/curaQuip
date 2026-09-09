@@ -3,5 +3,10 @@ node_modules/
 coverage/
 .DS_Store
 *.log
+*.tsbuildinfo
 .env*
 !.env.example
+
+# User-uploaded media (kept out of the repo; folder structure preserved via .gitkeep)
+/public/uploads/products/*
+!/public/uploads/products/.gitkeep
