@@ -1,0 +1,354 @@
+export type ProductType = 'purchase_only' | 'rental_only' | 'both';
+
+export type ProductStatus = 'published' | 'draft' | 'archived' | 'out_of_stock';
+
+export type RentalDuration = 'daily' | 'weekly' | 'monthly' | 'threeMonths' | 'sixMonths' | 'yearly';
+
+export interface ProductImage {
+  id: string;
+  url: string;
+  alt: string;
+  isPrimary: boolean;
+  sortOrder?: number;
+}
+
+export interface ProductSpecification {
+  id: string;
+  name: string;
+  value: string;
+}
+
+export interface RentalPricing {
+  enabled: boolean;
+  daily?: number;
+  weekly?: number;
+  monthly?: number;
+  threeMonths?: number;
+  sixMonths?: number;
+  yearly?: number;
+  securityDeposit?: number;
+  minimumPeriodDays?: number;
+}
+
+export interface PurchasePricing {
+  enabled: boolean;
+  mrp: number;
+  salePrice: number;
+}
+
+export interface InventoryData {
+  quantity: number;
+  reserved: number;
+  lowStockThreshold: number;
+  trackInventory?: boolean;
+}
+
+export interface DeliveryConfig {
+  available: boolean;
+  fee: number;
+  estimatedDays: string;
+  serviceableLocations?: string[];
+}
+
+export interface SEOMetadata {
+  metaTitle: string;
+  metaDescription: string;
+  canonicalUrl?: string;
+  ogImage?: string;
+}
+
+export interface Review {
+  id: string;
+  userName?: string;
+  author?: string;
+  userLocation?: string;
+  rating: number;
+  date: string;
+  comment: string;
+  verifiedPurchase?: boolean;
+  verifiedBuyer?: boolean;
+}
+
+export type ProductReview = Review;
+
+export interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  sku: string;
+  categoryId: string;
+  subCategory?: string;
+  brand: string;
+  type: ProductType;
+  status: ProductStatus;
+  images: ProductImage[];
+  shortDescription: string;
+  description: string;
+  features: string[];
+  usageInstructions?: string;
+  safetyInformation?: string;
+  purchase: PurchasePricing;
+  rental: RentalPricing;
+  inventory: InventoryData;
+  specifications: ProductSpecification[];
+  delivery: DeliveryConfig;
+  warranty: string;
+  rating: number;
+  reviewsCount: number;
+  reviews: Review[];
+  featured?: boolean;
+  bestSeller?: boolean;
+  seo: SEOMetadata;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  image: string;
+  iconName?: string;
+  parentId?: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  productCount?: number;
+  subCategories?: string[];
+}
+
+export interface CartItem {
+  id: string; // unique item id in cart (productId + orderType + rentalDuration)
+  productId: string;
+  product: Product;
+  orderType: 'buy' | 'rent';
+  rentalDuration?: RentalDuration;
+  quantity: number;
+  unitPrice: number;
+}
+
+export type OrderStatus =
+  | 'Pending'
+  | 'Confirmed'
+  | 'Processing'
+  | 'Ready for Delivery'
+  | 'Dispatched'
+  | 'Out for Delivery'
+  | 'Delivered'
+  | 'Completed'
+  | 'Cancelled'
+  | 'Returned'
+  | 'Refunded';
+
+export type PaymentMethod =
+  | 'credit_card'
+  | 'upi'
+  | 'net_banking'
+  | 'cod'
+  | 'hospital_invoice'
+  | 'UPI'
+  | 'Card'
+  | 'COD'
+  | 'NetBanking';
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded' | 'Paid' | 'Pending';
+
+export interface ShippingAddress {
+  id?: string;
+  fullName: string;
+  phone: string;
+  email?: string;
+  addressLine1: string;
+  addressLine2?: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  landmark?: string;
+  hasElevator?: boolean;
+  floorNumber?: string;
+  isHospitalDelivery?: boolean;
+  hospitalRoomNumber?: string;
+  isDefault?: boolean;
+}
+
+export interface OrderItemSummary {
+  productId: string;
+  productName: string;
+  productImage: string;
+  orderType: 'buy' | 'rent';
+  rentalDuration?: RentalDuration;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+}
+
+export type OrderItem = OrderItemSummary;
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  items: OrderItemSummary[];
+  orderType: 'purchase' | 'rental' | 'mixed';
+  status: OrderStatus;
+  shippingAddress: ShippingAddress;
+  billingAddress?: ShippingAddress;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  subtotal: number;
+  deliveryFee: number;
+  discount: number;
+  tax: number;
+  total: number;
+  totalAmount?: number;
+  rentalStartDate?: string;
+  rentalDuration?: RentalDuration;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  deliveryTimeline: {
+    status: OrderStatus;
+    timestamp: string;
+    description: string;
+  }[];
+}
+
+export type RentalStatus =
+  | 'Upcoming'
+  | 'Booked'
+  | 'Dispatched'
+  | 'Active'
+  | 'Due Soon'
+  | 'Expiring Soon'
+  | 'Return Requested'
+  | 'Overdue'
+  | 'Returned'
+  | 'Completed'
+  | 'Cancelled';
+
+export interface RentalRecord {
+  id: string;
+  rentalId: string;
+  orderId: string;
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  patientPhone?: string;
+  productId: string;
+  productName: string;
+  productImage: string;
+  startDate: string;
+  endDate: string;
+  duration: RentalDuration;
+  monthlyAmount: number;
+  totalAmount: number;
+  securityDeposit: number;
+  depositRefundStatus?: 'Held in Escrow' | 'Processing Refund' | 'Refunded';
+  status: RentalStatus;
+  deliveryAddress: string;
+  notes?: string;
+  renewalHistory?: {
+    extendedAt: string;
+    previousEndDate: string;
+    newEndDate: string;
+    additionalAmount: number;
+  }[];
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  avatar?: string;
+  totalOrders: number;
+  activeRentals: number;
+  totalSpent: number;
+  addresses: ShippingAddress[];
+  status: 'active' | 'inactive';
+  createdAt: string;
+}
+
+export interface BlogPost {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  featuredImage: string;
+  author: {
+    name: string;
+    role: string;
+    avatar?: string;
+  };
+  category: string;
+  tags: string[];
+  readingTime: string;
+  publishedAt: string;
+  status: 'published' | 'draft';
+  seo: SEOMetadata;
+}
+
+export interface FAQItem {
+  id: string;
+  question: string;
+  answer: string;
+  category: 'Rentals' | 'Purchase & Delivery' | 'Maintenance & Sanitization' | 'Pricing & Security Deposit' | 'Support';
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface Banner {
+  id: string;
+  heading: string;
+  description: string;
+  ctaText: string;
+  ctaUrl: string;
+  badge?: string;
+  desktopImage: string;
+  mobileImage?: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface Enquiry {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  type: 'product' | 'callback' | 'bulk' | 'general';
+  productName?: string;
+  message: string;
+  status: 'New' | 'Contacted' | 'In Progress' | 'Resolved';
+  createdAt: string;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number;
+  minOrderAmount: number;
+  expiryDate: string;
+  usageLimit: number;
+  usedCount: number;
+  isActive: boolean;
+}
+
+export interface SiteSettings {
+  storeName: string;
+  tagline: string;
+  supportPhone: string;
+  emergencyPhone: string;
+  supportEmail: string;
+  address: string;
+  currency: string;
+  deliveryFeeStandard: number;
+  freeDeliveryThreshold: number;
+  taxRate: number; // e.g. 0.12 (12%)
+  announcementText: string;
+  announcementActive: boolean;
+}

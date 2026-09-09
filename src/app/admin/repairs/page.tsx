@@ -1,0 +1,454 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { RepairRequest, RepairStatus, RepairPriority } from '@/types';
+import { RepairService } from '@/services';
+import { useToast } from '@/context/ToastContext';
+import {
+  Wrench,
+  Search,
+  Filter,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+  ShieldCheck,
+  User,
+  Phone,
+  MapPin,
+  FileText,
+  DollarSign,
+  ChevronDown,
+  X,
+  Sparkles,
+} from 'lucide-react';
+
+const TECHNICIANS = [
+  'Rajesh Sunder (Lead Biomedical Tech)',
+  'Vikram Joshi (Senior Engineer - Beds & Motors)',
+  'Priya Patel (Respiratory Specialist)',
+  'Amitabh Sengupta (Critical Care Specialist)',
+];
+
+const STATUS_LIST: RepairStatus[] = [
+  'Requested',
+  'Technician Assigned',
+  'In Diagnostic',
+  'Awaiting Approval',
+  'In Repair',
+  'Calibrated & Tested',
+  'Completed',
+  'Cancelled',
+];
+
+export default function AdminRepairsPage() {
+  const { showToast } = useToast();
+
+  const [repairs, setRepairs] = useState<RepairRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [priorityFilter, setPriorityFilter] = useState<string>('all');
+
+  // Selected Request for Editing Modal
+  const [selectedTicket, setSelectedTicket] = useState<RepairRequest | null>(null);
+  const [modalStatus, setModalStatus] = useState<RepairStatus>('Requested');
+  const [modalTech, setModalTech] = useState('');
+  const [modalNotes, setModalNotes] = useState('');
+  const [modalEstCost, setModalEstCost] = useState<number | ''>('');
+  const [modalFinalCost, setModalFinalCost] = useState<number | ''>('');
+  const [saving, setSaving] = useState(false);
+
+  const loadRepairs = async () => {
+    setLoading(true);
+    const data = await RepairService.getAll();
+    setRepairs(data);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    let isMounted = true;
+    RepairService.getAll().then((data) => {
+      if (isMounted) {
+        setRepairs(data);
+        setLoading(false);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const openEditModal = (ticket: RepairRequest) => {
+    setSelectedTicket(ticket);
+    setModalStatus(ticket.status);
+    setModalTech(ticket.assignedTechnician || '');
+    setModalNotes(ticket.diagnosticNotes || '');
+    setModalEstCost(ticket.estimatedCost || '');
+    setModalFinalCost(ticket.finalCost || '');
+  };
+
+  const handleSaveTicket = async () => {
+    if (!selectedTicket) return;
+    setSaving(true);
+    try {
+      await RepairService.update(selectedTicket.id, {
+        status: modalStatus,
+        assignedTechnician: modalTech || undefined,
+        diagnosticNotes: modalNotes || undefined,
+        estimatedCost: modalEstCost ? Number(modalEstCost) : undefined,
+        finalCost: modalFinalCost ? Number(modalFinalCost) : undefined,
+      });
+
+      showToast(`Updated ticket ${selectedTicket.ticketNumber}`, 'success');
+      setSelectedTicket(null);
+      await loadRepairs();
+    } catch {
+      showToast('Failed to update ticket.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Metrics
+  const totalCount = repairs.length;
+  const inDiagnosticCount = repairs.filter(
+    (r) => r.status === 'In Diagnostic' || r.status === 'In Repair' || r.status === 'Technician Assigned'
+  ).length;
+  const criticalCount = repairs.filter((r) => r.priority.includes('Critical') || r.priority.includes('Urgent')).length;
+  const completedCount = repairs.filter((r) => r.status === 'Completed' || r.status === 'Calibrated & Tested').length;
+
+  const filteredRepairs = repairs.filter((r) => {
+    const matchesSearch =
+      r.ticketNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      r.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      r.equipmentType.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      r.brand.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const matchesStatus = statusFilter === 'all' || r.status === statusFilter;
+    const matchesPriority = priorityFilter === 'all' || r.priority === priorityFilter;
+
+    return matchesSearch && matchesStatus && matchesPriority;
+  });
+
+  return (
+    <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-black text-white tracking-tight">
+              Biomedical Equipment Repairs & Calibration
+            </h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-500/20 text-teal-400 border border-teal-500/30">
+              Live Dispatch
+            </span>
+          </div>
+          <p className="text-xs text-slate-400 mt-1">
+            Dispatch engineers, record NABL calibration results, track replacement parts, and manage workshop overhauls
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={loadRepairs}
+          className="self-start sm:self-auto py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-colors"
+        >
+          Refresh Log
+        </button>
+      </div>
+
+      {/* Metrics Row */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4">
+          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Tickets</div>
+          <div className="text-2xl font-black text-white mt-1">{totalCount}</div>
+          <div className="text-[10px] text-teal-400 mt-0.5">All service requests</div>
+        </div>
+
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4">
+          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Active in Service</div>
+          <div className="text-2xl font-black text-amber-400 mt-1">{inDiagnosticCount}</div>
+          <div className="text-[10px] text-slate-400 mt-0.5">Diagnostic & overhaul</div>
+        </div>
+
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4">
+          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Urgent / ICU 2-Hr</div>
+          <div className="text-2xl font-black text-rose-400 mt-1">{criticalCount}</div>
+          <div className="text-[10px] text-rose-300 mt-0.5">Immediate SLA priority</div>
+        </div>
+
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4">
+          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Calibrated & Done</div>
+          <div className="text-2xl font-black text-emerald-400 mt-1">{completedCount}</div>
+          <div className="text-[10px] text-emerald-300 mt-0.5">Ready for patient return</div>
+        </div>
+      </div>
+
+      {/* Filter Bar */}
+      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by ticket #, customer, equipment, or brand..."
+            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:border-teal-500 focus:outline-none"
+          />
+        </div>
+
+        <div className="flex gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="py-2 px-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 focus:border-teal-500 focus:outline-none"
+          >
+            <option value="all">All Statuses</option>
+            {STATUS_LIST.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+            className="py-2 px-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 focus:border-teal-500 focus:outline-none"
+          >
+            <option value="all">All Urgency</option>
+            <option value="Critical ICU (2 Hours)">Critical ICU (2 Hours)</option>
+            <option value="Urgent (Same-Day)">Urgent (Same-Day)</option>
+            <option value="Standard (24-48 hrs)">Standard (24-48 hrs)</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Repairs Table */}
+      <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-md">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-900/80 text-slate-400 uppercase tracking-wider font-bold border-b border-slate-800">
+              <tr>
+                <th className="py-3 px-4">Ticket / Equipment</th>
+                <th className="py-3 px-4">Customer & City</th>
+                <th className="py-3 px-4">Priority / Type</th>
+                <th className="py-3 px-4">Assigned Tech</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Cost</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/60">
+              {filteredRepairs.map((r) => (
+                <tr key={r.id} className="hover:bg-slate-900/40 transition-colors">
+                  <td className="py-3.5 px-4">
+                    <div className="font-bold text-white flex items-center gap-1.5">
+                      <span>{r.ticketNumber}</span>
+                    </div>
+                    <div className="text-teal-400 font-semibold mt-0.5">
+                      {r.equipmentType} ({r.brand})
+                    </div>
+                    {r.modelOrSerial && (
+                      <div className="text-[11px] text-slate-500 truncate max-w-xs">{r.modelOrSerial}</div>
+                    )}
+                  </td>
+
+                  <td className="py-3.5 px-4">
+                    <div className="font-bold text-slate-200">{r.customerName}</div>
+                    <div className="text-slate-400 text-[11px]">{r.customerPhone}</div>
+                    <div className="text-slate-500 text-[11px]">{r.city}</div>
+                  </td>
+
+                  <td className="py-3.5 px-4">
+                    <span
+                      className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        r.priority.includes('Critical')
+                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                          : r.priority.includes('Urgent')
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                          : 'bg-slate-800 text-slate-300'
+                      }`}
+                    >
+                      {r.priority}
+                    </span>
+                    <div className="text-[11px] text-slate-400 mt-1">{r.serviceType}</div>
+                  </td>
+
+                  <td className="py-3.5 px-4">
+                    {r.assignedTechnician ? (
+                      <div className="text-teal-300 font-medium truncate max-w-[180px]">
+                        {r.assignedTechnician}
+                      </div>
+                    ) : (
+                      <span className="text-slate-500 italic">Unassigned</span>
+                    )}
+                  </td>
+
+                  <td className="py-3.5 px-4">
+                    <span
+                      className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                        r.status === 'Completed' || r.status === 'Calibrated & Tested'
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                          : r.status === 'In Diagnostic' || r.status === 'In Repair'
+                          ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                          : r.status === 'Technician Assigned'
+                          ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
+                          : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                      }`}
+                    >
+                      {r.status}
+                    </span>
+                  </td>
+
+                  <td className="py-3.5 px-4 font-bold text-slate-200">
+                    {r.finalCost ? `₹${r.finalCost}` : r.estimatedCost ? `₹${r.estimatedCost} (Est)` : '—'}
+                  </td>
+
+                  <td className="py-3.5 px-4 text-right">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(r)}
+                      className="py-1.5 px-3 rounded-lg bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 font-bold text-xs border border-teal-500/30 transition-colors"
+                    >
+                      Manage
+                    </button>
+                  </td>
+                </tr>
+              ))}
+
+              {filteredRepairs.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-slate-500">
+                    No repair tickets match the selected filters.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Edit / Management Modal */}
+      {selectedTicket && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl text-slate-100">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div>
+                <h3 className="text-lg font-bold text-white">
+                  Manage Ticket #{selectedTicket.ticketNumber}
+                </h3>
+                <div className="text-xs text-teal-400">
+                  {selectedTicket.equipmentType} • {selectedTicket.brand}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedTicket(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div>
+                <span className="font-bold text-slate-400">Reported Issue:</span>
+                <p className="text-slate-300 mt-0.5 p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                  {selectedTicket.issueDescription}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Service Status</label>
+                  <select
+                    value={modalStatus}
+                    onChange={(e) => setModalStatus(e.target.value as RepairStatus)}
+                    className="w-full py-2 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  >
+                    {STATUS_LIST.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Assigned Biomedical Engineer</label>
+                  <select
+                    value={modalTech}
+                    onChange={(e) => setModalTech(e.target.value)}
+                    className="w-full py-2 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  >
+                    <option value="">-- Assign Engineer --</option>
+                    {TECHNICIANS.map((tech) => (
+                      <option key={tech} value={tech}>
+                        {tech}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">
+                  Biomedical Diagnostic Notes & Parts Replaced
+                </label>
+                <textarea
+                  rows={3}
+                  value={modalNotes}
+                  onChange={(e) => setModalNotes(e.target.value)}
+                  placeholder="e.g. Ultrasonic purity test verified 94.2%. Replaced HEPA intake filter and calibrated LINAK stroke actuator."
+                  className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Estimated Cost (₹)</label>
+                  <input
+                    type="number"
+                    value={modalEstCost}
+                    onChange={(e) => setModalEstCost(e.target.value ? Number(e.target.value) : '')}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Final Approved Cost (₹)</label>
+                  <input
+                    type="number"
+                    value={modalFinalCost}
+                    onChange={(e) => setModalFinalCost(e.target.value ? Number(e.target.value) : '')}
+                    placeholder="Set when repair complete"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setSelectedTicket(null)}
+                className="py-2 px-4 rounded-xl text-slate-400 hover:text-white text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSaveTicket}
+                className="py-2 px-5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors"
+              >
+                {saving ? 'Updating...' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
