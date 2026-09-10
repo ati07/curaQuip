@@ -353,6 +353,7 @@ export interface SiteSettings {
   tagline: string;
   supportPhone: string;
   emergencyPhone: string;
+  whatsappNumber: string; // WhatsApp business line for contact-form enquiries
   supportEmail: string;
   address: string;
   currency: string;

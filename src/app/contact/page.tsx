@@ -28,8 +28,9 @@ const SERVICE_TABS: { value: ServiceType; label: string; icon: typeof Wrench }[]
 // Service cities / hubs.
 const CITIES = ['Mumbai (Head Office / Hub)', 'Pune (Branch Hub)', 'Lucknow (Branch Hub)'];
 
-// WhatsApp business line — country code + number, no '+' or spaces (wa.me format).
-const WHATSAPP_NUMBER = '917977336546';
+// Fallback WhatsApp business line if none is configured in admin settings.
+// Country code + number, no '+' or spaces (wa.me format).
+const FALLBACK_WHATSAPP_NUMBER = '917977336546';
 
 // Used only if the catalog categories haven't loaded.
 const FALLBACK_CATEGORIES = [
@@ -117,7 +118,9 @@ export default function ContactPage() {
         '',
         `${isRental ? 'Requirement' : 'Reported issue'}: ${form.message.trim()}`,
       ].filter(Boolean);
-      const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+      // Normalise the admin-configured number to wa.me digits; fall back if unset.
+      const waNumber = (settings?.whatsappNumber ?? '').replace(/[^0-9]/g, '') || FALLBACK_WHATSAPP_NUMBER;
+      const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(lines.join('\n'))}`;
       if (waWindow) waWindow.location.href = waUrl;
       else window.location.href = waUrl;
 

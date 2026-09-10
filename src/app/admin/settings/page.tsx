@@ -141,6 +141,16 @@ export default function AdminSettingsPage() {
               <input className={inputCls} value={settings.emergencyPhone} onChange={(e) => set('emergencyPhone', e.target.value)} />
             </div>
             <div>
+              <label className={labelCls}>WhatsApp Number</label>
+              <input
+                className={inputCls}
+                value={settings.whatsappNumber ?? ''}
+                onChange={(e) => set('whatsappNumber', e.target.value)}
+                placeholder="+91 7977336546"
+              />
+              <p className="text-[10px] text-slate-500 mt-1">Contact-form enquiries open WhatsApp to this number. Use full international format.</p>
+            </div>
+            <div>
               <label className={labelCls}>Support Email</label>
               <input className={inputCls} value={settings.supportEmail} onChange={(e) => set('supportEmail', e.target.value)} />
             </div>
