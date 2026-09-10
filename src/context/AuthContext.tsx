@@ -36,7 +36,7 @@ interface AuthContextType {
     password: string;
     organization?: string;
   }) => Promise<AuthResult>;
-  logout: () => Promise<void>;
+  logout: (redirectTo?: string) => Promise<void>;
   resendVerification: () => Promise<AuthResult>;
   updateProfile: (updated: Partial<Customer>) => void;
   addAddress: (address: ShippingAddress) => void;
@@ -130,7 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [applySession, showToast]
   );
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (redirectTo: string = '/') => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
     } catch {
@@ -138,6 +138,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     applySession(null, null);
     showToast('Logged out of session', 'info');
+    // Full-document navigation (not router.push): clearing client state alone
+    // leaves proxy-guarded pages (e.g. /admin) rendered. A hard navigation makes
+    // the server re-evaluate the now-cleared session cookie so the user actually
+    // lands on the target page.
+    window.location.assign(redirectTo);
   }, [applySession, showToast]);
 
   // Re-send the email-verification link to the signed-in user's address.

@@ -164,7 +164,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </Link>
           <button
             type="button"
-            onClick={() => logout()}
+            onClick={() => logout('/auth/signin')}
             className="w-full py-2.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-bold flex items-center justify-center gap-2 border border-rose-500/20 transition-colors"
           >
             Sign Out
