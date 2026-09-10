@@ -22,7 +22,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  output: 'standalone',
+  // Standalone output is for self-hosting / Docker. On Vercel it breaks the
+  // platform's own file-tracing step (missing .next/*.nft.json), so only enable
+  // it off-Vercel. Vercel sets process.env.VERCEL at build time.
+  ...(process.env.VERCEL ? {} : { output: 'standalone' as const }),
   transpilePackages: ['motion'],
   // Next.js 16 enables Turbopack by default; an empty config adopts its defaults.
   turbopack: {},
