@@ -2,7 +2,7 @@
 
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import {
   ShieldCheck,
@@ -15,9 +15,11 @@ import {
 } from 'lucide-react';
 
 function SignInContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get('redirect');
+  const rawRedirect = searchParams.get('redirect');
+  // Only honour internal paths — never an absolute/external URL (open-redirect).
+  const redirectUrl =
+    rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : null;
 
   const { login } = useAuth();
 
@@ -44,15 +46,16 @@ function SignInContent() {
         return;
       }
       // Redirect by the role the server returned — never a client-chosen role.
-      if (redirectUrl) {
-        router.push(redirectUrl);
-      } else if (result.role === 'ADMIN') {
-        router.push('/admin');
-      } else if (result.role === 'STAFF') {
-        router.push('/admin/repairs');
-      } else {
-        router.push('/account');
-      }
+      // Use a full-document navigation (not router.push): it guarantees the
+      // freshly-set session cookie is sent on the next request so the proxy
+      // re-evaluates it server-side. A soft navigation can bounce off the
+      // /admin guard before the cookie is applied to the router's RSC fetch.
+      let destination = '/account';
+      if (redirectUrl) destination = redirectUrl;
+      else if (result.role === 'ADMIN') destination = '/admin';
+      else if (result.role === 'STAFF') destination = '/admin/repairs';
+      window.location.assign(destination);
+      return;
     } catch {
       setErrorMessage('Unable to sign in. Please try again.');
     } finally {
