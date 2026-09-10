@@ -11,14 +11,12 @@ import { Product, RentalDuration, ProductReview } from '@/types';
 import { ProductService } from '@/services';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
-import { useCompare } from '@/context/CompareContext';
 import { useToast } from '@/context/ToastContext';
 import {
   Star,
   ShieldCheck,
   Truck,
   Heart,
-  Scale,
   ShoppingCart,
   CheckCircle2,
   CalendarCheck,
@@ -40,7 +38,6 @@ export default function ProductPage({ params }: ProductPageProps) {
   const router = useRouter();
   const { addToCart, setIsCartDrawerOpen } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
-  const { addToCompare, isInCompare } = useCompare();
   const { showToast } = useToast();
 
   const [product, setProduct] = useState<Product | null>(null);
@@ -135,7 +132,6 @@ export default function ProductPage({ params }: ProductPageProps) {
 
   const currentImage = product.images[activeImageIdx] || product.images[0];
   const inWish = isInWishlist(product.id);
-  const inComp = isInCompare(product.id);
 
   const durationOptions: { key: RentalDuration; label: string; price?: number }[] = (
     [
@@ -522,8 +518,8 @@ export default function ProductPage({ params }: ProductPageProps) {
               </button>
             </div>
 
-            {/* Wishlist & Compare Quick Links */}
-            <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-xs text-slate-600">
+            {/* Wishlist Quick Link */}
+            <div className="flex items-center pt-2 border-t border-slate-200 text-xs text-slate-600">
               <button
                 type="button"
                 onClick={() => toggleWishlist(product)}
@@ -533,17 +529,6 @@ export default function ProductPage({ params }: ProductPageProps) {
               >
                 <Heart className={`w-4 h-4 ${inWish ? 'fill-rose-600' : ''}`} />
                 {inWish ? 'Saved in Wishlist' : 'Save to Wishlist'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => addToCompare(product)}
-                className={`flex items-center gap-1.5 font-medium transition-colors ${
-                  inComp ? 'text-indigo-600 font-bold' : 'hover:text-indigo-600'
-                }`}
-              >
-                <Scale className="w-4 h-4" />
-                {inComp ? 'In Compare List' : 'Compare Device'}
               </button>
             </div>
 

@@ -24,6 +24,7 @@ import type {
   RepairRequest,
   RepairServicePackage,
   RepairStatus,
+  CartItem,
 } from '@/types';
 import type { Prisma } from '@prisma/client';
 
@@ -813,6 +814,40 @@ export const userRepo = {
   /** Count of admins who can currently sign in — used to prevent lockout. */
   countActiveAdmins(): Promise<number> {
     return prisma.user.count({ where: { role: 'ADMIN', isActive: true } });
+  },
+};
+
+// ---------------- CART / WISHLIST (per user) ----------------
+// One JSON-blob row per user, keyed on userId. Mirrors the client contexts:
+// the cart stores the full CartItem[] and the wishlist a product-id string[].
+
+export const cartRepo = {
+  async get(userId: string): Promise<CartItem[]> {
+    const row = await prisma.cart.findUnique({ where: { userId } });
+    return row ? (row.data as unknown as CartItem[]) : [];
+  },
+  async set(userId: string, items: CartItem[]): Promise<CartItem[]> {
+    await prisma.cart.upsert({
+      where: { userId },
+      create: { userId, data: json(items) },
+      update: { data: json(items) },
+    });
+    return items;
+  },
+};
+
+export const wishlistRepo = {
+  async get(userId: string): Promise<string[]> {
+    const row = await prisma.wishlist.findUnique({ where: { userId } });
+    return row ? (row.data as unknown as string[]) : [];
+  },
+  async set(userId: string, productIds: string[]): Promise<string[]> {
+    await prisma.wishlist.upsert({
+      where: { userId },
+      create: { userId, data: json(productIds) },
+      update: { data: json(productIds) },
+    });
+    return productIds;
   },
 };
 

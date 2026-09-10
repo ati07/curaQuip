@@ -18,6 +18,8 @@ const ADMIN_GET_PREFIXES = ['/api/customers', '/api/enquiries'];
 const AUTH_GET_PREFIXES = ['/api/orders', '/api/rentals'];
 // Endpoints reserved for ADMIN on every method (staff & role administration).
 const ADMIN_ONLY_PREFIXES = ['/api/users'];
+// Per-user endpoints: any signed-in user (any role), all methods.
+const AUTH_ALL_PREFIXES = ['/api/cart', '/api/wishlist'];
 
 const isStaff = (s: SessionPayload | null) => s?.role === 'ADMIN' || s?.role === 'STAFF';
 const isAdmin = (s: SessionPayload | null) => s?.role === 'ADMIN';
@@ -52,6 +54,11 @@ export default async function proxy(req: NextRequest) {
     // ADMIN-only endpoints (all methods) — staff & role administration.
     if (ADMIN_ONLY_PREFIXES.some((p) => pathname.startsWith(p))) {
       return isAdmin(session) ? NextResponse.next() : session ? forbidden() : unauthorized();
+    }
+
+    // Per-user endpoints (all methods) — cart & wishlist. Any signed-in user.
+    if (AUTH_ALL_PREFIXES.some((p) => pathname.startsWith(p))) {
+      return session ? NextResponse.next() : unauthorized();
     }
 
     const method = req.method.toUpperCase();

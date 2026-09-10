@@ -1,8 +1,13 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { Product } from '@/types';
 import { useToast } from './ToastContext';
+import { useAuth } from './AuthContext';
+
+/** Union of guest (local) and account (server) wishlist product ids. */
+const mergeWishlists = (local: string[], server: string[]): string[] =>
+  Array.from(new Set([...server, ...local]));
 
 interface WishlistContextType {
   wishlist: string[]; // product IDs
@@ -25,6 +30,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     return [];
   });
   const { showToast } = useToast();
+  const { user, loading: authLoading } = useAuth();
 
   useEffect(() => {
     try {
@@ -33,6 +39,74 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
   }, [wishlist]);
+
+  // ---- Account-linked persistence (mirrors CartContext) ----
+  const wishlistRef = useRef(wishlist);
+  useEffect(() => {
+    wishlistRef.current = wishlist;
+  }, [wishlist]);
+
+  const loadedUserRef = useRef<string | null>(null);
+  const syncReadyRef = useRef(false);
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Hydrate/merge on sign-in; clear on sign-out.
+  useEffect(() => {
+    if (authLoading) return;
+    const uid = user?.id ?? null;
+    if (uid === loadedUserRef.current) return;
+    const prevUid = loadedUserRef.current;
+    loadedUserRef.current = uid;
+
+    if (uid) {
+      syncReadyRef.current = false;
+      (async () => {
+        let server: string[] = [];
+        try {
+          const res = await fetch('/api/wishlist', { cache: 'no-store' });
+          if (res.ok) server = (await res.json()).ids ?? [];
+        } catch {
+          // fall back to local
+        }
+        const next = prevUid === null ? mergeWishlists(wishlistRef.current, server) : server;
+        setWishlist(next);
+        try {
+          await fetch('/api/wishlist', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids: next }),
+          });
+        } catch {
+          // best-effort
+        }
+        syncReadyRef.current = true;
+      })();
+    } else if (prevUid) {
+      syncReadyRef.current = false;
+      setWishlist([]);
+      try {
+        localStorage.removeItem('curaquip_wishlist');
+      } catch {
+        // ignore
+      }
+    }
+  }, [user?.id, authLoading]);
+
+  // Debounced write-through for signed-in users.
+  useEffect(() => {
+    if (!user || !syncReadyRef.current) return;
+    if (syncTimer.current) clearTimeout(syncTimer.current);
+    syncTimer.current = setTimeout(() => {
+      fetch('/api/wishlist', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: wishlist }),
+      }).catch(() => {});
+    }, 600);
+    return () => {
+      if (syncTimer.current) clearTimeout(syncTimer.current);
+    };
+  }, [wishlist, user]);
 
   const toggleWishlist = (product: Product) => {
     setWishlist((prev) => {

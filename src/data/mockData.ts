@@ -2114,7 +2114,7 @@ export const INITIAL_SETTINGS: SiteSettings = {
   storeName: 'CuraQuip Medical',
   tagline: 'Trusted Medical Equipment Sales & Flexible Care Rentals',
   supportPhone: '+91 1800-425-CURA',
-  emergencyPhone: '+91 99000-EMERG',
+  emergencyPhone: '+91 7977336546',
   supportEmail: 'care@curaquip.com',
   address: 'CuraQuip Healthcare Complex, Outer Ring Road, Tech Corridor, Bangalore 560103',
   currency: '₹',
