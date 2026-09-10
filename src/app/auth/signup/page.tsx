@@ -2,7 +2,6 @@
 
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import {
   Lock,
@@ -19,7 +18,6 @@ import {
 } from 'lucide-react';
 
 function SignUpContent() {
-  const router = useRouter();
   const { signup } = useAuth();
 
   const [accountType, setAccountType] = useState<'individual' | 'hospital'>('individual');
@@ -119,7 +117,7 @@ function SignUpContent() {
             </p>
             <button
               type="button"
-              onClick={() => router.push('/account')}
+              onClick={() => window.location.assign('/account')}
               className="w-full py-3 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-teal-500/20"
             >
               <span>Continue to My Account</span>
