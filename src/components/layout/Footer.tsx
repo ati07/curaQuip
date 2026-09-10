@@ -109,7 +109,7 @@ export default function Footer() {
               </div>
               <div className="flex items-center gap-2">
                 <PhoneCall className="w-4 h-4 text-teal-400 shrink-0" />
-                <span>24/7 Support: 1800-425-CURA | Emergency: +91 99000-EMERG</span>
+                <span>24/7 Support: 1800-425-CURA | Emergency: +91 7977336546</span>
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-teal-400 shrink-0" />
@@ -176,11 +176,6 @@ export default function Footer() {
               <li>
                 <Link href="/shop?type=rental" className="hover:text-teal-400 transition-colors">
                   How Rentals Work
-                </Link>
-              </li>
-              <li>
-                <Link href="/compare" className="hover:text-teal-400 transition-colors">
-                  Equipment Compare Tool
                 </Link>
               </li>
               <li>

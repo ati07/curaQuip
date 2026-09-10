@@ -7,7 +7,6 @@ import { Heart, Eye, ShoppingCart, Star, CheckCircle, ShieldCheck } from 'lucide
 import { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
-import { useCompare } from '@/context/CompareContext';
 import QuickViewModal from './QuickViewModal';
 
 interface ProductCardProps {
@@ -18,12 +17,10 @@ interface ProductCardProps {
 export default function ProductCard({ product, featuredBadge }: ProductCardProps) {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
-  const { addToCompare, isInCompare } = useCompare();
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
 
   const primaryImage = product.images.find((img) => img.isPrimary) || product.images[0];
   const inWish = isInWishlist(product.id);
-  const inComp = isInCompare(product.id);
 
   const hasPurchase = product.purchase?.enabled;
   const hasRental = product.rental?.enabled;
@@ -176,16 +173,12 @@ export default function ProductCard({ product, featuredBadge }: ProductCardProps
                 Rent Now
               </button>
             ) : (
-              <button
-                id={`compare-btn-${product.id}`}
-                type="button"
-                onClick={() => addToCompare(product)}
-                className={`w-full py-2 px-2.5 rounded-xl text-xs font-medium border transition-colors ${
-                  inComp ? 'bg-indigo-50 text-indigo-700 border-indigo-300' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                }`}
+              <Link
+                href={`/product/${product.slug}`}
+                className="w-full py-2 px-2.5 rounded-xl text-xs font-medium border bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 transition-colors flex items-center justify-center text-center"
               >
-                {inComp ? 'In Compare' : 'Compare'}
-              </button>
+                View Details
+              </Link>
             )}
 
             {hasPurchase ? (

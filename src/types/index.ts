@@ -327,6 +327,11 @@ export interface Enquiry {
   type: 'product' | 'callback' | 'bulk' | 'general';
   productName?: string;
   message: string;
+  // Contact-form service intent (tabs) + equipment details.
+  serviceType?: 'service_repair' | 'rental';
+  city?: string;
+  equipmentCategory?: string;
+  brandModel?: string;
   status: 'New' | 'Contacted' | 'In Progress' | 'Resolved';
   createdAt: string;
 }

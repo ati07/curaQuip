@@ -5,11 +5,12 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PageHero from '@/components/layout/PageHero';
 import { useToast } from '@/context/ToastContext';
-import { CMSService } from '@/services';
+import { CMSService, CategoryService } from '@/services';
 import type { SiteSettings, Enquiry } from '@/types';
-import { Phone, Mail, MapPin, Clock, Send, Loader2, CheckCircle2 } from 'lucide-react';
+import { Phone, Mail, MapPin, Clock, Loader2, CheckCircle2, Wrench, CalendarClock, MessageCircle } from 'lucide-react';
 
 type EnquiryType = Enquiry['type'];
+type ServiceType = NonNullable<Enquiry['serviceType']>;
 
 const ENQUIRY_TYPES: { value: EnquiryType; label: string }[] = [
   { value: 'general', label: 'General enquiry' },
@@ -18,33 +19,75 @@ const ENQUIRY_TYPES: { value: EnquiryType; label: string }[] = [
   { value: 'bulk', label: 'Bulk / institutional order' },
 ];
 
+// Two-tab service intent, mirroring the reference contact form.
+const SERVICE_TABS: { value: ServiceType; label: string; icon: typeof Wrench }[] = [
+  { value: 'service_repair', label: 'Service & Repair', icon: Wrench },
+  { value: 'rental', label: 'Rental Enquiry', icon: CalendarClock },
+];
+
+// Service cities / hubs.
+const CITIES = ['Mumbai (Head Office / Hub)', 'Pune (Branch Hub)', 'Lucknow (Branch Hub)'];
+
+// WhatsApp business line — country code + number, no '+' or spaces (wa.me format).
+const WHATSAPP_NUMBER = '917977336546';
+
+// Used only if the catalog categories haven't loaded.
+const FALLBACK_CATEGORIES = [
+  'Hospital Beds',
+  'Oxygen Concentrators',
+  'Wheelchairs & Mobility',
+  'CPAP / BiPAP Machines',
+  'Patient Monitors',
+];
+
 export default function ContactPage() {
   const { showToast } = useToast();
   const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [categories, setCategories] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const [form, setForm] = useState({
+    serviceType: 'service_repair' as ServiceType,
     name: '',
     email: '',
     phone: '',
+    city: '',
+    equipmentCategory: '',
+    brandModel: '',
     type: 'general' as EnquiryType,
     message: '',
   });
 
   useEffect(() => {
     CMSService.getSettings().then(setSettings);
+    CategoryService.getAll()
+      .then((cats) => setCategories(cats.filter((c) => c.isActive).map((c) => c.name)))
+      .catch(() => {});
   }, []);
 
   const update = (key: keyof typeof form, value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
 
+  const categoryOptions = categories.length ? categories : FALLBACK_CATEGORIES;
+  const isRental = form.serviceType === 'rental';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.email.trim() || !form.phone.trim() || !form.message.trim()) {
+    if (
+      !form.name.trim() ||
+      !form.email.trim() ||
+      !form.phone.trim() ||
+      !form.message.trim() ||
+      !form.city ||
+      !form.equipmentCategory
+    ) {
       showToast('Please fill in all required fields', 'error');
       return;
     }
+    // Open a blank tab synchronously inside the click gesture so the WhatsApp
+    // redirect below isn't blocked by the popup blocker after the await.
+    const waWindow = window.open('', '_blank');
     setSubmitting(true);
     try {
       await CMSService.createEnquiry({
@@ -53,11 +96,46 @@ export default function ContactPage() {
         phone: form.phone.trim(),
         type: form.type,
         message: form.message.trim(),
+        serviceType: form.serviceType,
+        city: form.city,
+        equipmentCategory: form.equipmentCategory,
+        brandModel: form.brandModel.trim() || undefined,
       });
+
+      // Hand the enquiry off to WhatsApp with the details pre-filled.
+      const serviceLabel = isRental ? 'Rental Enquiry' : 'Service & Repair';
+      const lines = [
+        `*New ${serviceLabel} — CuraQuip*`,
+        '',
+        `Name: ${form.name.trim()}`,
+        `Phone: ${form.phone.trim()}`,
+        `Email: ${form.email.trim()}`,
+        `City / Hub: ${form.city}`,
+        `Equipment: ${form.equipmentCategory}`,
+        form.brandModel.trim() ? `Brand & Model: ${form.brandModel.trim()}` : null,
+        `Enquiry type: ${ENQUIRY_TYPES.find((t) => t.value === form.type)?.label ?? form.type}`,
+        '',
+        `${isRental ? 'Requirement' : 'Reported issue'}: ${form.message.trim()}`,
+      ].filter(Boolean);
+      const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+      if (waWindow) waWindow.location.href = waUrl;
+      else window.location.href = waUrl;
+
       setSubmitted(true);
-      showToast('Thanks! Our team will reach out shortly.', 'success');
-      setForm({ name: '', email: '', phone: '', type: 'general', message: '' });
+      showToast('Thanks! Opening WhatsApp with your details…', 'success');
+      setForm({
+        serviceType: 'service_repair',
+        name: '',
+        email: '',
+        phone: '',
+        city: '',
+        equipmentCategory: '',
+        brandModel: '',
+        type: 'general',
+        message: '',
+      });
     } catch {
+      if (waWindow) waWindow.close();
       showToast('Something went wrong. Please try again.', 'error');
     } finally {
       setSubmitting(false);
@@ -158,6 +236,63 @@ export default function ContactPage() {
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <h2 className="text-lg font-black text-slate-900">Send us a message</h2>
 
+                  {/* Service intent tabs */}
+                  <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100">
+                    {SERVICE_TABS.map((tab) => {
+                      const TabIcon = tab.icon;
+                      const active = form.serviceType === tab.value;
+                      return (
+                        <button
+                          key={tab.value}
+                          type="button"
+                          onClick={() => setForm((f) => ({ ...f, serviceType: tab.value }))}
+                          className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
+                            active ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                          }`}
+                        >
+                          <TabIcon className="w-4 h-4" />
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <Field label="City / Hub" required>
+                      <select
+                        value={form.city}
+                        onChange={(e) => update('city', e.target.value)}
+                        className="input"
+                      >
+                        <option value="" disabled>
+                          Select your city / hub
+                        </option>
+                        {CITIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="Equipment category" required>
+                      <select
+                        value={form.equipmentCategory}
+                        onChange={(e) => update('equipmentCategory', e.target.value)}
+                        className="input"
+                      >
+                        <option value="" disabled>
+                          Select equipment category
+                        </option>
+                        {categoryOptions.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                        <option value="Other">Other</option>
+                      </select>
+                    </Field>
+                  </div>
+
                   <div className="grid sm:grid-cols-2 gap-4">
                     <Field label="Full name" required>
                       <input
@@ -189,6 +324,16 @@ export default function ContactPage() {
                     />
                   </Field>
 
+                  <Field label="Brand & model name">
+                    <input
+                      type="text"
+                      value={form.brandModel}
+                      onChange={(e) => update('brandModel', e.target.value)}
+                      className="input"
+                      placeholder="e.g. Philips EverFlo, BPL Bed"
+                    />
+                  </Field>
+
                   <Field label="What can we help with?">
                     <select
                       value={form.type}
@@ -203,13 +348,17 @@ export default function ContactPage() {
                     </select>
                   </Field>
 
-                  <Field label="Message" required>
+                  <Field label={isRental ? 'Rental requirement / duration needed' : 'Reported issue / fault description'} required>
                     <textarea
                       value={form.message}
                       onChange={(e) => update('message', e.target.value)}
                       rows={5}
                       className="input resize-none"
-                      placeholder="Tell us a bit about what you need…"
+                      placeholder={
+                        isRental
+                          ? 'Which equipment, for how long, and delivery location…'
+                          : 'Describe the fault or the help you need…'
+                      }
                     />
                   </Field>
 
@@ -224,10 +373,14 @@ export default function ContactPage() {
                       </>
                     ) : (
                       <>
-                        <Send className="w-4 h-4" /> Send message
+                        <MessageCircle className="w-4 h-4" />{' '}
+                        {isRental ? 'Send Rental Enquiry on WhatsApp' : 'Send Service Enquiry on WhatsApp'}
                       </>
                     )}
                   </button>
+                  <p className="text-[11px] text-slate-400 text-center -mt-2">
+                    Submitting saves your request and opens WhatsApp with the details pre-filled.
+                  </p>
                 </form>
               )}
             </div>

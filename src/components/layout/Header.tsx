@@ -8,7 +8,6 @@ import {
   Search,
   ShoppingCart,
   Heart,
-  Scale,
   Menu,
   X,
   Phone,
@@ -24,7 +23,6 @@ import {
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
-import { useCompare } from '@/context/CompareContext';
 import { useAuth } from '@/context/AuthContext';
 import { Product, Category, SiteSettings } from '@/types';
 import { ProductService, CategoryService, CMSService } from '@/services';
@@ -34,7 +32,6 @@ export default function Header() {
   const router = useRouter();
   const { cartCount, setIsCartDrawerOpen } = useCart();
   const { wishlist } = useWishlist();
-  const { compareList } = useCompare();
   const { user, role, isAdmin, logout } = useAuth();
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -255,21 +252,6 @@ export default function Header() {
 
             {/* Right Quick Actions */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto md:ml-0">
-              {/* Compare Button */}
-              <Link
-                href="/compare"
-                id="header-compare-btn"
-                className="relative p-2.5 rounded-xl text-slate-700 hover:text-teal-700 hover:bg-slate-100 transition-colors"
-                title="Product Comparison"
-              >
-                <Scale className="w-5 h-5" />
-                {compareList.length > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
-                    {compareList.length}
-                  </span>
-                )}
-              </Link>
-
               {/* Wishlist Button */}
               <Link
                 href="/wishlist"
@@ -555,13 +537,6 @@ export default function Header() {
                 className="p-2.5 rounded-xl bg-teal-800 text-white font-bold flex items-center justify-center gap-1.5"
               >
                 <Wrench className="w-3.5 h-3.5" /> Book Repair
-              </Link>
-              <Link
-                href="/compare"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="p-2.5 rounded-xl bg-slate-100 text-slate-800"
-              >
-                Compare ({compareList.length})
               </Link>
               <Link
                 href="/wishlist"

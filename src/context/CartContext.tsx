@@ -1,8 +1,26 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { CartItem, Product, RentalDuration } from '@/types';
 import { useToast } from './ToastContext';
+import { useAuth } from './AuthContext';
+
+/**
+ * Merge a guest (local) cart into the account's server cart. Union by item id;
+ * for an item present in both, keep the larger quantity (avoids doubling when
+ * the same session's cart was already persisted). Server order is preserved,
+ * guest-only items are appended.
+ */
+function mergeCarts(local: CartItem[], server: CartItem[]): CartItem[] {
+  const byId = new Map<string, CartItem>();
+  for (const item of server) byId.set(item.id, { ...item });
+  for (const item of local) {
+    const existing = byId.get(item.id);
+    if (existing) existing.quantity = Math.max(existing.quantity, item.quantity);
+    else byId.set(item.id, { ...item });
+  }
+  return Array.from(byId.values());
+}
 
 interface CartContextType {
   cart: CartItem[];
@@ -41,8 +59,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   const { showToast } = useToast();
+  const { user, loading: authLoading } = useAuth();
 
-  // Save to localStorage
+  // Save to localStorage (guest cache + optimistic offline copy for signed-in users)
   useEffect(() => {
     try {
       localStorage.setItem('curaquip_cart', JSON.stringify(cart));
@@ -50,6 +69,83 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
   }, [cart]);
+
+  // ---- Account-linked persistence ----
+  // Latest cart snapshot, readable inside effects without re-subscribing to `cart`.
+  const cartRef = useRef(cart);
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
+
+  // Tracks the user whose cart is currently loaded, so we only hydrate on change.
+  const loadedUserRef = useRef<string | null>(null);
+  // Gate server writes until the account cart has been hydrated/merged.
+  const syncReadyRef = useRef(false);
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Hydrate from (and merge into) the server cart on sign-in; clear on sign-out.
+  useEffect(() => {
+    if (authLoading) return;
+    const uid = user?.id ?? null;
+    if (uid === loadedUserRef.current) return;
+    const prevUid = loadedUserRef.current;
+    loadedUserRef.current = uid;
+
+    if (uid) {
+      syncReadyRef.current = false;
+      (async () => {
+        let server: CartItem[] = [];
+        try {
+          const res = await fetch('/api/cart', { cache: 'no-store' });
+          if (res.ok) server = (await res.json()).items ?? [];
+        } catch {
+          // offline / not signed in — fall back to local cart
+        }
+        // Fold the guest cart in only when coming from a signed-out session;
+        // when switching accounts, adopt the incoming user's server cart as-is.
+        const next = prevUid === null ? mergeCarts(cartRef.current, server) : server;
+        setCart(next);
+        try {
+          await fetch('/api/cart', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ items: next }),
+          });
+        } catch {
+          // best-effort; ongoing edits will retry via the sync effect
+        }
+        syncReadyRef.current = true;
+      })();
+    } else if (prevUid) {
+      // Signed out: drop the in-memory cart so the next user on this device
+      // doesn't inherit it. The server copy is retained for their return.
+      syncReadyRef.current = false;
+      setCart([]);
+      setAppliedCoupon(null);
+      setCouponCode('');
+      try {
+        localStorage.removeItem('curaquip_cart');
+      } catch {
+        // ignore
+      }
+    }
+  }, [user?.id, authLoading]);
+
+  // Debounced write-through of cart edits to the server (signed-in users only).
+  useEffect(() => {
+    if (!user || !syncReadyRef.current) return;
+    if (syncTimer.current) clearTimeout(syncTimer.current);
+    syncTimer.current = setTimeout(() => {
+      fetch('/api/cart', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: cart }),
+      }).catch(() => {});
+    }, 600);
+    return () => {
+      if (syncTimer.current) clearTimeout(syncTimer.current);
+    };
+  }, [cart, user]);
 
   const addToCart = (
     product: Product,

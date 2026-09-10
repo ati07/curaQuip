@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Loader2, Search, Mail, Phone, Inbox } from 'lucide-react';
+import { Loader2, Search, Mail, Phone, Inbox, MapPin, Package, Tag } from 'lucide-react';
 import type { Enquiry } from '@/types';
 import { CMSService } from '@/services';
 import { useToast } from '@/context/ToastContext';
@@ -108,6 +108,11 @@ export default function AdminEnquiriesPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-black text-white">{e.name}</span>
+                    {e.serviceType && (
+                      <span className="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[10px] font-bold">
+                        {e.serviceType === 'rental' ? 'Rental' : 'Service & Repair'}
+                      </span>
+                    )}
                     <span className="px-2 py-0.5 rounded bg-slate-900 text-slate-400 text-[10px] font-bold">
                       {TYPE_LABELS[e.type]}
                     </span>
@@ -124,6 +129,25 @@ export default function AdminEnquiriesPage() {
                     </a>
                     {e.productName && <span className="text-slate-500">Re: {e.productName}</span>}
                   </div>
+                  {(e.city || e.equipmentCategory || e.brandModel) && (
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {e.city && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 text-slate-300 text-[10px]">
+                          <MapPin className="w-3 h-3 text-slate-500" /> {e.city}
+                        </span>
+                      )}
+                      {e.equipmentCategory && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 text-slate-300 text-[10px]">
+                          <Package className="w-3 h-3 text-slate-500" /> {e.equipmentCategory}
+                        </span>
+                      )}
+                      {e.brandModel && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 text-slate-300 text-[10px]">
+                          <Tag className="w-3 h-3 text-slate-500" /> {e.brandModel}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <p className="text-xs text-slate-300 mt-2 leading-relaxed">{e.message}</p>
                   <p className="text-[10px] text-slate-600 mt-2">{new Date(e.createdAt).toLocaleString('en-IN')}</p>
                 </div>
