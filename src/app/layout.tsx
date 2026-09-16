@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { AppProviders } from '@/context/AppProvider';
+import TopProgressBar from '@/components/layout/TopProgressBar';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://zimedcare.com').replace(/\/$/, '');
 
@@ -69,6 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body suppressHydrationWarning className="min-h-screen bg-slate-50 text-slate-900 antialiased font-sans">
+        <TopProgressBar />
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

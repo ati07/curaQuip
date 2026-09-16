@@ -8,6 +8,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
 import ProductMediaViewer from '@/components/product/ProductMediaViewer';
+import Spinner from '@/components/ui/Spinner';
 import { Product, RentalDuration, ProductReview } from '@/types';
 import { ProductService } from '@/services';
 import { getProductMedia } from '@/lib/media';
@@ -107,6 +108,10 @@ export default function ProductPage({ params }: ProductPageProps) {
       <div className="min-h-screen flex flex-col bg-slate-50">
         <Header />
         <main className="flex-1 max-w-7xl mx-auto px-4 py-12 w-full">
+          <div className="flex items-center justify-center gap-2 text-slate-500 mb-8">
+            <Spinner className="w-5 h-5" />
+            <span className="text-xs font-semibold tracking-wide">Loading product…</span>
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
             <div className="aspect-4/3 rounded-3xl bg-slate-200 animate-pulse" />
             <div className="space-y-4">
