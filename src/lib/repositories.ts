@@ -354,6 +354,17 @@ export const orderRepo = {
       where: { id },
       data: { status: order.status, paymentStatus: 'Paid', data: json(order) },
     });
+
+    // Fan out order-paid notifications (admin alert + customer receipt). Runs
+    // exactly once thanks to the idempotency guard above. Never allowed to throw
+    // — a notification failure must not fail an already-settled payment.
+    try {
+      const { notifyOrderPaid } = await import('@/lib/notifications');
+      await notifyOrderPaid(order);
+    } catch (err) {
+      console.error(`[markPaid] notifyOrderPaid failed for ${order.orderNumber}:`, err);
+    }
+
     return order;
   },
 

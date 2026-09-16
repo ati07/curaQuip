@@ -5,6 +5,7 @@
  * server console so auth flows work end-to-end without a provider.
  */
 import 'server-only';
+import type { Order } from '@/types';
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 
@@ -116,5 +117,100 @@ export function passwordResetEmail(name: string, link: string): { subject: strin
      <p style="font-size:12px;color:#64748b;">This link expires in 1 hour. If you didn't request this, you can safely ignore this email — your password won't change.</p>`
   );
   const text = `Reset your Zimedcare password: ${link} (expires in 1 hour)`;
+  return { subject, html, text };
+}
+
+// ---------- Order emails ----------
+
+const inr = (n: number) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+
+/** HTML rows for the line items of an order. */
+function itemRows(order: Order): string {
+  return (order.items || [])
+    .map((it) => {
+      const label =
+        it.orderType === 'rent'
+          ? `${it.productName}${it.rentalDuration ? ` · ${it.rentalDuration}` : ''} <span style="color:#0d9488;">(Rental)</span>`
+          : it.productName;
+      return `<tr>
+        <td style="padding:8px 0;border-bottom:1px solid #f1f5f9;">${label}<br><span style="color:#94a3b8;font-size:12px;">Qty ${it.quantity} × ${inr(it.unitPrice)}</span></td>
+        <td style="padding:8px 0;border-bottom:1px solid #f1f5f9;text-align:right;white-space:nowrap;">${inr(it.totalPrice)}</td>
+      </tr>`;
+    })
+    .join('');
+}
+
+/** Summary block (subtotal → total) shared by both order emails. */
+function totalsBlock(order: Order): string {
+  const row = (label: string, value: string, bold = false) =>
+    `<tr><td style="padding:4px 0;color:${bold ? '#0f172a' : '#64748b'};${bold ? 'font-weight:800;' : ''}">${label}</td>
+     <td style="padding:4px 0;text-align:right;color:${bold ? '#0f172a' : '#334155'};${bold ? 'font-weight:800;' : ''}">${value}</td></tr>`;
+  return `<table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;">
+    ${row('Subtotal', inr(order.subtotal))}
+    ${order.discount ? row('Discount', `− ${inr(order.discount)}`) : ''}
+    ${row('Delivery', order.deliveryFee ? inr(order.deliveryFee) : 'Free')}
+    ${order.tax ? row('Tax', inr(order.tax)) : ''}
+    ${row('Total paid', inr(order.total ?? order.totalAmount ?? 0), true)}
+  </table>`;
+}
+
+function addressBlock(order: Order): string {
+  const a = order.shippingAddress;
+  if (!a) return '';
+  const parts = [
+    a.fullName,
+    a.addressLine1,
+    a.addressLine2,
+    [a.city, a.state].filter(Boolean).join(', '),
+    a.postalCode,
+  ]
+    .filter(Boolean)
+    .join('<br>');
+  return `<p style="margin:16px 0 4px;font-weight:700;color:#0f172a;">Delivery address</p>
+    <p style="margin:0;color:#334155;">${parts}</p>`;
+}
+
+/** Sent to the store's support inbox when an order's payment is captured. */
+export function orderPaidAdminEmail(order: Order): { subject: string; html: string; text: string } {
+  const total = inr(order.total ?? order.totalAmount ?? 0);
+  const subject = `New paid order ${order.orderNumber} — ${total}`;
+  const adminLink = `${siteUrl()}/admin/orders`;
+  const html = shell(
+    `New paid order — ${total}`,
+    `<p>A payment has been captured and verified. Order details:</p>
+     <table style="width:100%;border-collapse:collapse;font-size:14px;">
+       <tr><td style="padding:2px 0;color:#64748b;">Order</td><td style="padding:2px 0;text-align:right;font-weight:700;">${order.orderNumber}</td></tr>
+       <tr><td style="padding:2px 0;color:#64748b;">Customer</td><td style="padding:2px 0;text-align:right;">${order.customerName || '—'}</td></tr>
+       <tr><td style="padding:2px 0;color:#64748b;">Email</td><td style="padding:2px 0;text-align:right;">${order.customerEmail || '—'}</td></tr>
+       <tr><td style="padding:2px 0;color:#64748b;">Phone</td><td style="padding:2px 0;text-align:right;">${order.customerPhone || '—'}</td></tr>
+       ${order.razorpayPaymentId ? `<tr><td style="padding:2px 0;color:#64748b;">Payment ID</td><td style="padding:2px 0;text-align:right;">${order.razorpayPaymentId}</td></tr>` : ''}
+     </table>
+     <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">
+     <table style="width:100%;border-collapse:collapse;font-size:14px;">${itemRows(order)}</table>
+     ${totalsBlock(order)}
+     ${addressBlock(order)}
+     ${button(adminLink, 'Open in admin console')}`
+  );
+  const text = `New paid order ${order.orderNumber} (${total}) from ${order.customerName || order.customerEmail}. Manage: ${adminLink}`;
+  return { subject, html, text };
+}
+
+/** Sent to the customer as a receipt once their payment is captured. */
+export function orderReceiptEmail(order: Order): { subject: string; html: string; text: string } {
+  const total = inr(order.total ?? order.totalAmount ?? 0);
+  const subject = `Your Zimedcare order ${order.orderNumber} is confirmed`;
+  const trackLink = `${siteUrl()}/account`;
+  const html = shell(
+    'Payment received — order confirmed',
+    `<p>Hi ${order.customerName || 'there'},</p>
+     <p>Thanks for your order. We've received your payment of <b>${total}</b> and your order <b>${order.orderNumber}</b> is now confirmed.</p>
+     <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">
+     <table style="width:100%;border-collapse:collapse;font-size:14px;">${itemRows(order)}</table>
+     ${totalsBlock(order)}
+     ${addressBlock(order)}
+     ${button(trackLink, 'View your orders')}
+     <p style="font-size:12px;color:#64748b;">Need help? Just reply to this email and our team will assist you.</p>`
+  );
+  const text = `Your Zimedcare order ${order.orderNumber} is confirmed. Total paid: ${total}. Track it at ${trackLink}`;
   return { subject, html, text };
 }
