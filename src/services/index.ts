@@ -23,6 +23,7 @@ import {
   RepairRequest,
   RepairServicePackage,
   RepairStatus,
+  RepairTrackingInfo,
 } from '@/types';
 
 async function apiGet<T>(path: string): Promise<T> {
@@ -324,10 +325,15 @@ export const RepairService = {
     return requests.find((r) => r.id === id) || null;
   },
 
-  async getByTicket(ticketNumber: string): Promise<RepairRequest | null> {
-    const requests = await this.getAll();
-    const formatted = ticketNumber.trim().toUpperCase();
-    return requests.find((r) => r.ticketNumber.toUpperCase() === formatted) || null;
+  // Public tracker: hits the PII-trimmed single-ticket endpoint so it works for
+  // guests and never downloads the whole repairs table. Returns null on 404.
+  async getByTicket(ticketNumber: string): Promise<RepairTrackingInfo | null> {
+    const res = await fetch(`/api/repairs/track?ticket=${encodeURIComponent(ticketNumber.trim())}`, {
+      cache: 'no-store',
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Track ticket failed: ${res.status}`);
+    return res.json();
   },
 
   async getPackages(): Promise<RepairServicePackage[]> {

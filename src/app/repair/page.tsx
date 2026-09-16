@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
-import { RepairServicePackage, RepairRequest, RepairPriority, RepairStatus } from '@/types';
+import { RepairServicePackage, RepairRequest, RepairPriority, RepairStatus, RepairTrackingInfo } from '@/types';
 import { RepairService } from '@/services';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -75,7 +75,7 @@ function RepairContent() {
 
   // Tracking State
   const [searchTicketQuery, setSearchTicketQuery] = useState('REP-2026-4821');
-  const [trackedRequest, setTrackedRequest] = useState<RepairRequest | null>(null);
+  const [trackedRequest, setTrackedRequest] = useState<RepairTrackingInfo | null>(null);
   const [trackError, setTrackError] = useState('');
   const [searchingTicket, setSearchingTicket] = useState(false);
 
@@ -843,10 +843,8 @@ function RepairContent() {
                     )}
 
                     <div>
-                      <span className="font-semibold text-slate-500">Patient / Facility Location:</span>
-                      <div className="font-bold text-slate-900 mt-0.5">
-                        {trackedRequest.address}, {trackedRequest.city}
-                      </div>
+                      <span className="font-semibold text-slate-500">Service City:</span>
+                      <div className="font-bold text-slate-900 mt-0.5">{trackedRequest.city}</div>
                     </div>
 
                     <div>

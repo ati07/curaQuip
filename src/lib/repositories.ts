@@ -24,6 +24,7 @@ import type {
   RepairRequest,
   RepairServicePackage,
   RepairStatus,
+  RepairTrackingInfo,
   CartItem,
   Review,
 } from '@/types';
@@ -219,6 +220,13 @@ export const orderRepo = {
     return rows.map((r) => r.data as unknown as Order);
   },
 
+  /** Orders placed by a given email (case-insensitive) — scopes the account page. */
+  async getByEmail(email: string): Promise<Order[]> {
+    const target = email.trim().toLowerCase();
+    const all = await this.getAll();
+    return all.filter((o) => o.customerEmail?.trim().toLowerCase() === target);
+  },
+
   async getById(id: string): Promise<Order | null> {
     const row = await prisma.order.findUnique({ where: { id } });
     return row ? (row.data as unknown as Order) : null;
@@ -377,6 +385,13 @@ export const rentalRepo = {
   async getAll(): Promise<RentalRecord[]> {
     const rows = await prisma.rental.findMany({ orderBy: { createdAt: 'desc' } });
     return rows.map((r) => r.data as unknown as RentalRecord);
+  },
+
+  /** Rentals for a given email (case-insensitive) — scopes the account page. */
+  async getByEmail(email: string): Promise<RentalRecord[]> {
+    const target = email.trim().toLowerCase();
+    const all = await this.getAll();
+    return all.filter((r) => r.customerEmail?.trim().toLowerCase() === target);
   },
 
   async getById(id: string): Promise<RentalRecord | null> {
@@ -652,6 +667,41 @@ export const repairRepo = {
   async getAll(): Promise<RepairRequest[]> {
     const rows = await prisma.repairRequest.findMany({ orderBy: { createdAt: 'desc' } });
     return rows.map((r) => r.data as unknown as RepairRequest);
+  },
+
+  /** Repair requests booked by a given email (case-insensitive) — used to scope
+   * the account page to the signed-in customer's own tickets. */
+  async getByEmail(email: string): Promise<RepairRequest[]> {
+    const target = email.trim().toLowerCase();
+    const all = await this.getAll();
+    return all.filter((r) => r.customerEmail?.trim().toLowerCase() === target);
+  },
+
+  /** Public, PII-trimmed lookup for the storefront ticket tracker. */
+  async getTrackingByTicket(ticketNumber: string): Promise<RepairTrackingInfo | null> {
+    const target = ticketNumber.trim().toUpperCase();
+    const rows = await prisma.repairRequest.findMany();
+    const match = rows
+      .map((r) => r.data as unknown as RepairRequest)
+      .find((r) => r.ticketNumber?.toUpperCase() === target);
+    if (!match) return null;
+    return {
+      ticketNumber: match.ticketNumber,
+      status: match.status,
+      priority: match.priority,
+      equipmentType: match.equipmentType,
+      brand: match.brand,
+      modelOrSerial: match.modelOrSerial,
+      issueDescription: match.issueDescription,
+      serviceType: match.serviceType,
+      assignedTechnician: match.assignedTechnician,
+      diagnosticNotes: match.diagnosticNotes,
+      estimatedCost: match.estimatedCost,
+      finalCost: match.finalCost,
+      city: match.city,
+      createdAt: match.createdAt,
+      updatedAt: match.updatedAt,
+    };
   },
   async getById(id: string): Promise<RepairRequest | null> {
     const row = await prisma.repairRequest.findUnique({ where: { id } });

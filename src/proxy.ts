@@ -15,7 +15,10 @@ const PUBLIC_POST = new Set([
 ]);
 // GET endpoints that expose PII → restricted.
 const ADMIN_GET_PREFIXES = ['/api/customers', '/api/enquiries'];
-const AUTH_GET_PREFIXES = ['/api/orders', '/api/rentals'];
+const AUTH_GET_PREFIXES = ['/api/orders', '/api/rentals', '/api/repairs'];
+// Public GET exceptions that would otherwise be caught by a broader prefix
+// above. The repair tracker returns a single PII-trimmed ticket to guests.
+const PUBLIC_GET_PATHS = new Set(['/api/repairs/track']);
 // Endpoints reserved for ADMIN on every method (staff & role administration).
 const ADMIN_ONLY_PREFIXES = ['/api/users'];
 // Per-user endpoints: any signed-in user (any role), all methods.
@@ -69,6 +72,7 @@ export default async function proxy(req: NextRequest) {
     const method = req.method.toUpperCase();
 
     if (method === 'GET' || method === 'HEAD') {
+      if (PUBLIC_GET_PATHS.has(pathname)) return NextResponse.next();
       if (ADMIN_GET_PREFIXES.some((p) => pathname.startsWith(p))) {
         return isStaff(session) ? NextResponse.next() : session ? forbidden() : unauthorized();
       }

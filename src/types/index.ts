@@ -436,6 +436,30 @@ export interface RepairRequest {
   updatedAt: string;
 }
 
+/**
+ * Public, non-sensitive view of a repair request returned by the ticket
+ * tracker. Excludes contact PII (name, phone, email) and the street address
+ * so a guessed ticket number can't leak a customer's identity — only the
+ * coarse service city is exposed.
+ */
+export interface RepairTrackingInfo {
+  ticketNumber: string;
+  status: RepairStatus;
+  priority: RepairPriority;
+  equipmentType: string;
+  brand: string;
+  modelOrSerial?: string;
+  issueDescription: string;
+  serviceType: RepairRequest['serviceType'];
+  assignedTechnician?: string;
+  diagnosticNotes?: string;
+  estimatedCost?: number;
+  finalCost?: number;
+  city: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface RepairServicePackage {
   id: string;
   title: string;
