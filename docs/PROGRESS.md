@@ -1,6 +1,6 @@
 # Zimedcare — Build Progress
 
-_Last updated: 2026-09-10 (Phase 2e complete — real staff & role administration via `/api/users`)_
+_Last updated: 2026-09-16 (product-page parity + persistent reviews; repair/order/rental PII owner-scoping)_
 
 This document tracks what has been implemented and what remains. The project is a medical
 equipment **sales + rental + repair** platform built on Next.js 16 (App Router), React 19,
@@ -232,6 +232,53 @@ DB-backed users API so admins can provision genuine staff/admin accounts.
 **Verification:** `npm run build` → exit 0; `tsc --noEmit` clean. Live smoke test (admin session):
 list ✓, unauth 401 ✓, STAFF 403 ✓, create→`invited:true` ✓, duplicate 409 ✓, PATCH ✓,
 demote-last-admin 403 ✓, self-delete 403 ✓, resend invite ✓, delete ✓ (cascades tokens).
+
+## Session 2026-09-16 — Product-page parity, persistent reviews, repair/PII fixes
+
+Two commits pushed to `main` this session (both auto-deploy on Vercel).
+
+### Product-page field parity + persistent customer reviews ✅ (`377197b`)
+
+- **Four admin-captured fields now displayed** on `/product/[slug]` (were saved but never
+  rendered): `usageInstructions` and `safetyInformation` in the Instructions tab (the generic
+  hardcoded steps remain only as a fallback when both are empty), plus `delivery.estimatedDays`
+  and `delivery.fee` in the Delivery tab ("Free delivery" when fee is 0).
+- **Reviews were fake** — `handleAddReview` only did `setReviewsList(...)` (in-memory, lost on
+  refresh); there was no reviews API. Now **persisted for signed-in customers only**:
+  - New `POST /api/products/[id]/reviews` + `productRepo.addReview()` — appends to the product's
+    `data.reviews` JSON and recomputes the aggregate `rating` + `reviewsCount` (no migration).
+  - **Anti-spoofing:** authorship is set server-side from the session (`session.name`); the client
+    sends only rating + comment.
+  - `proxy.ts` `AUTH_POST_MATCHERS` lets any signed-in user POST `/api/products/*/reviews`
+    (guests → 401). The form shows "Posting as {name}" when signed in, else a sign-in prompt.
+  - **Deferred:** verified-purchase badge (Customer/Order link is by email — non-trivial), review
+    moderation (auto-publish), and edit/delete-own-review.
+
+### Repair tracking + account page — PII owner-scoping ✅ (`9d22390`)
+
+Fixed a real data leak found while verifying the repair page.
+
+- **The bug:** the repair tracker called `GET /api/repairs` — the entire table, **unauthenticated**
+  (proxy treated it as public) — and filtered client-side, exposing every customer's name, phone,
+  email and home address to anyone (confirmed live). The `/account` page likewise rendered
+  `getAll()` for orders/rentals/repairs **unfiltered**, so a signed-in customer saw everyone's records.
+- **The fix:**
+  - New public `GET /api/repairs/track?ticket=` returns a **single, PII-trimmed** ticket (new
+    `RepairTrackingInfo` type — no name/phone/email/street address, only coarse city) so guests can
+    still track. `proxy.ts` `PUBLIC_GET_PATHS` exempts this path from the new auth requirement.
+  - `GET /api/repairs` now requires a session (added to `AUTH_GET_PREFIXES`) and **scopes by role:**
+    ADMIN/STAFF see all; customers see only tickets booked under their email.
+  - `GET /api/orders` and `/api/rentals` now scope the same way (they were returning all rows to any
+    signed-in user).
+  - New repo methods: `repairRepo.getTrackingByTicket` / `getByEmail`, `orderRepo.getByEmail`,
+    `rentalRepo.getByEmail`. `RepairService.getByTicket` now hits the tracker endpoint (null on 404)
+    instead of downloading the whole table; the track UI shows city only (street address dropped).
+- **Residual note:** the tracker is keyed only on the ticket number (`REP-YYYY-NNNN`, guessable) —
+  a big improvement over dumping the table and no longer leaks contact details, but a second factor
+  (e.g. ticket + last-4 phone) would harden it further.
+
+**Verification (both commits):** `tsc --noEmit` clean, ESLint clean on all changed files; repair
+booking / packages / status stepper confirmed working (real prod ticket `REP-2026-4824` exists).
 
 ### Security constraints (must hold)
 - **Raw card details are never stored** (PRD §31). Razorpay keys live in server env vars only.
