@@ -176,6 +176,23 @@ model Settings {
   data Json
 }
 
+// In-app admin notifications (e.g. a new paid order). Written server-side by the
+// notification fan-out and read by the admin console bell. Real columns because
+// the feed filters on `read` and sorts by `createdAt`.
+model Notification {
+  id        String   @id @default(cuid())
+  type      String // "ORDER_PAID" | ...
+  title     String
+  body      String
+  link      String? // admin deep-link, e.g. /admin/orders
+  read      Boolean  @default(false)
+  data      Json? // optional structured payload (orderNumber, total, …)
+  createdAt DateTime @default(now())
+
+  @@index([read])
+  @@index([createdAt])
+}
+
 // Auth users (Phase 2b). Real columns because auth queries filter on them.
 model User {
   id            String    @id @default(cuid())

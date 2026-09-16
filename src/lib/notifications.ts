@@ -34,6 +34,29 @@ async function supportEmail(): Promise<string | null> {
  * outage can't roll back the payment.
  */
 export async function notifyOrderPaid(order: Order): Promise<void> {
+  const total = order.total ?? order.totalAmount ?? 0;
+
+  // 0. In-app admin feed row (drives the console bell). Prisma direct to avoid a
+  // circular import with the repository layer that calls this module.
+  try {
+    await prisma.notification.create({
+      data: {
+        type: 'ORDER_PAID',
+        title: `New paid order — ₹${Number(total).toLocaleString('en-IN')}`,
+        body: `${order.orderNumber} · ${order.customerName || order.customerEmail || 'Customer'}`,
+        link: '/admin/orders',
+        data: {
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          total,
+          customerName: order.customerName ?? null,
+        },
+      },
+    });
+  } catch (err) {
+    console.error(`[notify] In-app notification failed for ${order.orderNumber}:`, err);
+  }
+
   // 1. Admin alert.
   try {
     const to = await supportEmail();

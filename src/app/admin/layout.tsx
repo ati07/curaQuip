@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import NotificationBell from './NotificationBell';
 import {
   LayoutDashboard,
   Package,
@@ -186,6 +187,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
 
           <div className="flex items-center gap-3">
+            <NotificationBell />
             <Link
               href="/"
               target="_blank"

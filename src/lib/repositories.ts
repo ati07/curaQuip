@@ -27,6 +27,7 @@ import type {
   RepairTrackingInfo,
   CartItem,
   Review,
+  AdminNotification,
 } from '@/types';
 import type { Prisma } from '@prisma/client';
 
@@ -670,6 +671,75 @@ export const settingsRepo = {
       update: { data: json(merged) },
     });
     return merged;
+  },
+};
+
+// ---------------- NOTIFICATIONS (admin in-app feed) ----------------
+const toNotification = (r: {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  link: string | null;
+  read: boolean;
+  data: unknown;
+  createdAt: Date;
+}): AdminNotification => ({
+  id: r.id,
+  type: r.type,
+  title: r.title,
+  body: r.body,
+  link: r.link,
+  read: r.read,
+  data: (r.data as Record<string, unknown> | null) ?? null,
+  createdAt: r.createdAt.toISOString(),
+});
+
+export const notificationRepo = {
+  /** Create a notification for the admin console. */
+  async create(input: {
+    type: string;
+    title: string;
+    body: string;
+    link?: string | null;
+    data?: Record<string, unknown> | null;
+  }): Promise<AdminNotification> {
+    const row = await prisma.notification.create({
+      data: {
+        type: input.type,
+        title: input.title,
+        body: input.body,
+        link: input.link ?? null,
+        data: input.data ? json(input.data) : undefined,
+      },
+    });
+    return toNotification(row);
+  },
+
+  /** Most recent notifications, newest first. */
+  async list(limit = 30): Promise<AdminNotification[]> {
+    const rows = await prisma.notification.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    });
+    return rows.map(toNotification);
+  },
+
+  /** Count of unread notifications (for the bell badge). */
+  async unreadCount(): Promise<number> {
+    return prisma.notification.count({ where: { read: false } });
+  },
+
+  /** Mark one notification read. Returns false if it doesn't exist. */
+  async markRead(id: string): Promise<boolean> {
+    const res = await prisma.notification.updateMany({ where: { id }, data: { read: true } });
+    return res.count > 0;
+  },
+
+  /** Mark every unread notification read. Returns how many were updated. */
+  async markAllRead(): Promise<number> {
+    const res = await prisma.notification.updateMany({ where: { read: false }, data: { read: true } });
+    return res.count;
   },
 };
 

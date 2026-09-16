@@ -401,6 +401,21 @@ export interface SiteSettings {
   announcementActive: boolean;
 }
 
+/** In-app admin console notification (e.g. a new paid order). Named to avoid
+ * clashing with the DOM `Notification` global on the client. */
+export type AdminNotificationType = 'ORDER_PAID';
+
+export interface AdminNotification {
+  id: string;
+  type: AdminNotificationType | string;
+  title: string;
+  body: string;
+  link?: string | null;
+  read: boolean;
+  data?: Record<string, unknown> | null;
+  createdAt: string;
+}
+
 export type RepairStatus =
   | 'Requested'
   | 'Technician Assigned'
