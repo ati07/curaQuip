@@ -14,6 +14,7 @@ import { getProductMedia } from '@/lib/media';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useToast } from '@/context/ToastContext';
+import { useAuth } from '@/context/AuthContext';
 import {
   Star,
   ShieldCheck,
@@ -52,6 +53,7 @@ export default function ProductPage({ params }: ProductPageProps) {
   const { addToCart, setIsCartDrawerOpen } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { showToast } = useToast();
+  const { user, isAuthenticated } = useAuth();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
@@ -76,9 +78,9 @@ export default function ProductPage({ params }: ProductPageProps) {
 
   // Review submission
   const [reviewsList, setReviewsList] = useState<ProductReview[]>([]);
-  const [newReviewAuthor, setNewReviewAuthor] = useState('');
   const [newReviewRating, setNewReviewRating] = useState(5);
   const [newReviewComment, setNewReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -192,23 +194,36 @@ export default function ProductPage({ params }: ProductPageProps) {
     router.push('/checkout');
   };
 
-  const handleAddReview = (e: React.FormEvent) => {
+  const handleAddReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newReviewAuthor.trim() || !newReviewComment.trim()) return;
+    if (!product) return;
+    if (!isAuthenticated) {
+      router.push(`/auth/signin?redirect=/product/${slug}`);
+      return;
+    }
+    if (!newReviewComment.trim()) return;
 
-    const newRev: ProductReview = {
-      id: `rev-${Date.now()}`,
-      author: newReviewAuthor.trim(),
-      rating: newReviewRating,
-      date: new Date().toISOString().split('T')[0],
-      comment: newReviewComment.trim(),
-      verifiedBuyer: true,
-    };
-
-    setReviewsList([newRev, ...reviewsList]);
-    setNewReviewAuthor('');
-    setNewReviewComment('');
-    showToast('Thank you! Your verified review was added.', 'success');
+    setSubmittingReview(true);
+    try {
+      const res = await fetch(`/api/products/${product.id}/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating: newReviewRating, comment: newReviewComment.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Could not submit your review.', 'error');
+        return;
+      }
+      // API returns the persisted review (author set server-side from the session).
+      setReviewsList([data as ProductReview, ...reviewsList]);
+      setNewReviewComment('');
+      showToast('Thank you! Your review has been published.', 'success');
+    } catch {
+      showToast('Network error — please try again.', 'error');
+    } finally {
+      setSubmittingReview(false);
+    }
   };
 
   const productJsonLd = {
@@ -771,6 +786,29 @@ export default function ProductPage({ params }: ProductPageProps) {
             {activeTab === 'delivery' && (
               <div className="space-y-6 max-w-3xl">
                 <h3 className="text-base font-bold text-slate-900">Delivery, Installation &amp; Setup</h3>
+
+                {/* This product's actual delivery terms (from admin) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-teal-700">
+                      <Clock className="w-4 h-4" /> Estimated Delivery
+                    </div>
+                    <div className="text-sm font-black text-slate-900">
+                      {product.delivery?.estimatedDays || 'Contact us for timeline'}
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-teal-700">
+                      <Truck className="w-4 h-4" /> Delivery Charge
+                    </div>
+                    <div className="text-sm font-black text-slate-900">
+                      {!product.delivery || product.delivery.fee === 0
+                        ? 'Free delivery'
+                        : `₹${product.delivery.fee.toLocaleString('en-IN')}`}
+                    </div>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {[
                     { icon: Truck, title: 'Express Metro Delivery', desc: '2–4 hour delivery & setup across major metro cities.' },
@@ -847,20 +885,46 @@ export default function ProductPage({ params }: ProductPageProps) {
                   </p>
                 </div>
 
-                <div className="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed pt-2">
-                  <p>
-                    1. <strong>Installation &amp; Grounding:</strong> Ensure the unit is plugged into a grounded wall
-                    socket with continuous power or connected to an uninterrupted UPS backup system.
-                  </p>
-                  <p>
-                    2. <strong>Cleaning &amp; Care:</strong> Wipe external surfaces daily with non-abrasive antiseptic
-                    wipes. Never submerge motor housings or electrical controls in liquid.
-                  </p>
-                  <p>
-                    3. <strong>24/7 Helpline:</strong> If any alarm activates or if you have questions regarding
-                    operation, dial <strong>1800-425-ZIME</strong> immediately for live biomedical troubleshooting.
-                  </p>
-                </div>
+                {/* Product-specific usage instructions (from admin) */}
+                {product.usageInstructions?.trim() && (
+                  <div className="space-y-2 pt-2">
+                    <h4 className="text-sm font-bold text-slate-900">Usage Instructions</h4>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                      {product.usageInstructions}
+                    </p>
+                  </div>
+                )}
+
+                {/* Product-specific safety information (from admin) */}
+                {product.safetyInformation?.trim() && (
+                  <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-2">
+                    <h4 className="text-sm font-bold text-rose-900 flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-rose-700" />
+                      Safety Information
+                    </h4>
+                    <p className="text-xs sm:text-sm text-rose-900/90 leading-relaxed whitespace-pre-line">
+                      {product.safetyInformation}
+                    </p>
+                  </div>
+                )}
+
+                {/* Generic fallback when the product has no custom usage/safety text */}
+                {!product.usageInstructions?.trim() && !product.safetyInformation?.trim() && (
+                  <div className="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed pt-2">
+                    <p>
+                      1. <strong>Installation &amp; Grounding:</strong> Ensure the unit is plugged into a grounded wall
+                      socket with continuous power or connected to an uninterrupted UPS backup system.
+                    </p>
+                    <p>
+                      2. <strong>Cleaning &amp; Care:</strong> Wipe external surfaces daily with non-abrasive antiseptic
+                      wipes. Never submerge motor housings or electrical controls in liquid.
+                    </p>
+                    <p>
+                      3. <strong>24/7 Helpline:</strong> If any alarm activates or if you have questions regarding
+                      operation, dial <strong>1800-425-ZIME</strong> immediately for live biomedical troubleshooting.
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
@@ -913,55 +977,65 @@ export default function ProductPage({ params }: ProductPageProps) {
 
                 {/* Write Review Form */}
                 <div className="pt-6 border-t border-slate-200 max-w-xl">
-                  <h4 className="text-sm font-bold text-slate-900 mb-3">Leave a Verified Review</h4>
-                  <form onSubmit={handleAddReview} className="space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
+                  <h4 className="text-sm font-bold text-slate-900 mb-3">Leave a Review</h4>
+                  {isAuthenticated ? (
+                    <form onSubmit={handleAddReview} className="space-y-3">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Posting as
+                          </label>
+                          <div className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 truncate">
+                            {user?.name || user?.email}
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">Rating</label>
+                          <select
+                            value={newReviewRating}
+                            onChange={(e) => setNewReviewRating(Number(e.target.value))}
+                            className="w-full px-3 py-2 text-xs rounded-xl bg-white border border-slate-300 font-semibold text-slate-800"
+                          >
+                            <option value={5}>5 Stars - Excellent</option>
+                            <option value={4}>4 Stars - Very Good</option>
+                            <option value={3}>3 Stars - Average</option>
+                            <option value={2}>2 Stars - Poor</option>
+                            <option value={1}>1 Star - Dissatisfied</option>
+                          </select>
+                        </div>
+                      </div>
+
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Your Name</label>
-                        <input
-                          type="text"
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">Your Experience</label>
+                        <textarea
                           required
-                          value={newReviewAuthor}
-                          onChange={(e) => setNewReviewAuthor(e.target.value)}
-                          placeholder="Dr. / Patient Name"
+                          rows={3}
+                          value={newReviewComment}
+                          onChange={(e) => setNewReviewComment(e.target.value)}
+                          placeholder="Describe delivery, comfort, ease of use..."
                           className="w-full px-3 py-2 text-xs rounded-xl bg-white border border-slate-300 focus:border-teal-600 outline-hidden"
                         />
                       </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Rating</label>
-                        <select
-                          value={newReviewRating}
-                          onChange={(e) => setNewReviewRating(Number(e.target.value))}
-                          className="w-full px-3 py-2 text-xs rounded-xl bg-white border border-slate-300 font-semibold text-slate-800"
-                        >
-                          <option value={5}>5 Stars - Excellent</option>
-                          <option value={4}>4 Stars - Very Good</option>
-                          <option value={3}>3 Stars - Average</option>
-                          <option value={2}>2 Stars - Poor</option>
-                          <option value={1}>1 Star - Dissatisfied</option>
-                        </select>
-                      </div>
-                    </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">Your Experience</label>
-                      <textarea
-                        required
-                        rows={3}
-                        value={newReviewComment}
-                        onChange={(e) => setNewReviewComment(e.target.value)}
-                        placeholder="Describe delivery, comfort, ease of use..."
-                        className="w-full px-3 py-2 text-xs rounded-xl bg-white border border-slate-300 focus:border-teal-600 outline-hidden"
-                      />
+                      <button
+                        type="submit"
+                        disabled={submittingReview}
+                        className="py-2 px-5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs transition-colors"
+                      >
+                        {submittingReview ? 'Submitting…' : 'Submit Review'}
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center gap-3">
+                      <span>Please sign in to share your experience with this product.</span>
+                      <Link
+                        href={`/auth/signin?redirect=/product/${slug}`}
+                        className="inline-flex justify-center py-2 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition-colors shrink-0"
+                      >
+                        Sign in to review
+                      </Link>
                     </div>
-
-                    <button
-                      type="submit"
-                      className="py-2 px-5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition-colors"
-                    >
-                      Submit Review
-                    </button>
-                  </form>
+                  )}
                 </div>
               </div>
             )}

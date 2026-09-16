@@ -25,6 +25,7 @@ import type {
   RepairServicePackage,
   RepairStatus,
   CartItem,
+  Review,
 } from '@/types';
 import type { Prisma } from '@prisma/client';
 
@@ -92,6 +93,47 @@ export const productRepo = {
         rating: merged.rating ?? 0,
         data: json(merged),
       },
+    });
+    return merged;
+  },
+
+  /**
+   * Append a customer review and recompute the aggregate rating + count.
+   * The review's identity (author) is set server-side from the session — the
+   * caller only supplies rating + comment — so clients can't spoof authorship.
+   */
+  async addReview(
+    id: string,
+    review: { author: string; rating: number; comment: string; verifiedPurchase?: boolean }
+  ): Promise<Product | null> {
+    const existing = await prisma.product.findUnique({ where: { id } });
+    if (!existing) return null;
+    const product = existing.data as unknown as Product;
+
+    const newReview: Review = {
+      id: `rev-${Date.now()}`,
+      author: review.author,
+      userName: review.author,
+      rating: review.rating,
+      date: today(),
+      comment: review.comment,
+      verifiedPurchase: review.verifiedPurchase ?? false,
+      verifiedBuyer: review.verifiedPurchase ?? false,
+    };
+
+    const reviews = [newReview, ...(product.reviews ?? [])];
+    const rating = reviews.reduce((sum, r) => sum + (r.rating || 0), 0) / reviews.length;
+    const merged: Product = {
+      ...product,
+      reviews,
+      reviewsCount: reviews.length,
+      rating: Math.round(rating * 10) / 10,
+      updatedAt: today(),
+    };
+
+    await prisma.product.update({
+      where: { id },
+      data: { rating: merged.rating, data: json(merged) },
     });
     return merged;
   },

@@ -20,6 +20,11 @@ const AUTH_GET_PREFIXES = ['/api/orders', '/api/rentals'];
 const ADMIN_ONLY_PREFIXES = ['/api/users'];
 // Per-user endpoints: any signed-in user (any role), all methods.
 const AUTH_ALL_PREFIXES = ['/api/cart', '/api/wishlist'];
+// POST endpoints open to any signed-in user (matched by shape, not prefix,
+// because the product id is embedded in the path). Product reviews.
+const AUTH_POST_MATCHERS: ((p: string) => boolean)[] = [
+  (p) => p.startsWith('/api/products/') && p.endsWith('/reviews'),
+];
 
 const isStaff = (s: SessionPayload | null) => s?.role === 'ADMIN' || s?.role === 'STAFF';
 const isAdmin = (s: SessionPayload | null) => s?.role === 'ADMIN';
@@ -75,6 +80,9 @@ export default async function proxy(req: NextRequest) {
 
     // Mutations
     if (method === 'POST' && PUBLIC_POST.has(pathname)) return NextResponse.next();
+    if (method === 'POST' && AUTH_POST_MATCHERS.some((m) => m(pathname))) {
+      return session ? NextResponse.next() : unauthorized();
+    }
     return isStaff(session) ? NextResponse.next() : session ? forbidden() : unauthorized();
   }
 
