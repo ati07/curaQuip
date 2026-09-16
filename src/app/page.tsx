@@ -29,6 +29,32 @@ import {
   HeartPulse,
 } from 'lucide-react';
 
+/** Placeholder card shown in the category grid while data loads. */
+function CategoryCardSkeleton() {
+  return (
+    <div className="flex flex-col bg-white rounded-2xl border border-slate-200 p-3 sm:p-4">
+      <div className="aspect-square w-full rounded-xl bg-slate-200 animate-pulse mb-3" />
+      <div className="h-3.5 w-3/4 mx-auto rounded bg-slate-200 animate-pulse mb-1.5" />
+      <div className="h-2.5 w-1/2 mx-auto rounded bg-slate-100 animate-pulse" />
+    </div>
+  );
+}
+
+/** Placeholder card shown in product grids while data loads. */
+function ProductCardSkeleton() {
+  return (
+    <div className="flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div className="aspect-4/3 w-full bg-slate-200 animate-pulse" />
+      <div className="p-4 space-y-3">
+        <div className="h-3 w-1/3 rounded bg-slate-100 animate-pulse" />
+        <div className="h-4 w-3/4 rounded bg-slate-200 animate-pulse" />
+        <div className="h-4 w-1/2 rounded bg-slate-200 animate-pulse" />
+        <div className="h-9 w-full rounded-xl bg-slate-100 animate-pulse mt-2" />
+      </div>
+    </div>
+  );
+}
+
 export default function HomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
@@ -37,23 +63,28 @@ export default function HomePage() {
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
   const [faqs, setFaqs] = useState<FAQItem[]>([]);
   const [openFaqId, setOpenFaqId] = useState<string | null>('faq-1');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadData() {
-      const [cats, prods, rentals, sellers, posts, faqList] = await Promise.all([
-        CategoryService.getAll(),
-        ProductService.getFeatured(),
-        ProductService.getRentalOnly(),
-        ProductService.getBestSellers(),
-        BlogService.getAll(),
-        CMSService.getFAQs(),
-      ]);
-      setCategories(cats);
-      setFeaturedProducts(prods);
-      setRentalProducts(rentals);
-      setBestSellers(sellers);
-      setBlogPosts(posts.slice(0, 3));
-      setFaqs(faqList.slice(0, 5));
+      try {
+        const [cats, prods, rentals, sellers, posts, faqList] = await Promise.all([
+          CategoryService.getAll(),
+          ProductService.getFeatured(),
+          ProductService.getRentalOnly(),
+          ProductService.getBestSellers(),
+          BlogService.getAll(),
+          CMSService.getFAQs(),
+        ]);
+        setCategories(cats);
+        setFeaturedProducts(prods);
+        setRentalProducts(rentals);
+        setBestSellers(sellers);
+        setBlogPosts(posts.slice(0, 3));
+        setFaqs(faqList.slice(0, 5));
+      } finally {
+        setLoading(false);
+      }
     }
     loadData();
   }, []);
@@ -199,7 +230,9 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
-            {categories.map((cat) => (
+            {loading && categories.length === 0
+              ? Array.from({ length: 6 }).map((_, i) => <CategoryCardSkeleton key={i} />)
+              : categories.map((cat) => (
               <Link
                 key={cat.id}
                 href={`/category/${cat.slug}`}
@@ -248,9 +281,13 @@ export default function HomePage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {featuredProducts.slice(0, 4).map((product) => (
-                <ProductCard key={product.id} product={product} featuredBadge="Featured" />
-              ))}
+              {loading && featuredProducts.length === 0
+                ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
+                : featuredProducts
+                    .slice(0, 4)
+                    .map((product) => (
+                      <ProductCard key={product.id} product={product} featuredBadge="Featured" />
+                    ))}
             </div>
           </div>
         </section>
