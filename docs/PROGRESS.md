@@ -1,6 +1,6 @@
 # Zimedcare — Build Progress
 
-_Last updated: 2026-09-16 (product-page parity + persistent reviews; repair/order/rental PII owner-scoping)_
+_Last updated: 2026-09-16 (order-paid notifications: admin + customer email, in-app admin feed)_
 
 This document tracks what has been implemented and what remains. The project is a medical
 equipment **sales + rental + repair** platform built on Next.js 16 (App Router), React 19,
@@ -279,6 +279,67 @@ Fixed a real data leak found while verifying the repair page.
 
 **Verification (both commits):** `tsc --noEmit` clean, ESLint clean on all changed files; repair
 booking / packages / status stepper confirmed working (real prod ticket `REP-2026-4824` exists).
+
+---
+
+## Session 2026-09-16 (cont.) — Order-paid notifications
+
+**The gap:** after a customer paid, nobody was notified. `orderRepo.markPaid()` was a pure DB
+write; the admin only learned of a new order by manually opening `/admin`. The Settings →
+Notifications toggles are a **localStorage-only stub** (`curaquip_admin_notifications`) that nothing
+server-side reads. Built two of the four channels the user selected (email ×2, in-app feed); the
+third (WhatsApp/SMS) was **deferred by the user**.
+
+### Trigger point (shared by both phases)
+New server-only `src/lib/notifications.ts` → `notifyOrderPaid(order)`, called from inside
+`orderRepo.markPaid()` **right after** the DB update — i.e. **after the idempotency guard**
+(`if (paymentStatus === 'paid') return`). Both the Razorpay verify route and the webhook call
+`markPaid`, so this placement guarantees the fan-out runs **exactly once** per order. Every channel
+is wrapped in its own `try/catch`: a notification failure can never roll back an already-settled
+payment. The call itself is a dynamic `import()` to avoid a static circular import with the
+repository layer.
+
+### Phase 1 — Admin + customer emails ✅ (`87d12bd`)
+- `src/lib/email.ts` gained `orderPaidAdminEmail(order)` and `orderReceiptEmail(order)`, reusing the
+  existing Resend `sendEmail` / `shell` / `button` helpers — **no new dependency, no migration**.
+- **Admin alert** → `SiteSettings.supportEmail`: order number, customer name/email/phone, Razorpay
+  payment id, line items (rentals flagged), subtotal→total breakdown, delivery address, and an
+  "Open in admin console" button to `/admin/orders`.
+- **Customer receipt** → the buyer: the same itemised summary + total paid + a "View your orders"
+  link to `/account`.
+- Dev fallback unchanged: with no `RESEND_API_KEY`, `sendEmail` logs to the console, so the flow
+  works end-to-end locally.
+
+### Phase 2 — In-app admin notification feed ✅ (`2d34eca`)
+- **New Prisma `Notification` model** (real columns: `type`, `title`, `body`, `link`, `read`,
+  `data` JSON, `createdAt`; indexed on `read` + `createdAt`) — real columns because the feed filters
+  on `read` and sorts by `createdAt`. Migration `20260916121218_add_notifications`.
+  - ⚠️ **The migration SQL was hand-written** because the local `.env` has no `DIRECT_URL`
+    (Prisma's `directUrl` is required by the schema), so `prisma migrate dev` can't run locally. It
+    applies to prod Neon automatically on the next Vercel deploy via the build script
+    (`prisma migrate deploy && next build`). **Until that deploy lands, `/api/notifications` 500s in
+    prod** (table missing), then self-heals.
+- `notificationRepo` (`create` / `list` / `unreadCount` / `markRead` / `markAllRead`) and domain
+  type `AdminNotification` in `src/types` (named to avoid clashing with the DOM `Notification`
+  global on the client).
+- `notifyOrderPaid` also writes an `ORDER_PAID` feed row (title = amount, body = order# + customer,
+  link `/admin/orders`).
+- **API:** `GET /api/notifications` (recent 30 + unread count) and `POST /api/notifications`
+  (`{ id }` marks one read, `{ all: true }` marks all read). `proxy.ts`: GET added to
+  `ADMIN_GET_PREFIXES`; POST falls through to the default staff-only mutation rule — so the whole
+  endpoint is ADMIN/STAFF-only.
+- **UI:** `src/app/admin/NotificationBell.tsx` — a client component in the admin header (`layout.tsx`)
+  that polls every 60s, shows an unread badge, opens a dropdown of recent notifications, marks items
+  read on click (optimistic) and navigates to their link, with a "Mark all read" action.
+
+### Phase 3 — WhatsApp/SMS to admin ⏸️ DEFERRED (user chose "skip for now")
+Emails + in-app feed deemed sufficient. If revisited: needs a provider decision (MSG91 / Twilio /
+Gupshup) + credentials; the plan is a pluggable module mirroring the email dev-log/unconfigured
+fallback. Making the Settings → Notifications toggles actually drive delivery is separate future work
+(they're client-only today).
+
+**Verification:** `tsc --noEmit` clean (only stale `.next` generated-file noise, filtered), ESLint
+clean on all changed files.
 
 ### Security constraints (must hold)
 - **Raw card details are never stored** (PRD §31). Razorpay keys live in server env vars only.
