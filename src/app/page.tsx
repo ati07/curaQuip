@@ -55,6 +55,21 @@ function ProductCardSkeleton() {
   );
 }
 
+/** Placeholder card shown in the blog/guides grid while data loads. */
+function BlogCardSkeleton() {
+  return (
+    <div className="flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div className="aspect-16/10 w-full bg-slate-200 animate-pulse" />
+      <div className="p-5 space-y-3">
+        <div className="h-2.5 w-2/5 rounded bg-slate-100 animate-pulse" />
+        <div className="h-4 w-5/6 rounded bg-slate-200 animate-pulse" />
+        <div className="h-3 w-full rounded bg-slate-100 animate-pulse" />
+        <div className="h-3 w-3/4 rounded bg-slate-100 animate-pulse" />
+      </div>
+    </div>
+  );
+}
+
 export default function HomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
@@ -392,9 +407,11 @@ export default function HomePage() {
                 Most Requested Rental Devices
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {rentalProducts.slice(0, 4).map((product) => (
-                  <ProductCard key={product.id} product={product} featuredBadge="Rental Ready" />
-                ))}
+                {loading && rentalProducts.length === 0
+                  ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
+                  : rentalProducts.slice(0, 4).map((product) => (
+                      <ProductCard key={product.id} product={product} featuredBadge="Rental Ready" />
+                    ))}
               </div>
             </div>
           </div>
@@ -421,9 +438,11 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {bestSellers.slice(0, 4).map((product) => (
-              <ProductCard key={product.id} product={product} featuredBadge="Best Seller" />
-            ))}
+            {loading && bestSellers.length === 0
+              ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
+              : bestSellers.slice(0, 4).map((product) => (
+                  <ProductCard key={product.id} product={product} featuredBadge="Best Seller" />
+                ))}
           </div>
         </section>
 
@@ -699,7 +718,9 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {blogPosts.map((post) => (
+            {loading && blogPosts.length === 0
+              ? Array.from({ length: 3 }).map((_, i) => <BlogCardSkeleton key={i} />)
+              : blogPosts.map((post) => (
               <div
                 key={post.id}
                 className="group flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden hover:border-teal-500/50 hover:shadow-lg transition-all"
