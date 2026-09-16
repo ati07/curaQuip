@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { upload } from '@vercel/blob/client';
 import { Save, X, Plus, ArrowLeft, Loader2, Trash2, Star, UploadCloud, Play, Box, FileText } from 'lucide-react';
 import type {
   Product,
@@ -26,8 +25,8 @@ import {
   imagesFromMedia,
   mediaTypeFor,
   uploadCategoryFor,
-  type UploadCategory,
 } from '@/lib/media';
+import { uploadFilesToStore, type UploadedFile } from '@/lib/upload-client';
 
 /** Human-readable file size, e.g. "2.4 MB". */
 function formatBytes(bytes?: number): string {
@@ -94,55 +93,6 @@ function emptyProduct(): FormState {
 const inputCls =
   'w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-teal-500 outline-hidden text-xs';
 const labelCls = 'block text-slate-300 font-semibold mb-1 text-xs';
-
-type UploadedFile = {
-  url: string;
-  category: UploadCategory;
-  contentType: string;
-  name: string;
-  size: number;
-};
-
-// Production: browser uploads bytes straight to Vercel Blob; our route only
-// signs the client token.
-async function uploadToBlob(files: File[]): Promise<UploadedFile[]> {
-  const out: UploadedFile[] = [];
-  for (const file of files) {
-    const contentType = contentTypeForFile(file);
-    const blob = await upload(file.name, file, {
-      access: 'public',
-      handleUploadUrl: '/api/uploads',
-      contentType,
-    });
-    out.push({
-      url: blob.url,
-      category: uploadCategoryFor(contentType)!,
-      contentType,
-      name: file.name,
-      size: file.size,
-    });
-  }
-  return out;
-}
-
-// Development: POST the files to the server route, which writes them to
-// public/uploads/products/ and returns local URLs. Keeps Blob quota clean.
-async function uploadToLocalDisk(files: File[]): Promise<UploadedFile[]> {
-  const body = new FormData();
-  files.forEach((f) => body.append('file', f));
-  const res = await fetch('/api/uploads/local', { method: 'POST', body });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Upload failed');
-  return data.files as UploadedFile[];
-}
-
-// Dev writes to local disk (keeps Blob quota clean, no serverless FS);
-// production uploads straight to Vercel Blob from the browser.
-async function uploadFilesTo(files: File[]): Promise<UploadedFile[]> {
-  return process.env.NODE_ENV === 'development'
-    ? uploadToLocalDisk(files)
-    : uploadToBlob(files);
-}
 
 interface ProductFormProps {
   productId?: string;
@@ -280,7 +230,7 @@ export default function ProductForm({ productId }: ProductFormProps) {
 
     setUploading(true);
     try {
-      const uploaded = await uploadFilesTo(valid);
+      const uploaded = await uploadFilesToStore(valid);
       appendMedia(
         uploaded.map((u) => ({ url: u.url, type: u.category as ProductMediaType, name: u.name }))
       );
@@ -342,7 +292,7 @@ export default function ProductForm({ productId }: ProductFormProps) {
 
     setUploadingDoc(true);
     try {
-      const uploaded = await uploadFilesTo(valid);
+      const uploaded = await uploadFilesToStore(valid);
       appendDocuments(uploaded);
       showToast(`${uploaded.length} document${uploaded.length > 1 ? 's' : ''} uploaded`, 'success');
     } catch (err) {

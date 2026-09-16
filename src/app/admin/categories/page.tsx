@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { Plus, Edit2, Trash2, X, Save, Loader2, Layers, GripVertical } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Save, Loader2, Layers, GripVertical, UploadCloud } from 'lucide-react';
 import type { Category } from '@/types';
 import { CategoryService } from '@/services';
 import { useToast } from '@/context/ToastContext';
+import { ACCEPTED_CONTENT_TYPES, MAX_BYTES, contentTypeForFile, mediaTypeFor } from '@/lib/media';
+import { uploadFilesToStore } from '@/lib/upload-client';
 
 function slugify(v: string) {
   return v.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-');
@@ -38,6 +40,9 @@ export default function AdminCategoriesPage() {
   const [form, setForm] = useState<FormState>(emptyForm(0));
   const [slugTouched, setSlugTouched] = useState(false);
   const [subInput, setSubInput] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
     setLoading(true);
@@ -102,6 +107,33 @@ export default function AdminCategoriesPage() {
     if (!subInput.trim()) return;
     set('subCategories', [...(form.subCategories ?? []), subInput.trim()]);
     setSubInput('');
+  };
+
+  // Upload a single category image (dev → local disk, prod → Vercel Blob).
+  const uploadCategoryImage = async (fileList: FileList | File[]) => {
+    const file = Array.from(fileList)[0];
+    if (!file) return;
+    const contentType = contentTypeForFile(file);
+    if (mediaTypeFor(contentType) !== 'image') {
+      showToast(`"${file.name}" is not a supported image`, 'error');
+      return;
+    }
+    if (file.size > MAX_BYTES.image) {
+      const limitMb = Math.round(MAX_BYTES.image / (1024 * 1024));
+      showToast(`"${file.name}" exceeds the ${limitMb} MB image limit`, 'error');
+      return;
+    }
+    setUploading(true);
+    try {
+      const [uploaded] = await uploadFilesToStore([file]);
+      set('image', uploaded.url);
+      showToast('Image uploaded', 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Upload failed. Please try again.', 'error');
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
   return (
@@ -230,8 +262,65 @@ export default function AdminCategoriesPage() {
                 />
               </div>
               <div>
-                <label className={labelCls}>Image URL</label>
-                <input className={inputCls} value={form.image} onChange={(e) => set('image', e.target.value)} />
+                <label className={labelCls}>Image</label>
+                <div className="flex gap-3">
+                  {form.image && (
+                    <div className="relative w-24 h-20 shrink-0 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                      <Image
+                        src={form.image}
+                        alt="Category preview"
+                        fill
+                        className="object-cover"
+                        referrerPolicy="no-referrer"
+                      />
+                    </div>
+                  )}
+                  <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragActive(true);
+                    }}
+                    onDragLeave={() => setDragActive(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDragActive(false);
+                      if (e.dataTransfer.files?.length) uploadCategoryImage(e.dataTransfer.files);
+                    }}
+                    onClick={() => !uploading && fileInputRef.current?.click()}
+                    className={`flex-1 flex flex-col items-center justify-center gap-1.5 py-5 px-3 rounded-xl border-2 border-dashed cursor-pointer transition-colors text-center ${
+                      dragActive
+                        ? 'border-teal-500 bg-teal-500/10'
+                        : 'border-slate-700 hover:border-slate-600 bg-slate-950/40'
+                    }`}
+                  >
+                    {uploading ? (
+                      <Loader2 className="w-5 h-5 text-teal-400 animate-spin" />
+                    ) : (
+                      <UploadCloud className="w-5 h-5 text-teal-400" />
+                    )}
+                    <div className="text-[11px] font-semibold text-slate-200">
+                      {uploading ? 'Uploading…' : 'Drop image or click to upload'}
+                    </div>
+                    <div className="text-[10px] text-slate-500">JPG/PNG/WebP/GIF/AVIF ≤ 5 MB</div>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept={Object.keys(ACCEPTED_CONTENT_TYPES)
+                        .filter((t) => t.startsWith('image/'))
+                        .join(',')}
+                      hidden
+                      onChange={(e) => {
+                        if (e.target.files?.length) uploadCategoryImage(e.target.files);
+                      }}
+                    />
+                  </div>
+                </div>
+                <input
+                  className={`${inputCls} mt-2`}
+                  placeholder="…or paste an image URL"
+                  value={form.image}
+                  onChange={(e) => set('image', e.target.value)}
+                />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
