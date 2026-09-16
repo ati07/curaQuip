@@ -157,7 +157,7 @@ export default function CheckoutPage() {
         key: rzp.keyId,
         amount: rzp.amount,
         currency: rzp.currency,
-        name: 'CuraQuip Medical',
+        name: 'Zimedcare Medical',
         description: `Order ${rzp.orderNumber}`,
         order_id: rzp.razorpayOrderId,
         prefill: rzp.prefill,
@@ -539,7 +539,7 @@ export default function CheckoutPage() {
                       className="mt-0.5 rounded border-slate-300 text-teal-600 focus:ring-teal-500 w-4 h-4"
                     />
                     <span>
-                      I acknowledge and accept the <strong>CuraQuip Medical Rental Agreement</strong>,
+                      I acknowledge and accept the <strong>Zimedcare Medical Rental Agreement</strong>,
                       sanitization protocols, and understand security deposits are fully refunded upon equipment
                       return and inspection.
                     </span>

@@ -265,7 +265,7 @@ export default function CartPage() {
                       <div className="flex gap-2">
                         <input
                           type="text"
-                          placeholder="Coupon code (e.g. CURA500)"
+                          placeholder="Coupon code (e.g. ZIME500)"
                           value={inputCoupon}
                           onChange={(e) => setInputCoupon(e.target.value)}
                           className="flex-1 px-3 py-2 text-xs uppercase rounded-xl bg-slate-50 border border-slate-300 focus:bg-white focus:border-teal-600 outline-hidden font-mono"
@@ -278,7 +278,7 @@ export default function CartPage() {
                         </button>
                       </div>
                       <div className="text-[10px] text-slate-400">
-                        Try <strong>CURA500</strong> for ₹500 off orders over ₹4,000.
+                        Try <strong>ZIME500</strong> for ₹500 off orders over ₹4,000.
                       </div>
                     </form>
                   )}
@@ -300,7 +300,7 @@ export default function CartPage() {
               <div className="bg-slate-100/80 rounded-2xl p-5 border border-slate-200 space-y-3 text-xs text-slate-700">
                 <div className="font-bold text-slate-900 flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-teal-700" />
-                  CuraQuip Patient Assurance
+                  Zimedcare Patient Assurance
                 </div>
                 <div className="space-y-2 text-[11px] text-slate-600">
                   <div className="flex items-center gap-2">

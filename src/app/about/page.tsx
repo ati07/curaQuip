@@ -51,9 +51,9 @@ export default function AboutPage() {
       <Header />
       <main className="flex-1">
         <PageHero
-          eyebrow="About CuraQuip"
+          eyebrow="About Zimedcare"
           title="Medical equipment, made accessible."
-          subtitle="CuraQuip Medical helps patients, caregivers, and healthcare providers buy, rent, and service trusted medical equipment — delivered safely, sanitized, and supported end to end."
+          subtitle="Zimedcare Medical helps patients, caregivers, and healthcare providers buy, rent, and service trusted medical equipment — delivered safely, sanitized, and supported end to end."
           crumbs={[{ label: 'Home', href: '/' }, { label: 'About Us' }]}
         />
 
@@ -79,7 +79,7 @@ export default function AboutPage() {
               Making quality care equipment available to everyone, everywhere.
             </h2>
             <p className="mt-4 text-slate-600 leading-relaxed">
-              Recovery shouldn&apos;t be delayed by the cost or complexity of getting the right equipment. We built CuraQuip
+              Recovery shouldn&apos;t be delayed by the cost or complexity of getting the right equipment. We built Zimedcare
               to remove that friction — offering flexible rentals, transparent pricing, and dependable servicing so that
               hospitals, clinics, and families can focus on what matters: getting better.
             </p>

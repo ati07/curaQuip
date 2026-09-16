@@ -67,10 +67,10 @@ export default function PolicyPage({ title, eyebrow = 'Legal & Policies', intro,
 
           <div className="mt-12 p-6 rounded-2xl bg-teal-50 border border-teal-100 text-sm text-slate-700">
             Questions about this policy? Contact our medical support team at{' '}
-            <a href="mailto:care@curaquip.com" className="font-bold text-teal-700 hover:underline">
-              care@curaquip.com
+            <a href="mailto:care@zimedcare.com" className="font-bold text-teal-700 hover:underline">
+              care@zimedcare.com
             </a>{' '}
-            or call <span className="font-bold text-teal-700">1800-425-CURA</span>.
+            or call <span className="font-bold text-teal-700">1800-425-ZIME</span>.
           </div>
         </div>
       </main>

@@ -268,7 +268,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     featured: true,
     bestSeller: true,
     seo: {
-      metaTitle: '5 Function Electric ICU Hospital Bed for Rent & Sale | CuraQuip',
+      metaTitle: '5 Function Electric ICU Hospital Bed for Rent & Sale | Zimedcare',
       metaDescription: 'Buy or rent 5-function electric ICU hospital bed with Trendelenburg, CPR release, and remote control. Same day delivery with professional setup.',
     },
     createdAt: '2026-01-10',
@@ -363,7 +363,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     featured: true,
     bestSeller: true,
     seo: {
-      metaTitle: 'Rent or Buy Philips EverFlo 5L Oxygen Concentrator | CuraQuip',
+      metaTitle: 'Rent or Buy Philips EverFlo 5L Oxygen Concentrator | Zimedcare',
       metaDescription: 'Order Philips Respironics EverFlo 5L medical oxygen concentrator. Rent for ₹5,500/month or buy with 3-year warranty. 2-hour delivery available.',
     },
     createdAt: '2026-01-15',
@@ -457,7 +457,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     featured: true,
     bestSeller: true,
     seo: {
-      metaTitle: 'ResMed AirSense 10 AutoSet CPAP | Buy or Rent | CuraQuip',
+      metaTitle: 'ResMed AirSense 10 AutoSet CPAP | Buy or Rent | Zimedcare',
       metaDescription: 'Buy or rent ResMed AirSense 10 AutoSet Auto-CPAP with heated humidifier. Instant sleep therapy setup, certified mask sizing, and fast delivery.',
     },
     createdAt: '2026-02-01',
@@ -550,7 +550,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     featured: true,
     bestSeller: false,
     seo: {
-      metaTitle: 'Mindray ePM 10M Patient Monitor | Rent or Buy | CuraQuip',
+      metaTitle: 'Mindray ePM 10M Patient Monitor | Rent or Buy | Zimedcare',
       metaDescription: 'Mindray 10.1 inch multi-parameter ICU patient monitor with ECG, NIBP, and SpO2. Available for purchase and rental with full accessory kit.',
     },
     createdAt: '2026-02-12',
@@ -644,7 +644,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     featured: true,
     bestSeller: true,
     seo: {
-      metaTitle: 'Foldable Power Electric Wheelchair | Buy or Rent | CuraQuip',
+      metaTitle: 'Foldable Power Electric Wheelchair | Buy or Rent | Zimedcare',
       metaDescription: 'Rent or buy ultra-lightweight folding electric motorized wheelchair. Compact 21kg magnesium alloy frame, airline approved battery, 25km range.',
     },
     createdAt: '2026-02-20',
@@ -701,7 +701,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 19,
     reviews: [],
     seo: {
-      metaTitle: 'Medela Vario 18 Medical Suction Machine | Rent or Buy | CuraQuip',
+      metaTitle: 'Medela Vario 18 Medical Suction Machine | Rent or Buy | Zimedcare',
       metaDescription: 'Rent or buy Medela Vario 18 medical airway suction pump. High vacuum, portable AC/DC operation for tracheostomy care.',
     },
     createdAt: '2026-03-01',
@@ -758,7 +758,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 22,
     reviews: [],
     seo: {
-      metaTitle: 'ResMed Lumis 150 VPAP ST BiPAP Machine | CuraQuip',
+      metaTitle: 'ResMed Lumis 150 VPAP ST BiPAP Machine | Zimedcare',
       metaDescription: 'Buy or rent ResMed Lumis 150 BiPAP for COPD and respiratory insufficiency. Free clinical setup and titration support.',
     },
     createdAt: '2026-03-10',
@@ -814,7 +814,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 17,
     reviews: [],
     seo: {
-      metaTitle: 'DeVilbiss 10L High Flow Oxygen Concentrator | CuraQuip',
+      metaTitle: 'DeVilbiss 10L High Flow Oxygen Concentrator | Zimedcare',
       metaDescription: 'Rent or buy USA-made DeVilbiss 10L oxygen concentrator. High 20 PSI outlet pressure, up to 96% purity.',
     },
     createdAt: '2026-03-15',
@@ -869,7 +869,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 14,
     reviews: [],
     seo: {
-      metaTitle: 'Fresenius Kabi Injectomat Agilia Syringe Pump | CuraQuip',
+      metaTitle: 'Fresenius Kabi Injectomat Agilia Syringe Pump | Zimedcare',
       metaDescription: 'Rent or buy precision ICU syringe infusion pump. Includes IV clamp, occlusion alarm, and battery backup.',
     },
     createdAt: '2026-03-20',
@@ -924,7 +924,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 20,
     reviews: [],
     seo: {
-      metaTitle: 'Flowtron ACS900 DVT Pump for Rent & Sale | CuraQuip',
+      metaTitle: 'Flowtron ACS900 DVT Pump for Rent & Sale | Zimedcare',
       metaDescription: 'Protect bedbound patients from blood clots with Arjo Flowtron ACS900 DVT sequential compression pump. Rent for ₹5,200/month.',
     },
     createdAt: '2026-03-25',
@@ -979,7 +979,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 35,
     reviews: [],
     seo: {
-      metaTitle: 'Anti-Bedsore Air Mattress with Pump | Rent or Buy | CuraQuip',
+      metaTitle: 'Anti-Bedsore Air Mattress with Pump | Rent or Buy | Zimedcare',
       metaDescription: 'Prevent and heal pressure sores with medical alternating ripple air mattress. Silent pump, static mode, and waterproof cover.',
     },
     createdAt: '2026-04-01',
@@ -1034,7 +1034,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 16,
     reviews: [],
     seo: {
-      metaTitle: 'Bionet 12 Channel ECG Machine | Rent or Buy | CuraQuip',
+      metaTitle: 'Bionet 12 Channel ECG Machine | Rent or Buy | Zimedcare',
       metaDescription: 'Diagnostic 12-lead resting ECG machine with A4 thermal printer and automatic interpretation. Available for clinical rental and sale.',
     },
     createdAt: '2026-04-05',
@@ -1090,7 +1090,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 11,
     reviews: [],
     seo: {
-      metaTitle: 'Hamilton C1 ICU Ventilator for Rent & Sale | CuraQuip',
+      metaTitle: 'Hamilton C1 ICU Ventilator for Rent & Sale | Zimedcare',
       metaDescription: 'Rent or purchase Hamilton C1 turbine-driven ICU mechanical ventilator with ASV and non-invasive modes. Complete respiratory setup and 24/7 support.',
     },
     createdAt: '2026-04-10',
@@ -1145,7 +1145,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 18,
     reviews: [],
     seo: {
-      metaTitle: 'Fisher & Paykel MyAirvo 2 HFNC | Rent or Buy | CuraQuip',
+      metaTitle: 'Fisher & Paykel MyAirvo 2 HFNC | Rent or Buy | Zimedcare',
       metaDescription: 'High Flow Nasal Cannula therapy with Fisher & Paykel MyAirvo 2. Rent monthly or buy with complete heated circuit kit.',
     },
     createdAt: '2026-04-12',
@@ -1201,7 +1201,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 68,
     reviews: [],
     seo: {
-      metaTitle: 'Medical Oxygen Cylinder 10L with Trolley & Regulator | CuraQuip',
+      metaTitle: 'Medical Oxygen Cylinder 10L with Trolley & Regulator | Zimedcare',
       metaDescription: 'Rent or buy filled 10L medical oxygen cylinder with regulator and safety trolley. Fast emergency refill service available 24/7.',
     },
     createdAt: '2026-04-18',
@@ -1258,7 +1258,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 41,
     reviews: [],
     seo: {
-      metaTitle: 'ProGlide 4-Wheel Rollator Walker with Seat | CuraQuip',
+      metaTitle: 'ProGlide 4-Wheel Rollator Walker with Seat | Zimedcare',
       metaDescription: 'Buy or rent 4-wheel rollator walker with parking brakes and padded seat. Ideal for post-op rehab and senior mobility.',
     },
     createdAt: '2026-04-20',
@@ -1313,7 +1313,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 23,
     reviews: [],
     seo: {
-      metaTitle: 'Reclining Commode Wheelchair for Rent & Sale | CuraQuip',
+      metaTitle: 'Reclining Commode Wheelchair for Rent & Sale | Zimedcare',
       metaDescription: 'Multi-functional high back reclining commode wheelchair. Detachable armrests and elevating footrests for bedridden patients.',
     },
     createdAt: '2026-04-22',
@@ -1368,7 +1368,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 47,
     reviews: [],
     seo: {
-      metaTitle: 'Ergonomic Forearm Crutches (Pair) | CuraQuip Medical',
+      metaTitle: 'Ergonomic Forearm Crutches (Pair) | Zimedcare Medical',
       metaDescription: 'Pair of lightweight shock-absorbing forearm elbow crutches for ankle, knee, and hip injury recovery.',
     },
     createdAt: '2026-04-25',
@@ -1423,7 +1423,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 15,
     reviews: [],
     seo: {
-      metaTitle: 'Medical Bedside Locker Cabinet with Dining Tray | CuraQuip',
+      metaTitle: 'Medical Bedside Locker Cabinet with Dining Tray | Zimedcare',
       metaDescription: 'Sanitary ABS bedside locker for patient room storage with slide-out eating tray and towel rails.',
     },
     createdAt: '2026-05-01',
@@ -1478,7 +1478,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 28,
     reviews: [],
     seo: {
-      metaTitle: 'Stainless Steel Mobile IV Stand | Rent or Buy | CuraQuip',
+      metaTitle: 'Stainless Steel Mobile IV Stand | Rent or Buy | Zimedcare',
       metaDescription: 'Sturdy 4-hook stainless steel IV drip stand with 5-wheel anti-tip base for home infusion care.',
     },
     createdAt: '2026-05-05',
@@ -1534,7 +1534,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 33,
     reviews: [],
     seo: {
-      metaTitle: '2 Function Manual Hospital Bed for Rent | CuraQuip',
+      metaTitle: '2 Function Manual Hospital Bed for Rent | Zimedcare',
       metaDescription: 'Rent or buy affordable 2-crank hospital recovery bed with side railings and mattress. Perfect for home elder care.',
     },
     createdAt: '2026-05-10',
@@ -1581,7 +1581,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 112,
     reviews: [],
     seo: {
-      metaTitle: 'Contec CMS50D Pulse Oximeter | CuraQuip Medical',
+      metaTitle: 'Contec CMS50D Pulse Oximeter | Zimedcare Medical',
       metaDescription: 'Accurate clinical finger pulse oximeter for oxygen saturation and heart rate. FDA approved with fast delivery.',
     },
     createdAt: '2026-05-15',
@@ -1908,7 +1908,7 @@ For anticipated recoveries under 6 months (such as hip fractures or spinal surge
     publishedAt: '2026-08-20',
     status: 'published',
     seo: {
-      metaTitle: 'Electric vs Manual Hospital Beds for Home Care | CuraQuip Guide',
+      metaTitle: 'Electric vs Manual Hospital Beds for Home Care | Zimedcare Guide',
       metaDescription: 'Expert medical guide comparing 2-function and 5-function hospital beds for home patient care. When to rent vs buy.',
     },
   },
@@ -1940,7 +1940,7 @@ While concentrators are the most cost-effective solution for everyday breathing 
     publishedAt: '2026-08-05',
     status: 'published',
     seo: {
-      metaTitle: 'Oxygen Concentrator vs Cylinder Comparison | CuraQuip',
+      metaTitle: 'Oxygen Concentrator vs Cylinder Comparison | Zimedcare',
       metaDescription: 'Discover whether an oxygen concentrator or cylinder is right for your home therapy. Purity, cost comparison, and backup guidelines.',
     },
   },
@@ -1968,7 +1968,7 @@ An alternating pressure mattress features 20 transverse air bladders separated i
     publishedAt: '2026-07-28',
     status: 'published',
     seo: {
-      metaTitle: 'Preventing Bed Sores with Alternating Air Mattresses | CuraQuip',
+      metaTitle: 'Preventing Bed Sores with Alternating Air Mattresses | Zimedcare',
       metaDescription: 'Clinical overview of anti-decubitus alternating air mattresses and bedsore prevention protocols for bedbound patients.',
     },
   },
@@ -1978,7 +1978,7 @@ export const INITIAL_FAQS: FAQItem[] = [
   {
     id: 'faq-1',
     category: 'Rentals',
-    question: 'How does equipment rental work on CuraQuip?',
+    question: 'How does equipment rental work on Zimedcare?',
     answer: 'Select your equipment, choose your rental plan (Daily, Monthly, 3-Month, 6-Month, or 1-Year), and checkout. Our biomedical logistics team coordinates same-day or scheduled delivery, sets up the machine in your home, and conducts a complete operational demonstration. When recovery is complete, notify us with one click to schedule pickup.',
     sortOrder: 1,
     isActive: true,
@@ -2011,7 +2011,7 @@ export const INITIAL_FAQS: FAQItem[] = [
     id: 'faq-5',
     category: 'Support',
     question: 'What happens if a rental machine malfunctions in the middle of the night?',
-    answer: 'We operate a 24/7 Emergency Medical Response Hotline at 1800-425-CURA. If a life-support or critical care machine reports any alert, our on-call biomedical technician provides immediate phone troubleshooting or dispatches an emergency replacement within 2 hours in metro zones.',
+    answer: 'We operate a 24/7 Emergency Medical Response Hotline at 1800-425-ZIME. If a life-support or critical care machine reports any alert, our on-call biomedical technician provides immediate phone troubleshooting or dispatches an emergency replacement within 2 hours in metro zones.',
     sortOrder: 5,
     isActive: true,
   },
@@ -2088,7 +2088,7 @@ export const INITIAL_ENQUIRIES: Enquiry[] = [
 export const INITIAL_COUPONS: Coupon[] = [
   {
     id: 'coup-1',
-    code: 'CURA500',
+    code: 'ZIME500',
     discountType: 'fixed',
     discountValue: 500,
     minOrderAmount: 4000,
@@ -2111,13 +2111,13 @@ export const INITIAL_COUPONS: Coupon[] = [
 ];
 
 export const INITIAL_SETTINGS: SiteSettings = {
-  storeName: 'CuraQuip Medical',
+  storeName: 'Zimedcare Medical',
   tagline: 'Trusted Medical Equipment Sales & Flexible Care Rentals',
-  supportPhone: '+91 1800-425-CURA',
+  supportPhone: '+91 1800-425-ZIME',
   emergencyPhone: '+91 7977336546',
   whatsappNumber: '+91 7977336546',
-  supportEmail: 'care@curaquip.com',
-  address: 'CuraQuip Healthcare Complex, Outer Ring Road, Tech Corridor, Bangalore 560103',
+  supportEmail: 'care@zimedcare.com',
+  address: 'Zimedcare Healthcare Complex, Outer Ring Road, Tech Corridor, Bangalore 560103',
   currency: '₹',
   deliveryFeeStandard: 150,
   freeDeliveryThreshold: 2000,

@@ -218,7 +218,7 @@ export default function OrderSuccessPage({ params }: OrderSuccessPageProps) {
             </h3>
             <p className="text-[11px] leading-relaxed text-teal-200/90">
               For immediate delivery updates or patient room setup modifications, quote reference{' '}
-              <strong>{order.orderNumber}</strong> to our dispatch coordinator at <strong>1800-425-CURA</strong>.
+              <strong>{order.orderNumber}</strong> to our dispatch coordinator at <strong>1800-425-ZIME</strong>.
             </p>
           </div>
         </div>

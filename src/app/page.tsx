@@ -481,7 +481,7 @@ export default function HomePage() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-12">
               <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
-                The CuraQuip Difference
+                The Zimedcare Difference
               </div>
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                 Engineered for Medical Safety &amp; Caregiver Peace of Mind
@@ -543,7 +543,7 @@ export default function HomePage() {
                 role: 'Senior Consultant Cardiologist',
                 location: 'Mumbai',
                 rating: 5,
-                text: 'I routinely refer my post-CABG and cardiac rehab patients to CuraQuip. Their Philips EverFlo concentrators and Mindray monitors arrive with biomedical calibration certificates that I can trust implicitly.',
+                text: 'I routinely refer my post-CABG and cardiac rehab patients to Zimedcare. Their Philips EverFlo concentrators and Mindray monitors arrive with biomedical calibration certificates that I can trust implicitly.',
               },
               {
                 name: 'Ananya Sharma',
@@ -729,7 +729,7 @@ export default function HomePage() {
                 href="tel:18004252872"
                 className="py-3 px-6 rounded-xl bg-white hover:bg-slate-100 text-teal-950 font-bold text-xs shadow-lg transition-colors flex items-center gap-2"
               >
-                <PhoneCall className="w-4 h-4 text-teal-700" /> Call 1800-425-CURA
+                <PhoneCall className="w-4 h-4 text-teal-700" /> Call 1800-425-ZIME
               </a>
               <Link
                 href="/contact"

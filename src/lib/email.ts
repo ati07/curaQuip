@@ -28,7 +28,7 @@ export function siteUrl(): string {
 
 export async function sendEmail({ to, subject, html, text }: SendEmailInput): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM || 'CuraQuip <onboarding@resend.dev>';
+  const from = process.env.EMAIL_FROM || 'Zimedcare <onboarding@resend.dev>';
 
   if (!apiKey) {
     // Dev fallback — surface the message (and any embedded link) in the logs.
@@ -58,12 +58,12 @@ export async function sendEmail({ to, subject, html, text }: SendEmailInput): Pr
 function shell(title: string, body: string): string {
   return `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;">
     <div style="max-width:520px;margin:0 auto;padding:32px 24px;">
-      <div style="font-weight:800;font-size:20px;color:#0f172a;margin-bottom:24px;">CuraQuip <span style="color:#0d9488;">Medical Systems</span></div>
+      <div style="font-weight:800;font-size:20px;color:#0f172a;margin-bottom:24px;">Zimedcare <span style="color:#0d9488;">Medical Systems</span></div>
       <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:28px 24px;color:#334155;font-size:14px;line-height:1.6;">
         <h1 style="font-size:18px;color:#0f172a;margin:0 0 12px;">${title}</h1>
         ${body}
       </div>
-      <div style="color:#94a3b8;font-size:11px;margin-top:20px;text-align:center;">CuraQuip Medical Systems • Sales · Rental · Repair</div>
+      <div style="color:#94a3b8;font-size:11px;margin-top:20px;text-align:center;">Zimedcare Medical Systems • Sales · Rental · Repair</div>
     </div>
   </body></html>`;
 }
@@ -73,16 +73,16 @@ function button(href: string, label: string): string {
 }
 
 export function verificationEmail(name: string, link: string): { subject: string; html: string; text: string } {
-  const subject = 'Verify your CuraQuip email address';
+  const subject = 'Verify your Zimedcare email address';
   const html = shell(
     'Confirm your email',
     `<p>Hi ${name || 'there'},</p>
-     <p>Thanks for creating a CuraQuip account. Please confirm this email address to secure your account.</p>
+     <p>Thanks for creating a Zimedcare account. Please confirm this email address to secure your account.</p>
      ${button(link, 'Verify email address')}
      <p style="font-size:12px;color:#64748b;">Or paste this link into your browser:<br><a href="${link}" style="color:#0d9488;word-break:break-all;">${link}</a></p>
      <p style="font-size:12px;color:#64748b;">This link expires in 24 hours. If you didn't create this account, you can ignore this email.</p>`
   );
-  const text = `Verify your CuraQuip email address: ${link} (expires in 24 hours)`;
+  const text = `Verify your Zimedcare email address: ${link} (expires in 24 hours)`;
   return { subject, html, text };
 }
 
@@ -92,29 +92,29 @@ export function staffInviteEmail(
   role: string
 ): { subject: string; html: string; text: string } {
   const roleLabel = role === 'ADMIN' ? 'Administrator' : 'Staff';
-  const subject = 'You have been invited to the CuraQuip console';
+  const subject = 'You have been invited to the Zimedcare console';
   const html = shell(
     'Set up your account',
     `<p>Hi ${name || 'there'},</p>
-     <p>An administrator has created a CuraQuip console account for you with <b>${roleLabel}</b> access. Choose a password to activate your account and sign in.</p>
+     <p>An administrator has created a Zimedcare console account for you with <b>${roleLabel}</b> access. Choose a password to activate your account and sign in.</p>
      ${button(link, 'Set your password')}
      <p style="font-size:12px;color:#64748b;">Or paste this link into your browser:<br><a href="${link}" style="color:#0d9488;word-break:break-all;">${link}</a></p>
      <p style="font-size:12px;color:#64748b;">This link expires in 7 days. If you weren't expecting this invitation, you can ignore this email.</p>`
   );
-  const text = `You've been invited to the CuraQuip console (${roleLabel}). Set your password: ${link} (expires in 7 days)`;
+  const text = `You've been invited to the Zimedcare console (${roleLabel}). Set your password: ${link} (expires in 7 days)`;
   return { subject, html, text };
 }
 
 export function passwordResetEmail(name: string, link: string): { subject: string; html: string; text: string } {
-  const subject = 'Reset your CuraQuip password';
+  const subject = 'Reset your Zimedcare password';
   const html = shell(
     'Reset your password',
     `<p>Hi ${name || 'there'},</p>
-     <p>We received a request to reset your CuraQuip password. Click below to choose a new one.</p>
+     <p>We received a request to reset your Zimedcare password. Click below to choose a new one.</p>
      ${button(link, 'Reset password')}
      <p style="font-size:12px;color:#64748b;">Or paste this link into your browser:<br><a href="${link}" style="color:#0d9488;word-break:break-all;">${link}</a></p>
      <p style="font-size:12px;color:#64748b;">This link expires in 1 hour. If you didn't request this, you can safely ignore this email — your password won't change.</p>`
   );
-  const text = `Reset your CuraQuip password: ${link} (expires in 1 hour)`;
+  const text = `Reset your Zimedcare password: ${link} (expires in 1 hour)`;
   return { subject, html, text };
 }

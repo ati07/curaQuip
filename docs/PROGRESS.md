@@ -1,4 +1,4 @@
-# CuraQuip — Build Progress
+# Zimedcare — Build Progress
 
 _Last updated: 2026-09-10 (Phase 2e complete — real staff & role administration via `/api/users`)_
 
@@ -102,7 +102,7 @@ protected.
   public POST allowlist for guest flows (`/api/enquiries`, `/api/orders`, `/api/repairs`).
 - **AuthContext** (`src/context/AuthContext.tsx`): rewritten to call the real API; restores session
   from the cookie on mount, exposes `login` / `loginAs` (seeded demo credentials) / `signup` / `logout`.
-- **Demo users** seeded (`isMockData: true`): `admin@curaquip.com` / `staff@curaquip.com` /
+- **Demo users** seeded (`isMockData: true`): `admin@zimedcare.com` / `staff@zimedcare.com` /
   `aarav.malhotra@example.com` with role presets matching the sign-in page.
 - **Verification:** `npm run build` → exit 0. Auth + RBAC smoke-tested against a dev server with a
   persistent cookie jar — ADMIN 200s on protected GETs, CUSTOMER gets 200 on own data + **403** on

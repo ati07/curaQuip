@@ -106,7 +106,7 @@ export default function ContactPage() {
       // Hand the enquiry off to WhatsApp with the details pre-filled.
       const serviceLabel = isRental ? 'Rental Enquiry' : 'Service & Repair';
       const lines = [
-        `*New ${serviceLabel} — CuraQuip*`,
+        `*New ${serviceLabel} — Zimedcare*`,
         '',
         `Name: ${form.name.trim()}`,
         `Phone: ${form.phone.trim()}`,
@@ -149,21 +149,21 @@ export default function ContactPage() {
     {
       icon: Phone,
       label: 'Call us',
-      value: settings?.supportPhone ?? '1800-425-CURA',
+      value: settings?.supportPhone ?? '1800-425-ZIME',
       sub: settings?.emergencyPhone ? `Emergency: ${settings.emergencyPhone}` : '24x7 support',
       href: `tel:${(settings?.supportPhone ?? '').replace(/[^0-9+]/g, '')}`,
     },
     {
       icon: Mail,
       label: 'Email us',
-      value: settings?.supportEmail ?? 'care@curaquip.com',
+      value: settings?.supportEmail ?? 'care@zimedcare.com',
       sub: 'Replies within a few hours',
-      href: `mailto:${settings?.supportEmail ?? 'care@curaquip.com'}`,
+      href: `mailto:${settings?.supportEmail ?? 'care@zimedcare.com'}`,
     },
     {
       icon: MapPin,
       label: 'Visit us',
-      value: settings?.address ?? 'CuraQuip Medical, India',
+      value: settings?.address ?? 'Zimedcare Medical, India',
       sub: 'By appointment',
     },
     {

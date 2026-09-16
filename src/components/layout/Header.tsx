@@ -161,7 +161,7 @@ export default function Header() {
               </div>
               <div className="hidden sm:block">
                 <div className="font-extrabold text-xl tracking-tight text-slate-950 flex items-center gap-1 whitespace-nowrap">
-                  CuraQuip <span className="text-teal-700 text-sm font-semibold">Medical</span>
+                  Zimedcare <span className="text-teal-700 text-sm font-semibold">Medical</span>
                 </div>
                 <div className="text-[10px] text-slate-500 font-medium tracking-wide uppercase whitespace-nowrap">
                   Sales &amp; Hospital Equipment Rentals

@@ -211,9 +211,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const applyCoupon = (code: string): boolean => {
     const trimmed = code.trim().toUpperCase();
-    if (trimmed === 'CURA500' && subtotal >= 4000) {
-      setAppliedCoupon({ code: 'CURA500', discount: 500 });
-      showToast('Coupon CURA500 applied! ₹500 discount saved.', 'success');
+    if (trimmed === 'ZIME500' && subtotal >= 4000) {
+      setAppliedCoupon({ code: 'ZIME500', discount: 500 });
+      showToast('Coupon ZIME500 applied! ₹500 discount saved.', 'success');
       return true;
     } else if (trimmed === 'RENTAL10' && subtotal >= 8000) {
       const discountVal = Math.round(subtotal * 0.1);

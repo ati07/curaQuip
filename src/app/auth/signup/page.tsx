@@ -86,7 +86,7 @@ function SignUpContent() {
             CQ
           </div>
           <div>
-            <div className="font-black text-lg text-white tracking-tight leading-none">CuraQuip</div>
+            <div className="font-black text-lg text-white tracking-tight leading-none">Zimedcare</div>
             <div className="text-[10px] font-bold tracking-wider text-teal-400 uppercase mt-0.5">
               Medical Systems
             </div>
@@ -342,7 +342,7 @@ function SignUpContent() {
 
       {/* Footer */}
       <div className="max-w-md w-full mx-auto text-center text-[11px] text-slate-500 pb-2">
-        <p>CuraQuip Medical Systems • Sales · Rental · Repair</p>
+        <p>Zimedcare Medical Systems • Sales · Rental · Repair</p>
       </div>
     </div>
   );

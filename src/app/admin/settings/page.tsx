@@ -214,7 +214,7 @@ export default function AdminSettingsPage() {
               <p className="font-bold text-white mb-1">Razorpay is the configured gateway.</p>
               API keys are read from server environment variables (<code className="text-teal-400">RAZORPAY_KEY_ID</code> /{' '}
               <code className="text-teal-400">RAZORPAY_KEY_SECRET</code>) and are never stored in the database or exposed to
-              the browser. Raw card details are never collected or stored by CuraQuip.
+              the browser. Raw card details are never collected or stored by Zimedcare.
             </div>
           </div>
           <div className="space-y-2 text-xs text-slate-400">

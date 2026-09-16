@@ -104,7 +104,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 CQ
               </div>
               <div>
-                <div className="font-black text-sm text-white tracking-tight">CuraQuip</div>
+                <div className="font-black text-sm text-white tracking-tight">Zimedcare</div>
                 <div className="text-[10px] font-bold uppercase tracking-widest text-teal-400">
                   Admin Console
                 </div>

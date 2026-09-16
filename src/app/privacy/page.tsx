@@ -6,7 +6,7 @@ export default function PrivacyPage() {
   return (
     <PolicyPage
       title="Privacy Policy"
-      intro="Your privacy matters. This policy explains what information CuraQuip Medical collects, how we use it, and the choices you have."
+      intro="Your privacy matters. This policy explains what information Zimedcare Medical collects, how we use it, and the choices you have."
       lastUpdated="1 September 2026"
       sections={[
         {
@@ -56,7 +56,7 @@ export default function PrivacyPage() {
         {
           heading: 'Contact',
           paragraphs: [
-            'For any privacy-related requests, email our Data Protection team at care@curaquip.com.',
+            'For any privacy-related requests, email our Data Protection team at care@zimedcare.com.',
           ],
         },
       ]}

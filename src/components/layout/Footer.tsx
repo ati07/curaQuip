@@ -22,7 +22,7 @@ export default function Footer() {
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
     if (email.trim()) {
-      showToast('Thank you for subscribing to CuraQuip Care Updates!', 'success');
+      showToast('Thank you for subscribing to Zimedcare Care Updates!', 'success');
       setEmail('');
     }
   };
@@ -92,12 +92,12 @@ export default function Footer() {
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <span className="font-extrabold text-xl text-white tracking-tight">
-                CuraQuip <span className="text-teal-400 text-sm font-semibold">Medical</span>
+                Zimedcare <span className="text-teal-400 text-sm font-semibold">Medical</span>
               </span>
             </Link>
 
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              CuraQuip Medical is India&apos;s trusted platform for purchasing and renting hospital-grade medical
+              Zimedcare Medical is India&apos;s trusted platform for purchasing and renting hospital-grade medical
               equipment. Empowering home recovery, post-surgical care, and ICU rehabilitation with biomedical
               integrity.
             </p>
@@ -105,15 +105,15 @@ export default function Footer() {
             <div className="space-y-2 pt-2 text-xs text-slate-400">
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-teal-400 shrink-0" />
-                <span>CuraQuip Healthcare Complex, Outer Ring Road, Bangalore 560103</span>
+                <span>Zimedcare Healthcare Complex, Outer Ring Road, Bangalore 560103</span>
               </div>
               <div className="flex items-center gap-2">
                 <PhoneCall className="w-4 h-4 text-teal-400 shrink-0" />
-                <span>24/7 Support: 1800-425-CURA | Emergency: +91 7977336546</span>
+                <span>24/7 Support: 1800-425-ZIME | Emergency: +91 7977336546</span>
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-teal-400 shrink-0" />
-                <span>care@curaquip.com / rentals@curaquip.com</span>
+                <span>care@zimedcare.com / rentals@zimedcare.com</span>
               </div>
             </div>
           </div>
@@ -180,7 +180,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="/about" className="hover:text-teal-400 transition-colors">
-                  About CuraQuip Medical
+                  About Zimedcare Medical
                 </Link>
               </li>
               <li>
@@ -263,7 +263,7 @@ export default function Footer() {
         <div className="pt-10 mt-10 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <HeartHandshake className="w-4 h-4 text-teal-500" />
-            <span>&copy; {new Date().getFullYear()} CuraQuip Medical Systems Ltd. All rights reserved.</span>
+            <span>&copy; {new Date().getFullYear()} Zimedcare Medical Systems Ltd. All rights reserved.</span>
           </div>
 
           <div className="flex items-center gap-4">

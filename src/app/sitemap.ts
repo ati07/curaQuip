@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, INITIAL_BLOG_POSTS } from '@/data/mockData';
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://curaquip.com').replace(/\/$/, '');
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://zimedcare.com').replace(/\/$/, '');
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();

@@ -255,7 +255,7 @@ function RepairContent() {
                       className="text-xl font-black text-white hover:text-teal-400 transition-colors flex items-center gap-2 mt-1"
                     >
                       <PhoneCall className="w-5 h-5 text-teal-400" />
-                      1800-425-CURA (2872)
+                      1800-425-ZIME (9463)
                     </a>
                     <div className="text-[11px] text-slate-400 mt-1">
                       Available 24/7 for oxygen concentrators, ventilators & ICU beds
@@ -632,7 +632,7 @@ function RepairContent() {
                 <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs space-y-4">
                   <div className="flex items-center gap-2 text-teal-800 font-bold text-sm">
                     <ShieldCheck className="w-5 h-5" />
-                    <span>The CuraQuip Repair Guarantee</span>
+                    <span>The Zimedcare Repair Guarantee</span>
                   </div>
 
                   <div className="space-y-3 text-xs text-slate-600">
@@ -696,7 +696,7 @@ function RepairContent() {
               <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
                 <h2 className="text-xl font-black text-slate-900 mb-2">Live Repair Status Lookup</h2>
                 <p className="text-xs text-slate-500 mb-4">
-                  Enter your CuraQuip ticket ID or select one of the sample tickets below to track active service status.
+                  Enter your Zimedcare ticket ID or select one of the sample tickets below to track active service status.
                 </p>
 
                 <form onSubmit={handleTrackSubmit} className="flex flex-col sm:flex-row gap-3">

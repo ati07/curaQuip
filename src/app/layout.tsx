@@ -2,25 +2,25 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { AppProviders } from '@/context/AppProvider';
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://curaquip.com').replace(/\/$/, '');
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://zimedcare.com').replace(/\/$/, '');
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'CuraQuip Medical - Medical Equipment Sales & Rentals',
-    template: '%s | CuraQuip Medical',
+    default: 'Zimedcare Medical - Medical Equipment Sales & Rentals',
+    template: '%s | Zimedcare Medical',
   },
   description:
     'Modern medical equipment e-commerce, rental, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
   openGraph: {
-    title: 'CuraQuip Medical - Medical Equipment Sales & Rentals',
+    title: 'Zimedcare Medical - Medical Equipment Sales & Rentals',
     description:
       'Modern medical equipment e-commerce, rental, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CuraQuip Medical - Medical Equipment Sales & Rentals',
+    title: 'Zimedcare Medical - Medical Equipment Sales & Rentals',
     description:
       'Modern medical equipment e-commerce, rental, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
   },
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 const organizationJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
-  name: 'CuraQuip Medical',
+  name: 'Zimedcare Medical',
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
   description:
@@ -46,7 +46,7 @@ const organizationJsonLd = {
 const websiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
-  name: 'CuraQuip Medical',
+  name: 'Zimedcare Medical',
   url: SITE_URL,
   potentialAction: {
     '@type': 'SearchAction',

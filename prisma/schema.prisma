@@ -1,4 +1,4 @@
-// CuraQuip — Prisma schema
+// Zimedcare — Prisma schema
 // Hybrid model: indexed scalar columns for querying + a `data` jsonb column that
 // holds the full typed domain object (matching src/types). Every seedable table
 // carries `isMockData` so seed data can be identified and purged once real data

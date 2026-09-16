@@ -214,8 +214,8 @@ async function main() {
 
   // Demo users (auth). Credentials match the sign-in page's role presets.
   const demoUsers = [
-    { email: 'admin@curaquip.com', name: 'Dr. Alok Verma', role: 'ADMIN', password: 'admin2026@secure', department: 'Operations HQ' },
-    { email: 'staff@curaquip.com', name: 'Rajesh Sunder', role: 'STAFF', password: 'tech2026@secure', department: 'Biomedical Servicing' },
+    { email: 'admin@zimedcare.com', name: 'Dr. Alok Verma', role: 'ADMIN', password: 'admin2026@secure', department: 'Operations HQ' },
+    { email: 'staff@zimedcare.com', name: 'Rajesh Sunder', role: 'STAFF', password: 'tech2026@secure', department: 'Biomedical Servicing' },
     { email: 'aarav.malhotra@example.com', name: 'Aarav Malhotra', role: 'CUSTOMER', password: 'patient2026@care', department: null as string | null },
   ];
   await prisma.user.deleteMany({ where: { isMockData: true } });

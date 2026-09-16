@@ -1,6 +1,6 @@
 # Admin & Staff Access
 
-CuraQuip has **three roles**: `ADMIN` (full console access), `STAFF` (operations
+Zimedcare has **three roles**: `ADMIN` (full console access), `STAFF` (operations
 only), and `CUSTOMER` (storefront). Self-registration on the storefront **always**
 creates a `CUSTOMER` — the API rejects any role sent from the client, so no one can
 make themselves an admin by signing up. Admins are granted one of the ways below.
@@ -17,8 +17,8 @@ The dev seed creates real console accounts:
 
 | Role  | Email                  | Password            |
 |-------|------------------------|---------------------|
-| ADMIN | `admin@curaquip.com`   | `admin2026@secure`  |
-| STAFF | `staff@curaquip.com`   | `tech2026@secure`   |
+| ADMIN | `admin@zimedcare.com`   | `admin2026@secure`  |
+| STAFF | `staff@zimedcare.com`   | `tech2026@secure`   |
 
 Sign in at `/auth/signin` → you land in `/admin`.
 (These are seed credentials — **never ship them to production**.)

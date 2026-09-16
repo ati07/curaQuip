@@ -322,7 +322,7 @@ export default function ProductPage({ params }: ProductPageProps) {
             <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2 text-xs text-slate-600">
               <div className="font-bold text-slate-900 flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-teal-600" />
-                CuraQuip Quality &amp; Sterilization Checklist
+                Zimedcare Quality &amp; Sterilization Checklist
               </div>
               <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
                 <div className="flex items-center gap-1.5 text-slate-700">
@@ -814,7 +814,7 @@ export default function ProductPage({ params }: ProductPageProps) {
                   {[
                     'ISO 13485:2016 compliant devices with 7-stage disinfection before every dispatch.',
                     'Doorstep repair and calibration service — book anytime from the Repairs section.',
-                    '24/7 biomedical helpline at 1800-425-CURA for troubleshooting and alarms.',
+                    '24/7 biomedical helpline at 1800-425-ZIME for troubleshooting and alarms.',
                     'Genuine spare parts and factory-sealed consumables only.',
                   ].map((line, i) => (
                     <li key={i} className="flex items-start gap-2">
@@ -858,7 +858,7 @@ export default function ProductPage({ params }: ProductPageProps) {
                   </p>
                   <p>
                     3. <strong>24/7 Helpline:</strong> If any alarm activates or if you have questions regarding
-                    operation, dial <strong>1800-425-CURA</strong> immediately for live biomedical troubleshooting.
+                    operation, dial <strong>1800-425-ZIME</strong> immediately for live biomedical troubleshooting.
                   </p>
                 </div>
               </div>

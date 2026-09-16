@@ -80,10 +80,10 @@ export default function BlogPostDetailPage() {
     description: post.excerpt,
     image: post.featuredImage ? [post.featuredImage] : undefined,
     datePublished: post.publishedAt,
-    author: { '@type': 'Person', name: post.author?.name || 'CuraQuip Medical Team' },
+    author: { '@type': 'Person', name: post.author?.name || 'Zimedcare Medical Team' },
     publisher: {
       '@type': 'Organization',
-      name: 'CuraQuip Medical',
+      name: 'Zimedcare Medical',
     },
     keywords: post.tags?.join(', '),
   };
@@ -203,7 +203,7 @@ export default function BlogPostDetailPage() {
             href="tel:18004252872"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs transition-colors shrink-0 shadow-xs"
           >
-            <PhoneCall className="w-4 h-4" /> Call 1800-425-CURA
+            <PhoneCall className="w-4 h-4" /> Call 1800-425-ZIME
           </a>
         </div>
 
