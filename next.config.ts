@@ -20,6 +20,13 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        // Vercel Blob public URLs: https://<storeId>.public.blob.vercel-storage.com/…
+        protocol: 'https',
+        hostname: '**.public.blob.vercel-storage.com',
+        port: '',
+        pathname: '/**',
+      },
     ],
   },
   // Standalone output is for self-hosting / Docker. On Vercel it breaks the

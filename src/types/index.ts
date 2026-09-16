@@ -12,6 +12,22 @@ export interface ProductImage {
   sortOrder?: number;
 }
 
+/** A product media item: a still image, a video, or an interactive 3D model. */
+export type ProductMediaType = 'image' | 'video' | 'model';
+
+export interface ProductMedia {
+  id: string;
+  url: string;
+  /** What kind of asset this is — drives how it renders on the storefront. */
+  type: ProductMediaType;
+  /** Original filename, shown in the admin and used as a fallback label. */
+  name: string;
+  /** Accessible alt text (images) / label (video, 3D). */
+  alt: string;
+  isPrimary: boolean;
+  sortOrder?: number;
+}
+
 export interface ProductSpecification {
   id: string;
   name: string;
@@ -82,6 +98,12 @@ export interface Product {
   type: ProductType;
   status: ProductStatus;
   images: ProductImage[];
+  /**
+   * Typed media list (images, video, 3D). Source of truth for the gallery.
+   * `images` is kept in sync (image-type entries only) for the many
+   * components — cards, cart, wishlist — that still read `images`.
+   */
+  media?: ProductMedia[];
   shortDescription: string;
   description: string;
   features: string[];

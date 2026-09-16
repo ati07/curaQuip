@@ -7,8 +7,10 @@ import { useRouter } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
+import ProductMediaViewer from '@/components/product/ProductMediaViewer';
 import { Product, RentalDuration, ProductReview } from '@/types';
 import { ProductService } from '@/services';
+import { getProductMedia } from '@/lib/media';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useToast } from '@/context/ToastContext';
@@ -27,6 +29,8 @@ import {
   Clock,
   Sparkles,
   MapPin,
+  Play,
+  Box,
 } from 'lucide-react';
 
 interface ProductPageProps {
@@ -130,7 +134,8 @@ export default function ProductPage({ params }: ProductPageProps) {
     );
   }
 
-  const currentImage = product.images[activeImageIdx] || product.images[0];
+  const mediaItems = getProductMedia(product);
+  const currentMedia = mediaItems[activeImageIdx] || mediaItems[0];
   const inWish = isInWishlist(product.id);
 
   const durationOptions: { key: RentalDuration; label: string; price?: number }[] = (
@@ -253,14 +258,7 @@ export default function ProductPage({ params }: ProductPageProps) {
           <div className="lg:col-span-6 space-y-4">
             {/* Main Stage */}
             <div className="relative aspect-4/3 rounded-3xl overflow-hidden bg-white border border-slate-200 shadow-sm">
-              <Image
-                src={currentImage?.url || 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?auto=format&fit=crop&w=1200&q=80'}
-                alt={currentImage?.alt || product.name}
-                fill
-                priority
-                className="object-cover"
-                referrerPolicy="no-referrer"
-              />
+              <ProductMediaViewer media={currentMedia} productName={product.name} />
 
               {/* Quality & Stock badges */}
               <div className="absolute top-4 left-4 flex flex-col gap-1.5 pointer-events-none">
@@ -280,18 +278,31 @@ export default function ProductPage({ params }: ProductPageProps) {
             </div>
 
             {/* Thumbnail Strip */}
-            {product.images.length > 1 && (
+            {mediaItems.length > 1 && (
               <div className="flex gap-3 overflow-x-auto pb-2">
-                {product.images.map((img, i) => (
+                {mediaItems.map((m, i) => (
                   <button
-                    key={img.id}
+                    key={m.id}
                     type="button"
                     onClick={() => setActiveImageIdx(i)}
                     className={`relative w-20 h-16 rounded-xl overflow-hidden border-2 transition-all shrink-0 bg-white ${
                       activeImageIdx === i ? 'border-teal-600 shadow-sm' : 'border-slate-200 opacity-70 hover:opacity-100'
                     }`}
                   >
-                    <Image src={img.url} alt={img.alt} fill className="object-cover" referrerPolicy="no-referrer" />
+                    {m.type === 'image' ? (
+                      <Image src={m.url} alt={m.alt} fill className="object-cover" referrerPolicy="no-referrer" />
+                    ) : m.type === 'video' ? (
+                      <>
+                        <video src={m.url} className="absolute inset-0 h-full w-full object-cover" muted playsInline preload="metadata" />
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                          <Play className="w-4 h-4 text-white" />
+                        </span>
+                      </>
+                    ) : (
+                      <span className="absolute inset-0 flex items-center justify-center bg-slate-100 text-slate-500">
+                        <Box className="w-5 h-5" />
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>

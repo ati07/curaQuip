@@ -3,17 +3,27 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Save, X, Plus, ArrowLeft, Loader2, Trash2, Star, UploadCloud } from 'lucide-react';
+import { upload } from '@vercel/blob/client';
+import { Save, X, Plus, ArrowLeft, Loader2, Trash2, Star, UploadCloud, Play, Box } from 'lucide-react';
 import type {
   Product,
   Category,
   ProductType,
   ProductStatus,
-  ProductImage,
+  ProductMedia,
+  ProductMediaType,
   ProductSpecification,
 } from '@/types';
 import { ProductService, CategoryService } from '@/services';
 import { useToast } from '@/context/ToastContext';
+import {
+  ACCEPTED_CONTENT_TYPES,
+  MAX_BYTES,
+  contentTypeForFile,
+  getProductMedia,
+  imagesFromMedia,
+  mediaTypeFor,
+} from '@/lib/media';
 
 function slugify(value: string): string {
   return value
@@ -37,6 +47,7 @@ function emptyProduct(): FormState {
     type: 'both',
     status: 'draft',
     images: [],
+    media: [],
     shortDescription: '',
     description: '',
     features: [],
@@ -71,6 +82,35 @@ const inputCls =
   'w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-teal-500 outline-hidden text-xs';
 const labelCls = 'block text-slate-300 font-semibold mb-1 text-xs';
 
+type UploadedMedia = { url: string; type: ProductMediaType; name: string };
+
+// Production: browser uploads bytes straight to Vercel Blob; our route only
+// signs the client token.
+async function uploadToBlob(files: File[]): Promise<UploadedMedia[]> {
+  const out: UploadedMedia[] = [];
+  for (const file of files) {
+    const contentType = contentTypeForFile(file);
+    const blob = await upload(file.name, file, {
+      access: 'public',
+      handleUploadUrl: '/api/uploads',
+      contentType,
+    });
+    out.push({ url: blob.url, type: mediaTypeFor(contentType)!, name: file.name });
+  }
+  return out;
+}
+
+// Development: POST the files to the server route, which writes them to
+// public/uploads/products/ and returns local URLs. Keeps Blob quota clean.
+async function uploadToLocalDisk(files: File[]): Promise<UploadedMedia[]> {
+  const body = new FormData();
+  files.forEach((f) => body.append('file', f));
+  const res = await fetch('/api/uploads/local', { method: 'POST', body });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Upload failed');
+  return (data.files as UploadedMedia[]).map(({ url, type, name }) => ({ url, type, name }));
+}
+
 interface ProductFormProps {
   productId?: string;
 }
@@ -103,7 +143,8 @@ export default function ProductForm({ productId }: ProductFormProps) {
         const existing = await ProductService.getById(productId);
         if (existing) {
           const { ...rest } = existing;
-          setForm(rest);
+          // Older products only have `images`; derive the typed media list.
+          setForm({ ...rest, media: getProductMedia(existing) });
           setSlugTouched(true);
         } else {
           setNotFound(true);
@@ -126,9 +167,10 @@ export default function ProductForm({ productId }: ProductFormProps) {
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  const primaryImageId = useMemo(
-    () => form.images.find((i) => i.isPrimary)?.id ?? form.images[0]?.id,
-    [form.images]
+  const media = useMemo(() => form.media ?? [], [form.media]);
+  const primaryMediaId = useMemo(
+    () => media.find((m) => m.isPrimary)?.id ?? media[0]?.id,
+    [media]
   );
 
   const addSpec = () => {
@@ -148,67 +190,82 @@ export default function ProductForm({ productId }: ProductFormProps) {
     setNewFeature('');
   };
 
-  const addImage = () => {
-    const url = newImageUrl.trim();
-    if (!url) return;
-    const img: ProductImage = {
-      id: `img-${Date.now()}`,
-      url,
-      alt: form.name || 'Product image',
-      isPrimary: form.images.length === 0,
-      sortOrder: form.images.length,
-    };
-    set('images', [...form.images, img]);
-    setNewImageUrl('');
-  };
-
-  const appendImages = (urls: string[]) => {
+  // Append newly-added media, marking the first-ever item primary.
+  const appendMedia = (items: { url: string; type: ProductMediaType; name: string }[]) => {
     setForm((f) => {
-      const startOrder = f.images.length;
-      const additions: ProductImage[] = urls.map((url, idx) => ({
-        id: `img-${Date.now()}-${idx}`,
-        url,
-        alt: f.name || 'Product image',
-        isPrimary: f.images.length === 0 && idx === 0,
+      const existing = f.media ?? [];
+      const startOrder = existing.length;
+      const additions: ProductMedia[] = items.map((item, idx) => ({
+        id: `media-${Date.now()}-${idx}`,
+        url: item.url,
+        type: item.type,
+        name: item.name,
+        alt: f.name || item.name,
+        isPrimary: existing.length === 0 && idx === 0,
         sortOrder: startOrder + idx,
       }));
-      return { ...f, images: [...f.images, ...additions] };
+      return { ...f, media: [...existing, ...additions] };
     });
   };
 
+  const addMediaUrl = () => {
+    const url = newImageUrl.trim();
+    if (!url) return;
+    // Guess the type from the file extension in the URL; default to image.
+    const ext = url.split('?')[0].split('.').pop()?.toLowerCase() ?? '';
+    const type: ProductMediaType =
+      ['mp4', 'webm', 'mov'].includes(ext) ? 'video'
+      : ['glb', 'gltf', 'usdz'].includes(ext) ? 'model'
+      : 'image';
+    appendMedia([{ url, type, name: url.split('/').pop() || 'media' }]);
+    setNewImageUrl('');
+  };
+
   const uploadFiles = async (fileList: FileList | File[]) => {
-    const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
-    if (files.length === 0) {
-      showToast('Please choose image files only', 'error');
-      return;
+    const files = Array.from(fileList);
+    // Validate type + size up front so we never send a doomed upload.
+    const valid: File[] = [];
+    for (const file of files) {
+      const contentType = contentTypeForFile(file);
+      const type = mediaTypeFor(contentType);
+      if (!type) {
+        showToast(`Unsupported file: ${file.name}`, 'error');
+        continue;
+      }
+      if (file.size > MAX_BYTES[type]) {
+        const limitMb = Math.round(MAX_BYTES[type] / (1024 * 1024));
+        showToast(`"${file.name}" exceeds the ${limitMb} MB limit for ${type}s`, 'error');
+        continue;
+      }
+      valid.push(file);
     }
+    if (valid.length === 0) return;
+
     setUploading(true);
     try {
-      const body = new FormData();
-      files.forEach((f) => body.append('file', f));
-      const res = await fetch('/api/uploads', { method: 'POST', body });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || 'Upload failed', 'error');
-        return;
-      }
-      appendImages((data.files as { url: string }[]).map((f) => f.url));
-      showToast(`${data.files.length} image${data.files.length > 1 ? 's' : ''} uploaded`, 'success');
-    } catch {
-      showToast('Upload failed. Please try again.', 'error');
+      // Dev writes to local disk (keeps Blob quota clean, no serverless FS);
+      // production uploads straight to Vercel Blob from the browser.
+      const uploaded =
+        process.env.NODE_ENV === 'development'
+          ? await uploadToLocalDisk(valid)
+          : await uploadToBlob(valid);
+      appendMedia(uploaded);
+      showToast(`${uploaded.length} file${uploaded.length > 1 ? 's' : ''} uploaded`, 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Upload failed. Please try again.', 'error');
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  const setPrimaryImage = (id: string) =>
-    set('images', form.images.map((i) => ({ ...i, isPrimary: i.id === id })));
+  const setPrimaryMedia = (id: string) =>
+    set('media', media.map((m) => ({ ...m, isPrimary: m.id === id })));
 
-  const removeImage = (id: string) => {
-    const remaining = form.images.filter((i) => i.id !== id);
-    if (remaining.length && !remaining.some((i) => i.isPrimary)) remaining[0].isPrimary = true;
-    set('images', remaining);
+  const removeMedia = (id: string) => {
+    const remaining = media.filter((m) => m.id !== id);
+    if (remaining.length && !remaining.some((m) => m.isPrimary)) remaining[0].isPrimary = true;
+    set('media', remaining);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -225,6 +282,10 @@ export default function ProductForm({ productId }: ProductFormProps) {
     try {
       const payload: FormState = {
         ...form,
+        // media is the source of truth; keep `images` in sync (image entries
+        // only) so cards, cart, wishlist and SEO data keep working.
+        media,
+        images: imagesFromMedia(media),
         slug: form.slug.trim() || slugify(form.name),
         seo: {
           ...form.seo,
@@ -460,32 +521,48 @@ export default function ProductForm({ productId }: ProductFormProps) {
 
       {/* Media */}
       <Section title="Media">
-        {form.images.length > 0 && (
+        {media.length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {form.images.map((img) => (
+            {media.map((m) => (
               <div
-                key={img.id}
+                key={m.id}
                 className={`relative rounded-xl overflow-hidden border ${
-                  img.id === primaryImageId ? 'border-teal-500' : 'border-slate-800'
+                  m.id === primaryMediaId ? 'border-teal-500' : 'border-slate-800'
                 }`}
               >
                 <div className="relative aspect-4/3 bg-slate-800">
-                  <Image src={img.url} alt={img.alt} fill className="object-cover" referrerPolicy="no-referrer" />
+                  {m.type === 'image' ? (
+                    <Image src={m.url} alt={m.alt} fill className="object-cover" referrerPolicy="no-referrer" />
+                  ) : m.type === 'video' ? (
+                    <video src={m.url} className="absolute inset-0 h-full w-full object-cover" muted playsInline preload="metadata" />
+                  ) : (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-slate-300">
+                      <Box className="w-7 h-7 text-teal-400" />
+                      <span className="text-[10px] font-semibold uppercase">3D Model</span>
+                    </div>
+                  )}
+                  {/* Type badge for non-image media */}
+                  {m.type !== 'image' && (
+                    <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-md bg-slate-950/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-200">
+                      {m.type === 'video' ? <Play className="w-3 h-3" /> : <Box className="w-3 h-3" />}
+                      {m.type === 'video' ? 'Video' : '3D'}
+                    </span>
+                  )}
                 </div>
                 <div className="absolute top-1.5 right-1.5 flex gap-1">
                   <button
                     type="button"
-                    onClick={() => setPrimaryImage(img.id)}
+                    onClick={() => setPrimaryMedia(m.id)}
                     title="Set as primary"
                     className={`p-1 rounded-md ${
-                      img.id === primaryImageId ? 'bg-teal-500 text-slate-950' : 'bg-slate-950/80 text-slate-300'
+                      m.id === primaryMediaId ? 'bg-teal-500 text-slate-950' : 'bg-slate-950/80 text-slate-300'
                     }`}
                   >
                     <Star className="w-3 h-3" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => removeImage(img.id)}
+                    onClick={() => removeMedia(m.id)}
                     className="p-1 rounded-md bg-slate-950/80 text-rose-400"
                   >
                     <Trash2 className="w-3 h-3" />
@@ -520,13 +597,15 @@ export default function ProductForm({ productId }: ProductFormProps) {
             <UploadCloud className="w-6 h-6 text-teal-400" />
           )}
           <div className="text-xs font-semibold text-slate-200">
-            {uploading ? 'Uploading…' : 'Drag & drop images here, or click to browse'}
+            {uploading ? 'Uploading…' : 'Drag & drop images, video or 3D models here, or click to browse'}
           </div>
-          <div className="text-[11px] text-slate-500">JPG, PNG, WebP, GIF or AVIF · up to 5 MB each</div>
+          <div className="text-[11px] text-slate-500">
+            Images (JPG/PNG/WebP/GIF/AVIF) ≤ 5 MB · Video (MP4/WebM/MOV) ≤ 100 MB · 3D (GLB/GLTF/USDZ) ≤ 50 MB
+          </div>
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+            accept={Object.keys(ACCEPTED_CONTENT_TYPES).join(',') + ',.glb,.gltf,.usdz,.mov'}
             multiple
             hidden
             onChange={(e) => {
@@ -535,23 +614,23 @@ export default function ProductForm({ productId }: ProductFormProps) {
           />
         </div>
 
-        {/* Optional: attach an externally hosted image by URL */}
+        {/* Optional: attach externally hosted media by URL */}
         <div className="flex gap-2">
           <input
             className={inputCls}
-            placeholder="…or paste an image URL (https://…)"
+            placeholder="…or paste a media URL (image, video or .glb)"
             value={newImageUrl}
             onChange={(e) => setNewImageUrl(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                addImage();
+                addMediaUrl();
               }
             }}
           />
           <button
             type="button"
-            onClick={addImage}
+            onClick={addMediaUrl}
             className="px-3 py-2 rounded-xl border border-slate-700 text-slate-200 font-bold text-xs whitespace-nowrap hover:bg-slate-800"
           >
             Add URL
