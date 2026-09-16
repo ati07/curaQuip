@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { upload } from '@vercel/blob/client';
-import { Save, X, Plus, ArrowLeft, Loader2, Trash2, Star, UploadCloud, Play, Box } from 'lucide-react';
+import { Save, X, Plus, ArrowLeft, Loader2, Trash2, Star, UploadCloud, Play, Box, FileText } from 'lucide-react';
 import type {
   Product,
   Category,
@@ -12,18 +12,30 @@ import type {
   ProductStatus,
   ProductMedia,
   ProductMediaType,
+  ProductDocument,
   ProductSpecification,
 } from '@/types';
 import { ProductService, CategoryService } from '@/services';
 import { useToast } from '@/context/ToastContext';
 import {
   ACCEPTED_CONTENT_TYPES,
+  ACCEPTED_DOCUMENT_TYPES,
   MAX_BYTES,
   contentTypeForFile,
   getProductMedia,
   imagesFromMedia,
   mediaTypeFor,
+  uploadCategoryFor,
+  type UploadCategory,
 } from '@/lib/media';
+
+/** Human-readable file size, e.g. "2.4 MB". */
+function formatBytes(bytes?: number): string {
+  if (!bytes || bytes <= 0) return '';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  return `${(bytes / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+}
 
 function slugify(value: string): string {
   return value
@@ -48,6 +60,7 @@ function emptyProduct(): FormState {
     status: 'draft',
     images: [],
     media: [],
+    documents: [],
     shortDescription: '',
     description: '',
     features: [],
@@ -82,12 +95,18 @@ const inputCls =
   'w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-teal-500 outline-hidden text-xs';
 const labelCls = 'block text-slate-300 font-semibold mb-1 text-xs';
 
-type UploadedMedia = { url: string; type: ProductMediaType; name: string };
+type UploadedFile = {
+  url: string;
+  category: UploadCategory;
+  contentType: string;
+  name: string;
+  size: number;
+};
 
 // Production: browser uploads bytes straight to Vercel Blob; our route only
 // signs the client token.
-async function uploadToBlob(files: File[]): Promise<UploadedMedia[]> {
-  const out: UploadedMedia[] = [];
+async function uploadToBlob(files: File[]): Promise<UploadedFile[]> {
+  const out: UploadedFile[] = [];
   for (const file of files) {
     const contentType = contentTypeForFile(file);
     const blob = await upload(file.name, file, {
@@ -95,20 +114,34 @@ async function uploadToBlob(files: File[]): Promise<UploadedMedia[]> {
       handleUploadUrl: '/api/uploads',
       contentType,
     });
-    out.push({ url: blob.url, type: mediaTypeFor(contentType)!, name: file.name });
+    out.push({
+      url: blob.url,
+      category: uploadCategoryFor(contentType)!,
+      contentType,
+      name: file.name,
+      size: file.size,
+    });
   }
   return out;
 }
 
 // Development: POST the files to the server route, which writes them to
 // public/uploads/products/ and returns local URLs. Keeps Blob quota clean.
-async function uploadToLocalDisk(files: File[]): Promise<UploadedMedia[]> {
+async function uploadToLocalDisk(files: File[]): Promise<UploadedFile[]> {
   const body = new FormData();
   files.forEach((f) => body.append('file', f));
   const res = await fetch('/api/uploads/local', { method: 'POST', body });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Upload failed');
-  return (data.files as UploadedMedia[]).map(({ url, type, name }) => ({ url, type, name }));
+  return data.files as UploadedFile[];
+}
+
+// Dev writes to local disk (keeps Blob quota clean, no serverless FS);
+// production uploads straight to Vercel Blob from the browser.
+async function uploadFilesTo(files: File[]): Promise<UploadedFile[]> {
+  return process.env.NODE_ENV === 'development'
+    ? uploadToLocalDisk(files)
+    : uploadToBlob(files);
 }
 
 interface ProductFormProps {
@@ -133,6 +166,9 @@ export default function ProductForm({ productId }: ProductFormProps) {
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [docDragActive, setDocDragActive] = useState(false);
+  const docInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     async function load() {
@@ -172,6 +208,7 @@ export default function ProductForm({ productId }: ProductFormProps) {
     () => media.find((m) => m.isPrimary)?.id ?? media[0]?.id,
     [media]
   );
+  const documents = useMemo(() => form.documents ?? [], [form.documents]);
 
   const addSpec = () => {
     if (!newSpec.name.trim() || !newSpec.value.trim()) return;
@@ -243,13 +280,10 @@ export default function ProductForm({ productId }: ProductFormProps) {
 
     setUploading(true);
     try {
-      // Dev writes to local disk (keeps Blob quota clean, no serverless FS);
-      // production uploads straight to Vercel Blob from the browser.
-      const uploaded =
-        process.env.NODE_ENV === 'development'
-          ? await uploadToLocalDisk(valid)
-          : await uploadToBlob(valid);
-      appendMedia(uploaded);
+      const uploaded = await uploadFilesTo(valid);
+      appendMedia(
+        uploaded.map((u) => ({ url: u.url, type: u.category as ProductMediaType, name: u.name }))
+      );
       showToast(`${uploaded.length} file${uploaded.length > 1 ? 's' : ''} uploaded`, 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Upload failed. Please try again.', 'error');
@@ -266,6 +300,57 @@ export default function ProductForm({ productId }: ProductFormProps) {
     const remaining = media.filter((m) => m.id !== id);
     if (remaining.length && !remaining.some((m) => m.isPrimary)) remaining[0].isPrimary = true;
     set('media', remaining);
+  };
+
+  // Append newly-uploaded documents to the list.
+  const appendDocuments = (items: UploadedFile[]) => {
+    setForm((f) => {
+      const existing = f.documents ?? [];
+      const startOrder = existing.length;
+      const additions: ProductDocument[] = items.map((item, idx) => ({
+        id: `doc-${Date.now()}-${idx}`,
+        url: item.url,
+        name: item.name,
+        contentType: item.contentType,
+        size: item.size,
+        sortOrder: startOrder + idx,
+      }));
+      return { ...f, documents: [...existing, ...additions] };
+    });
+  };
+
+  const removeDocument = (id: string) =>
+    set('documents', documents.filter((d) => d.id !== id));
+
+  const uploadDocuments = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList);
+    const valid: File[] = [];
+    for (const file of files) {
+      const contentType = contentTypeForFile(file);
+      if (uploadCategoryFor(contentType) !== 'document') {
+        showToast(`Not a supported document: ${file.name}`, 'error');
+        continue;
+      }
+      if (file.size > MAX_BYTES.document) {
+        const limitMb = Math.round(MAX_BYTES.document / (1024 * 1024));
+        showToast(`"${file.name}" exceeds the ${limitMb} MB document limit`, 'error');
+        continue;
+      }
+      valid.push(file);
+    }
+    if (valid.length === 0) return;
+
+    setUploadingDoc(true);
+    try {
+      const uploaded = await uploadFilesTo(valid);
+      appendDocuments(uploaded);
+      showToast(`${uploaded.length} document${uploaded.length > 1 ? 's' : ''} uploaded`, 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Upload failed. Please try again.', 'error');
+    } finally {
+      setUploadingDoc(false);
+      if (docInputRef.current) docInputRef.current.value = '';
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -635,6 +720,92 @@ export default function ProductForm({ productId }: ProductFormProps) {
           >
             Add URL
           </button>
+        </div>
+      </Section>
+
+      {/* Documents */}
+      <Section title="Documents">
+        <p className="text-[11px] text-slate-500 -mt-1">
+          Brochures, spec sheets, user manuals or warranty cards. These appear on the product
+          page for customers to view and download.
+        </p>
+        {documents.length > 0 && (
+          <div className="space-y-2">
+            {documents.map((doc) => (
+              <div
+                key={doc.id}
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-900 border border-slate-800"
+              >
+                <FileText className="w-5 h-5 text-teal-400 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <a
+                    href={doc.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate text-xs font-semibold text-slate-200 hover:text-teal-400"
+                    title={doc.name}
+                  >
+                    {doc.name}
+                  </a>
+                  {doc.size ? (
+                    <span className="text-[10px] text-slate-500">{formatBytes(doc.size)}</span>
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeDocument(doc.id)}
+                  className="p-1 rounded-md bg-slate-950/80 text-rose-400 shrink-0"
+                  title="Remove document"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {/* Drag & drop / click-to-upload dropzone for documents */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDocDragActive(true);
+          }}
+          onDragLeave={() => setDocDragActive(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDocDragActive(false);
+            if (e.dataTransfer.files?.length) uploadDocuments(e.dataTransfer.files);
+          }}
+          onClick={() => !uploadingDoc && docInputRef.current?.click()}
+          className={`flex flex-col items-center justify-center gap-2 py-8 px-4 rounded-2xl border-2 border-dashed cursor-pointer transition-colors text-center ${
+            docDragActive
+              ? 'border-teal-500 bg-teal-500/10'
+              : 'border-slate-700 hover:border-slate-600 bg-slate-900/40'
+          }`}
+        >
+          {uploadingDoc ? (
+            <Loader2 className="w-6 h-6 text-teal-400 animate-spin" />
+          ) : (
+            <UploadCloud className="w-6 h-6 text-teal-400" />
+          )}
+          <div className="text-xs font-semibold text-slate-200">
+            {uploadingDoc ? 'Uploading…' : 'Drag & drop documents here, or click to browse'}
+          </div>
+          <div className="text-[11px] text-slate-500">
+            PDF, Word, Excel, PowerPoint, TXT, CSV or ZIP ≤ 25 MB
+          </div>
+          <input
+            ref={docInputRef}
+            type="file"
+            accept={
+              Object.keys(ACCEPTED_DOCUMENT_TYPES).join(',') +
+              ',.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip'
+            }
+            multiple
+            hidden
+            onChange={(e) => {
+              if (e.target.files?.length) uploadDocuments(e.target.files);
+            }}
+          />
         </div>
       </Section>
 

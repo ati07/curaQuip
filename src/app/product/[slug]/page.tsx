@@ -31,10 +31,19 @@ import {
   MapPin,
   Play,
   Box,
+  Download,
 } from 'lucide-react';
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
+}
+
+/** Human-readable file size, e.g. "2.4 MB". */
+function formatBytes(bytes?: number): string {
+  if (!bytes || bytes <= 0) return '';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  return `${(bytes / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }
 
 export default function ProductPage({ params }: ProductPageProps) {
@@ -136,6 +145,7 @@ export default function ProductPage({ params }: ProductPageProps) {
 
   const mediaItems = getProductMedia(product);
   const currentMedia = mediaItems[activeImageIdx] || mediaItems[0];
+  const productDocuments = product.documents ?? [];
   const inWish = isInWishlist(product.id);
 
   const durationOptions: { key: RentalDuration; label: string; price?: number }[] = (
@@ -333,6 +343,39 @@ export default function ProductPage({ params }: ProductPageProps) {
                 </div>
               </div>
             </div>
+
+            {/* Downloadable Documents */}
+            {productDocuments.length > 0 && (
+              <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2.5">
+                <div className="font-bold text-slate-900 flex items-center gap-1.5 text-xs">
+                  <FileText className="w-4 h-4 text-teal-600" />
+                  Brochures &amp; Documents
+                </div>
+                <div className="space-y-2">
+                  {productDocuments.map((doc) => (
+                    <a
+                      key={doc.id}
+                      href={doc.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download
+                      className="group flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-teal-500 hover:bg-teal-50/50 transition-colors"
+                    >
+                      <FileText className="w-5 h-5 text-teal-600 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-xs font-semibold text-slate-800 group-hover:text-teal-800">
+                          {doc.name}
+                        </div>
+                        {doc.size ? (
+                          <span className="text-[10px] text-slate-500">{formatBytes(doc.size)}</span>
+                        ) : null}
+                      </div>
+                      <Download className="w-4 h-4 text-slate-400 group-hover:text-teal-600 shrink-0" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Right Column: Buying & Rental Options Console */}

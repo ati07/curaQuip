@@ -28,6 +28,19 @@ export interface ProductMedia {
   sortOrder?: number;
 }
 
+/** A downloadable document attached to a product (PDF, spec sheet, manual, …). */
+export interface ProductDocument {
+  id: string;
+  url: string;
+  /** Display name shown to customers (original filename by default). */
+  name: string;
+  /** MIME type, used to pick an icon and label. */
+  contentType?: string;
+  /** File size in bytes, shown to customers before they download. */
+  size?: number;
+  sortOrder?: number;
+}
+
 export interface ProductSpecification {
   id: string;
   name: string;
@@ -104,6 +117,8 @@ export interface Product {
    * components — cards, cart, wishlist — that still read `images`.
    */
   media?: ProductMedia[];
+  /** Downloadable documents (PDFs, manuals, spec sheets) shown on the product page. */
+  documents?: ProductDocument[];
   shortDescription: string;
   description: string;
   features: string[];

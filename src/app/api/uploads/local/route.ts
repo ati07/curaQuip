@@ -7,7 +7,7 @@ import {
   EXTENSION_FOR_CONTENT_TYPE,
   MAX_BYTES,
   contentTypeForFile,
-  mediaTypeFor,
+  uploadCategoryFor,
 } from '@/lib/media';
 
 // File writes require the Node.js runtime (not Edge).
@@ -51,12 +51,18 @@ export async function POST(request: Request) {
   const destDir = path.join(process.cwd(), 'public', UPLOAD_SUBDIR);
   await mkdir(destDir, { recursive: true });
 
-  const uploaded: { url: string; type: string; name: string; size: number }[] = [];
+  const uploaded: {
+    url: string;
+    category: string;
+    contentType: string;
+    name: string;
+    size: number;
+  }[] = [];
 
   for (const file of files) {
     const contentType = contentTypeForFile(file);
-    const type = mediaTypeFor(contentType);
-    if (!type) {
+    const category = uploadCategoryFor(contentType);
+    if (!category) {
       return NextResponse.json(
         { error: `Unsupported file type: ${file.type || 'unknown'} (${file.name}).` },
         { status: 400 }
@@ -65,10 +71,10 @@ export async function POST(request: Request) {
     if (file.size === 0) {
       return NextResponse.json({ error: `Empty file: ${file.name}.` }, { status: 400 });
     }
-    if (file.size > MAX_BYTES[type]) {
-      const limitMb = Math.round(MAX_BYTES[type] / (1024 * 1024));
+    if (file.size > MAX_BYTES[category]) {
+      const limitMb = Math.round(MAX_BYTES[category] / (1024 * 1024));
       return NextResponse.json(
-        { error: `"${file.name}" exceeds the ${limitMb} MB limit for ${type}s.` },
+        { error: `"${file.name}" exceeds the ${limitMb} MB limit for ${category}s.` },
         { status: 400 }
       );
     }
@@ -80,7 +86,8 @@ export async function POST(request: Request) {
 
     uploaded.push({
       url: `/${UPLOAD_SUBDIR.split(path.sep).join('/')}/${filename}`,
-      type,
+      category,
+      contentType,
       name: file.name,
       size: file.size,
     });
