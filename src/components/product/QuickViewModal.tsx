@@ -115,7 +115,7 @@ export default function QuickViewModal({ product, isOpen, onClose }: QuickViewMo
             <span className="text-xs text-slate-500">{product.subCategory}</span>
           </div>
 
-          <h2 className="text-xl font-bold text-slate-900 leading-snug mb-2">{product.name}</h2>
+          <h2 className="text-xl font-semibold text-slate-900 leading-snug mb-2">{product.name}</h2>
 
           <div className="flex items-center gap-2 mb-4 text-sm">
             <div className="flex items-center text-amber-500">

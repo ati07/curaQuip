@@ -408,7 +408,7 @@ export default function ProductPage({ params }: ProductPageProps) {
                 <span className="text-xs text-slate-400">SKU: {product.sku}</span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-snug mb-3">
+              <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight leading-snug mb-3">
                 {product.name}
               </h1>
 
