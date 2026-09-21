@@ -59,7 +59,7 @@ export async function sendEmail({ to, subject, html, text }: SendEmailInput): Pr
 function shell(title: string, body: string): string {
   return `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;">
     <div style="max-width:520px;margin:0 auto;padding:32px 24px;">
-      <div style="font-weight:800;font-size:20px;color:#0f172a;margin-bottom:24px;">Zimedcare <span style="color:#0d9488;">Medical Systems</span></div>
+      <div style="margin-bottom:24px;"><img src="${siteUrl()}/logo.png" alt="Zimedcare Medical Systems" height="40" style="height:40px;width:auto;display:block;" /></div>
       <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:28px 24px;color:#334155;font-size:14px;line-height:1.6;">
         <h1 style="font-size:18px;color:#0f172a;margin:0 0 12px;">${title}</h1>
         ${body}

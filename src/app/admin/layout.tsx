@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import NotificationBell from './NotificationBell';
@@ -100,16 +101,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="flex-1 min-h-0 flex flex-col">
           {/* Admin Brand */}
           <div className="p-6 border-b border-slate-800 flex items-center justify-between">
-            <Link href="/admin" className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-teal-500 text-slate-950 flex items-center justify-center font-black text-sm">
-                CQ
-              </div>
-              <div>
-                <div className="font-black text-sm text-white tracking-tight">Zimedcare</div>
-                <div className="text-[10px] font-bold uppercase tracking-widest text-teal-400">
-                  Admin Console
-                </div>
-              </div>
+            <Link href="/admin" className="flex flex-col gap-2" aria-label="Zimedcare Admin Console">
+              <span className="inline-flex w-max items-center rounded-lg bg-white px-2.5 py-1.5">
+                <Image src="/logo.png" alt="Zimedcare" width={121} height={33} className="h-7 w-auto" />
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-teal-400">
+                Admin Console
+              </span>
             </Link>
           </div>
 

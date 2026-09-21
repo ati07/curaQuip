@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   ShieldCheck,
   Truck,
@@ -87,13 +88,12 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
           {/* Company Column */}
           <div className="lg:col-span-2 space-y-4">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-teal-600 flex items-center justify-center text-white font-black shadow-md shadow-teal-600/30">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <span className="font-extrabold text-xl text-white tracking-tight">
-                Zimedcare <span className="text-teal-400 text-sm font-semibold">Medical</span>
-              </span>
+            <Link
+              href="/"
+              className="inline-flex w-max items-center rounded-xl bg-white px-3.5 py-2.5 shadow-md"
+              aria-label="Zimedcare — home"
+            >
+              <Image src="/logo.png" alt="Zimedcare" width={155} height={42} className="h-9 w-auto" />
             </Link>
 
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">

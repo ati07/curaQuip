@@ -13,7 +13,6 @@ import {
   Phone,
   User,
   ChevronDown,
-  ShieldCheck,
   Building2,
   Clock,
   Sparkles,
@@ -155,18 +154,15 @@ export default function Header() {
             </div>
 
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-              <div className="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center text-white font-black shadow-md shadow-teal-600/30 group-hover:bg-teal-700 transition-all shrink-0">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <div className="hidden sm:block">
-                <div className="font-extrabold text-xl tracking-tight text-slate-950 flex items-center gap-1 whitespace-nowrap">
-                  Zimedcare <span className="text-teal-700 text-sm font-semibold">Medical</span>
-                </div>
-                <div className="text-[10px] text-slate-500 font-medium tracking-wide uppercase whitespace-nowrap">
-                  Sales &amp; Hospital Equipment Rentals
-                </div>
-              </div>
+            <Link href="/" className="flex items-center shrink-0 group" aria-label="Zimedcare — home">
+              <Image
+                src="/logo.png"
+                alt="Zimedcare"
+                width={177}
+                height={48}
+                priority
+                className="h-9 sm:h-11 w-auto transition-opacity group-hover:opacity-90"
+              />
             </Link>
 
             {/* Desktop Search Bar with Autocomplete — flexes to fill the row */}
