@@ -262,7 +262,7 @@ function ShopContent() {
         {/* Layout with Sidebar & Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Desktop Filters Sidebar */}
-          <aside className="hidden lg:block space-y-6">
+          <aside className="hidden lg:block space-y-6 lg:sticky lg:top-6 lg:self-start lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
               <div className="flex items-center justify-between pb-4 border-b border-slate-100">
                 <span className="font-bold text-sm text-slate-900 flex items-center gap-2">
