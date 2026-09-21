@@ -1,6 +1,6 @@
 # Zimedcare — Build Progress
 
-_Last updated: 2026-09-16 (order-paid notifications: admin + customer email, in-app admin feed)_
+_Last updated: 2026-09-21 (branding/logo rollout, dashboard-managed hero banners, banner image upload)_
 
 This document tracks what has been implemented and what remains. The project is a medical
 equipment **sales + rental + repair** platform built on Next.js 16 (App Router), React 19,
@@ -340,6 +340,61 @@ fallback. Making the Settings → Notifications toggles actually drive delivery 
 
 **Verification:** `tsc --noEmit` clean (only stale `.next` generated-file noise, filtered), ESLint
 clean on all changed files.
+
+---
+
+## Session 2026-09-21 — Branding rollout, hero banners, banner uploads
+
+Five commits pushed to `main` this session (all auto-deploy on Vercel), plus a global
+navigation UX pass carried over from the prior session (`059006c`, `5787ceb`, `9ae2be4` —
+top progress bar + skeleton loaders across home rails).
+
+### Logo / branding rollout ✅ (`c4f2f0d`)
+The new `public/logo.png` now replaces every text/placeholder wordmark:
+- **Header** — logo image replaces the `ShieldCheck` box + "Zimedcare Medical" text wordmark.
+- **Footer** — logo on a white chip (dark footer needs a light backing).
+- **Admin layout** — logo on a white chip replaces the "CQ" badge, with an "Admin Console" caption.
+- **Root `layout.tsx` metadata** — `icons` (favicon/shortcut/apple), OG `images`, and twitter `images`
+  all point at `/logo.png`.
+- **Email template** (`src/lib/email.ts`) — `shell()` header uses `<img src="{siteUrl}/logo.png">`
+  instead of the text wordmark.
+
+### Typography cleanup ✅ (`7016260`, `e526155`)
+Lightened heavy title weights for a cleaner look: product `h1` (`/product/[slug]`) and the
+QuickView modal title → `font-semibold`; all seven homepage section `h2` titles `font-black` →
+`font-semibold`.
+
+### Dashboard-managed hero banners on the storefront ✅ (`b29c87e`, sizes fix `f72a68a`)
+**The gap:** banners created in `/admin/banners` (persisted via `CMSService`/`/api/banners`) were
+never rendered on the site — `getBanners` was only called in the admin. Now wired:
+- `src/app/page.tsx` gained a module-scope `BannerHero` (badge / heading / description / CTA +
+  responsive desktop/mobile images, carousel dots when >1) and fetches banners in its `Promise.all`.
+- `activeBanners` = `isActive` filtered, `sortOrder` sorted (memoized); a 6s rotation effect advances
+  the hero when more than one is active. Falls back to the original static hero grid when no active
+  banner exists.
+- Fixed a `next/image` `sizes` warning on the admin banner preview thumbnail.
+
+### Image upload for the banner form ✅ (`178b156`)
+`/admin/banners` gained a reusable **`ImageUploadField`** (drag/click-to-upload + live preview +
+paste-URL fallback), replacing the raw Desktop/Mobile image-URL text inputs. Reuses the shared
+`uploadFilesToStore` split (dev → local disk `/api/uploads/local`, prod → Vercel Blob) with image
+content-type + 5 MB size validation — same pattern as the product/category forms. No schema change.
+
+### Notification migration applied locally
+The `20260916121218_add_notifications` migration (hand-written last session because local `.env` has
+no `DIRECT_URL`) was applied to the local `curaquip` DB via a one-off script injecting
+`DIRECT_URL = DATABASE_URL` for that single command (**not** persisted to `.env`). Bell verified
+working end-to-end locally (authenticated `GET /api/notifications` → 200). Prod is healthy — the
+endpoint returns 401 (auth), not 500, confirming the table exists after the deploy's `migrate deploy`.
+
+**Verification:** `tsc --noEmit` clean; ESLint clean on changed files (one pre-existing
+`set-state-in-effect` warning on the banners page's `load()` effect predates this work).
+
+**Known follow-ups (carried):** rotate the Neon DB password (pasted in an earlier chat) and
+rotate/strip the seeded admin password in prod; a local test notification row
+(`cmub00fq90000fiks8ih0y2mh`) can be deleted.
+
+---
 
 ### Security constraints (must hold)
 - **Raw card details are never stored** (PRD §31). Razorpay keys live in server env vars only.
