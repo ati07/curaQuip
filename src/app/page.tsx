@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
-import { Product, Category, BlogPost, FAQItem } from '@/types';
+import { Product, Category, BlogPost, FAQItem, Banner } from '@/types';
 import { ProductService, CategoryService, BlogService, CMSService } from '@/services';
 import {
   ArrowRight,
@@ -70,6 +70,123 @@ function BlogCardSkeleton() {
   );
 }
 
+/**
+ * Hero driven by the dashboard-managed homepage banners (`/admin/banners`).
+ * Renders the active banner's badge/heading/description/CTA/image and rotates
+ * through multiple banners with clickable dots. When no active banners exist,
+ * HomePage falls back to the static hero instead.
+ */
+function BannerHero({
+  banners,
+  index,
+  onSelect,
+}: {
+  banners: Banner[];
+  index: number;
+  onSelect: (i: number) => void;
+}) {
+  const active = index % banners.length;
+  const banner = banners[active] ?? banners[0];
+
+  return (
+    <>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        {/* Left Column: Banner messaging & CTA */}
+        <div className="lg:col-span-7 space-y-6">
+          {banner.badge && (
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/30 text-teal-300 text-xs font-semibold backdrop-blur-md">
+              <ShieldCheck className="w-4 h-4 text-teal-400" />
+              <span>{banner.badge}</span>
+            </div>
+          )}
+
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight sm:leading-none">
+            {banner.heading}
+          </h1>
+
+          {banner.description && (
+            <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
+              {banner.description}
+            </p>
+          )}
+
+          {banner.ctaText && banner.ctaUrl && (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+              <Link
+                href={banner.ctaUrl}
+                className="py-3.5 px-6 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm shadow-xl shadow-teal-500/20 text-center transition-all flex items-center justify-center gap-2"
+              >
+                {banner.ctaText} <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          )}
+
+          {/* Trust Key Points (brand-level reassurance, shown under every banner) */}
+          <div className="grid grid-cols-3 gap-4 pt-6 border-t border-slate-800/80 text-xs text-slate-300">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
+              <span>Zero Maintenance Liability</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
+              <span>Sterilized Sealed Units</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
+              <span>Flexible Monthly Plans</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Banner Visual */}
+        <div className="lg:col-span-5 relative">
+          <div className="relative rounded-3xl overflow-hidden border border-slate-700/80 bg-slate-900/80 shadow-2xl shadow-teal-950/40">
+            <div className="relative aspect-4/3 sm:aspect-16/10">
+              <Image
+                src={banner.desktopImage}
+                alt={banner.heading}
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 40vw"
+                className="object-cover hidden sm:block"
+                referrerPolicy="no-referrer"
+              />
+              <Image
+                src={banner.mobileImage || banner.desktopImage}
+                alt={banner.heading}
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover sm:hidden"
+                referrerPolicy="no-referrer"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Carousel dots (only when more than one active banner) */}
+      {banners.length > 1 && (
+        <div className="flex items-center justify-center gap-2 mt-10">
+          {banners.map((b, i) => (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => onSelect(i)}
+              aria-label={`Show banner ${i + 1}`}
+              aria-current={i === active}
+              className={`h-2 rounded-full transition-all ${
+                i === active ? 'w-6 bg-teal-400' : 'w-2 bg-slate-600 hover:bg-slate-500'
+              }`}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function HomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
@@ -77,19 +194,22 @@ export default function HomePage() {
   const [bestSellers, setBestSellers] = useState<Product[]>([]);
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
   const [faqs, setFaqs] = useState<FAQItem[]>([]);
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [heroIndex, setHeroIndex] = useState(0);
   const [openFaqId, setOpenFaqId] = useState<string | null>('faq-1');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [cats, prods, rentals, sellers, posts, faqList] = await Promise.all([
+        const [cats, prods, rentals, sellers, posts, faqList, bannerList] = await Promise.all([
           CategoryService.getAll(),
           ProductService.getFeatured(),
           ProductService.getRentalOnly(),
           ProductService.getBestSellers(),
           BlogService.getAll(),
           CMSService.getFAQs(),
+          CMSService.getBanners(),
         ]);
         setCategories(cats);
         setFeaturedProducts(prods);
@@ -97,12 +217,29 @@ export default function HomePage() {
         setBestSellers(sellers);
         setBlogPosts(posts.slice(0, 3));
         setFaqs(faqList.slice(0, 5));
+        setBanners(bannerList);
       } finally {
         setLoading(false);
       }
     }
     loadData();
   }, []);
+
+  // Active banners from the dashboard, in display order.
+  const activeBanners = useMemo(
+    () => banners.filter((b) => b.isActive).sort((a, b) => a.sortOrder - b.sortOrder),
+    [banners]
+  );
+
+  // Auto-rotate the hero when more than one banner is active.
+  useEffect(() => {
+    if (activeBanners.length <= 1) return;
+    const timer = setInterval(
+      () => setHeroIndex((i) => (i + 1) % activeBanners.length),
+      6000
+    );
+    return () => clearInterval(timer);
+  }, [activeBanners.length]);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
@@ -118,6 +255,9 @@ export default function HomePage() {
           <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#14b8a6_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            {activeBanners.length > 0 ? (
+              <BannerHero banners={activeBanners} index={heroIndex} onSelect={setHeroIndex} />
+            ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               {/* Left Column: Messaging & CTAs */}
               <div className="lg:col-span-7 space-y-6">
@@ -221,6 +361,7 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
+            )}
           </div>
         </section>
 
