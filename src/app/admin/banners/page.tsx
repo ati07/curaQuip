@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { Plus, Edit2, Trash2, X, Save, Loader2, Eye, EyeOff } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Save, Loader2, Eye, EyeOff, UploadCloud } from 'lucide-react';
 import type { Banner } from '@/types';
 import { CMSService } from '@/services';
 import { useToast } from '@/context/ToastContext';
+import { ACCEPTED_CONTENT_TYPES, MAX_BYTES, contentTypeForFile, mediaTypeFor } from '@/lib/media';
+import { uploadFilesToStore } from '@/lib/upload-client';
 
 type FormState = Omit<Banner, 'id'>;
 
@@ -24,6 +26,120 @@ const empty = (sortOrder: number): FormState => ({
 const inputCls =
   'w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-teal-500 outline-hidden text-xs';
 const labelCls = 'block text-slate-300 font-semibold mb-1 text-xs';
+
+/**
+ * Single banner image field: drag/click-to-upload (dev → local disk, prod →
+ * Vercel Blob, same split as the product/category forms) with a live preview,
+ * plus a paste-URL fallback. Writes the resulting URL back via `onChange`.
+ */
+function ImageUploadField({
+  label,
+  value,
+  onChange,
+  optional,
+}: {
+  label: string;
+  value: string;
+  onChange: (url: string) => void;
+  optional?: boolean;
+}) {
+  const { showToast } = useToast();
+  const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFiles = async (fileList: FileList | File[]) => {
+    const file = Array.from(fileList)[0];
+    if (!file) return;
+    const contentType = contentTypeForFile(file);
+    if (mediaTypeFor(contentType) !== 'image') {
+      showToast(`"${file.name}" is not a supported image`, 'error');
+      return;
+    }
+    if (file.size > MAX_BYTES.image) {
+      const limitMb = Math.round(MAX_BYTES.image / (1024 * 1024));
+      showToast(`"${file.name}" exceeds the ${limitMb} MB image limit`, 'error');
+      return;
+    }
+    setUploading(true);
+    try {
+      const [uploaded] = await uploadFilesToStore([file]);
+      onChange(uploaded.url);
+      showToast('Image uploaded', 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Upload failed. Please try again.', 'error');
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  return (
+    <div>
+      <label className={labelCls}>
+        {label}
+        {optional && <span className="font-normal text-slate-500"> (optional)</span>}
+      </label>
+      <div className="flex gap-3">
+        {value && (
+          <div className="relative w-24 h-16 shrink-0 rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+            <Image
+              src={value}
+              alt={`${label} preview`}
+              fill
+              sizes="96px"
+              className="object-cover"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+        )}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragActive(true);
+          }}
+          onDragLeave={() => setDragActive(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragActive(false);
+            if (e.dataTransfer.files?.length) handleFiles(e.dataTransfer.files);
+          }}
+          onClick={() => !uploading && fileInputRef.current?.click()}
+          className={`flex-1 flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-xl border-2 border-dashed cursor-pointer transition-colors text-center ${
+            dragActive ? 'border-teal-500 bg-teal-500/10' : 'border-slate-700 hover:border-slate-600 bg-slate-950/40'
+          }`}
+        >
+          {uploading ? (
+            <Loader2 className="w-5 h-5 text-teal-400 animate-spin" />
+          ) : (
+            <UploadCloud className="w-5 h-5 text-teal-400" />
+          )}
+          <div className="text-[11px] font-semibold text-slate-200">
+            {uploading ? 'Uploading…' : 'Drop image or click to upload'}
+          </div>
+          <div className="text-[10px] text-slate-500">JPG/PNG/WebP/GIF/AVIF ≤ 5 MB</div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={Object.keys(ACCEPTED_CONTENT_TYPES)
+              .filter((t) => t.startsWith('image/'))
+              .join(',')}
+            hidden
+            onChange={(e) => {
+              if (e.target.files?.length) handleFiles(e.target.files);
+            }}
+          />
+        </div>
+      </div>
+      <input
+        className={`${inputCls} mt-2`}
+        placeholder="…or paste an image URL"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
 
 export default function AdminBannersPage() {
   const { showToast } = useToast();
@@ -204,14 +320,17 @@ export default function AdminBannersPage() {
                   <input type="number" className={inputCls} value={form.sortOrder} onChange={(e) => set('sortOrder', Number(e.target.value))} />
                 </div>
               </div>
-              <div>
-                <label className={labelCls}>Desktop Image URL</label>
-                <input className={inputCls} value={form.desktopImage} onChange={(e) => set('desktopImage', e.target.value)} />
-              </div>
-              <div>
-                <label className={labelCls}>Mobile Image URL (optional)</label>
-                <input className={inputCls} value={form.mobileImage ?? ''} onChange={(e) => set('mobileImage', e.target.value)} />
-              </div>
+              <ImageUploadField
+                label="Desktop Image"
+                value={form.desktopImage}
+                onChange={(url) => set('desktopImage', url)}
+              />
+              <ImageUploadField
+                label="Mobile Image"
+                value={form.mobileImage ?? ''}
+                onChange={(url) => set('mobileImage', url)}
+                optional
+              />
               <label className="flex items-center gap-2 text-xs text-slate-300">
                 <input
                   type="checkbox"
