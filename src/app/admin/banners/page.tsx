@@ -116,7 +116,7 @@ export default function AdminBannersPage() {
               >
                 <div className="relative w-full sm:w-64 h-40 sm:h-auto bg-slate-800 shrink-0">
                   {b.desktopImage && (
-                    <Image src={b.desktopImage} alt={b.heading} fill className="object-cover" referrerPolicy="no-referrer" />
+                    <Image src={b.desktopImage} alt={b.heading} fill sizes="(max-width: 640px) 100vw, 256px" className="object-cover" referrerPolicy="no-referrer" />
                   )}
                 </div>
                 <div className="flex-1 p-5 flex flex-col justify-between gap-3">
