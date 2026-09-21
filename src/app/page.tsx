@@ -231,7 +231,7 @@ export default function HomePage() {
               <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
                 Clinical Equipment Catalog
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
                 Shop &amp; Rent by Category
               </h2>
             </div>
@@ -282,7 +282,7 @@ export default function HomePage() {
                 <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
                   Physician Recommended
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
                   Featured Medical Equipment
                 </h2>
               </div>
@@ -424,7 +424,7 @@ export default function HomePage() {
               <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
                 Highest Customer Satisfaction
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
                 Best Selling Equipment
               </h2>
             </div>
@@ -539,7 +539,7 @@ export default function HomePage() {
               <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
                 The Zimedcare Difference
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
                 Engineered for Medical Safety &amp; Caregiver Peace of Mind
               </h2>
             </div>
@@ -587,7 +587,7 @@ export default function HomePage() {
             <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
               Patient &amp; Physician Reviews
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
               Trusted by 15,000+ Recovering Families
             </h2>
           </div>
@@ -655,7 +655,7 @@ export default function HomePage() {
               <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
                 Got Questions?
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
                 Frequently Asked Questions
               </h2>
             </div>
@@ -704,7 +704,7 @@ export default function HomePage() {
               <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
                 Clinical Care Bulletins
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
                 Latest Patient Care Guides
               </h2>
             </div>
