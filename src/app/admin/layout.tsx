@@ -101,9 +101,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="flex-1 min-h-0 flex flex-col">
           {/* Admin Brand */}
           <div className="p-6 border-b border-slate-800 flex items-center justify-between">
-            <Link href="/admin" className="flex flex-col gap-2" aria-label="Zimedcare Admin Console">
-              <span className="inline-flex w-max items-center rounded-lg bg-white px-2.5 py-1.5">
-                <Image src="/logo.png" alt="Zimedcare" width={121} height={33} className="h-7 w-auto" />
+            <Link href="/admin" className="flex flex-col gap-2 w-full" aria-label="Zimedcare Admin Console">
+              <span className="block w-full">
+                <Image src="/white-logo.png" alt="Zimedcare" width={242} height={66} className="w-full h-auto" />
               </span>
               <span className="text-[10px] font-bold uppercase tracking-widest text-teal-400">
                 Admin Console

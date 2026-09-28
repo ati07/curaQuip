@@ -90,10 +90,10 @@ export default function Footer() {
           <div className="lg:col-span-2 space-y-4">
             <Link
               href="/"
-              className="inline-flex w-max items-center rounded-xl bg-white px-3.5 py-2.5 shadow-md"
+              className="inline-flex w-max items-center"
               aria-label="Zimedcare — home"
             >
-              <Image src="/logo.png" alt="Zimedcare" width={155} height={42} className="h-9 w-auto" />
+              <Image src="/white-logo.png" alt="Zimedcare" width={310} height={84} className="h-20 w-auto" />
             </Link>
 
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">

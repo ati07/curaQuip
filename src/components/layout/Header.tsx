@@ -161,7 +161,7 @@ export default function Header() {
                 width={177}
                 height={48}
                 priority
-                className="h-9 sm:h-11 w-auto transition-opacity group-hover:opacity-90"
+                className="h-12 sm:h-16 w-auto transition-opacity group-hover:opacity-90"
               />
             </Link>
 
