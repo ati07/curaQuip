@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Plus, Edit2, Trash2, X, Save, Loader2, Eye, EyeOff, UploadCloud } from 'lucide-react';
-import type { Banner } from '@/types';
+import type { Banner, BannerCta } from '@/types';
 import { CMSService } from '@/services';
 import { useToast } from '@/context/ToastContext';
 import { ACCEPTED_CONTENT_TYPES, MAX_BYTES, contentTypeForFile, mediaTypeFor } from '@/lib/media';
@@ -11,11 +11,21 @@ import { uploadFilesToStore } from '@/lib/upload-client';
 
 type FormState = Omit<Banner, 'id'>;
 
+const MAX_CTAS = 3;
+
+/** Default buttons for a brand-new banner (matches the classic hero). */
+const defaultCtas = (): BannerCta[] => [
+  { text: 'Buy Equipment', url: '/shop?type=buy' },
+  { text: 'Rent Equipment', url: '/shop?type=rental' },
+  { text: 'Book Repair', url: '/repair' },
+];
+
 const empty = (sortOrder: number): FormState => ({
   heading: '',
   description: '',
   ctaText: 'Shop Now',
   ctaUrl: '/products',
+  ctas: defaultCtas(),
   badge: '',
   desktopImage: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1400&q=80',
   mobileImage: '',
@@ -172,9 +182,20 @@ export default function AdminBannersPage() {
     setEditingId(b.id);
     const { id, ...rest } = b;
     void id;
-    setForm(rest);
+    // Existing banners with no configured buttons get the default set so it
+    // shows on the storefront and stays editable here.
+    const ctas = rest.ctas && rest.ctas.length > 0 ? rest.ctas : defaultCtas();
+    setForm({ ...rest, ctas });
     setModalOpen(true);
   };
+
+  // CTA button list editors.
+  const ctas = form.ctas ?? [];
+  const setCtas = (next: BannerCta[]) => set('ctas', next);
+  const updateCta = (i: number, key: keyof BannerCta, value: string) =>
+    setCtas(ctas.map((c, idx) => (idx === i ? { ...c, [key]: value } : c)));
+  const addCta = () => setCtas([...ctas, { text: '', url: '' }]);
+  const removeCta = (i: number) => setCtas(ctas.filter((_, idx) => idx !== i));
 
   const toggleActive = async (b: Banner) => {
     const { id, ...rest } = b;
@@ -195,7 +216,9 @@ export default function AdminBannersPage() {
       showToast('Heading is required', 'error');
       return;
     }
-    await CMSService.saveBanner(form, editingId ?? undefined);
+    // Drop blank button rows before saving.
+    const cleanCtas = (form.ctas ?? []).filter((c) => c.text.trim() && c.url.trim());
+    await CMSService.saveBanner({ ...form, ctas: cleanCtas }, editingId ?? undefined);
     showToast(editingId ? 'Banner updated' : 'Banner created', 'success');
     setModalOpen(false);
     load();
@@ -254,9 +277,22 @@ export default function AdminBannersPage() {
                     </div>
                     <h3 className="font-black text-white">{b.heading}</h3>
                     <p className="text-xs text-slate-400 line-clamp-2">{b.description}</p>
-                    <p className="text-[10px] text-slate-500 mt-1 font-mono">
-                      {b.ctaText} → {b.ctaUrl}
-                    </p>
+                    <div className="flex flex-wrap gap-1.5 mt-1.5">
+                      {(b.ctas && b.ctas.length > 0
+                        ? b.ctas
+                        : b.ctaText && b.ctaUrl
+                          ? [{ text: b.ctaText, url: b.ctaUrl }]
+                          : []
+                      ).map((cta, i) => (
+                        <span
+                          key={i}
+                          className="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300 font-mono"
+                          title={cta.url}
+                        >
+                          {cta.text}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -300,15 +336,52 @@ export default function AdminBannersPage() {
                 <label className={labelCls}>Description</label>
                 <textarea rows={2} className={inputCls} value={form.description} onChange={(e) => set('description', e.target.value)} />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>CTA Text</label>
-                  <input className={inputCls} value={form.ctaText} onChange={(e) => set('ctaText', e.target.value)} />
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className={`${labelCls} mb-0`}>Buttons</label>
+                  {ctas.length < MAX_CTAS && (
+                    <button
+                      type="button"
+                      onClick={addCta}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-400 text-[11px] font-semibold"
+                    >
+                      <Plus className="w-3 h-3" /> Add button
+                    </button>
+                  )}
                 </div>
-                <div>
-                  <label className={labelCls}>CTA URL</label>
-                  <input className={`${inputCls} font-mono`} value={form.ctaUrl} onChange={(e) => set('ctaUrl', e.target.value)} />
+                <div className="space-y-2">
+                  {ctas.map((cta, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <span className="text-[10px] text-slate-500 w-4 shrink-0 text-center">{i + 1}</span>
+                      <input
+                        className={`${inputCls} flex-1`}
+                        placeholder="Button text"
+                        value={cta.text}
+                        onChange={(e) => updateCta(i, 'text', e.target.value)}
+                      />
+                      <input
+                        className={`${inputCls} flex-1 font-mono`}
+                        placeholder="/shop?type=buy"
+                        value={cta.url}
+                        onChange={(e) => updateCta(i, 'url', e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeCta(i)}
+                        className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-rose-400 shrink-0"
+                        title="Remove button"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  {ctas.length === 0 && (
+                    <p className="text-[11px] text-slate-500">No buttons — add up to {MAX_CTAS}.</p>
+                  )}
                 </div>
+                <p className="text-[10px] text-slate-500 mt-1.5">
+                  Styled by position: 1st = solid teal, 2nd = dark, 3rd = outline. Max {MAX_CTAS}.
+                </p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>

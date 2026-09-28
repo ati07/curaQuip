@@ -71,6 +71,16 @@ function BlogCardSkeleton() {
 }
 
 /**
+ * Standard action buttons shown on any banner that hasn't configured its own.
+ * Kept in sync with `defaultCtas()` in the admin banners form.
+ */
+const DEFAULT_BANNER_CTAS = [
+  { text: 'Buy Equipment', url: '/shop?type=buy' },
+  { text: 'Rent Equipment', url: '/shop?type=rental' },
+  { text: 'Book Repair', url: '/repair' },
+];
+
+/**
  * Hero driven by the dashboard-managed homepage banners (`/admin/banners`).
  * Renders the active banner's badge/heading/description/CTA/image and rotates
  * through multiple banners with clickable dots. When no active banners exist,
@@ -87,6 +97,18 @@ function BannerHero({
 }) {
   const active = index % banners.length;
   const banner = banners[active] ?? banners[0];
+
+  // Every banner shows the standard action buttons by default; only banners
+  // with their own configured `ctas` override this set.
+  const ctas = banner.ctas && banner.ctas.length > 0 ? banner.ctas : DEFAULT_BANNER_CTAS;
+
+  // Position-based styling mirrors the original 3-button hero look.
+  const ctaClassFor = (i: number) =>
+    i === 0
+      ? 'bg-teal-500 hover:bg-teal-400 text-slate-950 shadow-xl shadow-teal-500/20'
+      : i === 1
+        ? 'bg-slate-800/90 hover:bg-slate-700 text-white border border-slate-700'
+        : 'bg-teal-950/80 hover:bg-teal-900 text-teal-200 border border-teal-700/60';
 
   return (
     <>
@@ -110,14 +132,18 @@ function BannerHero({
             </p>
           )}
 
-          {banner.ctaText && banner.ctaUrl && (
+          {ctas.length > 0 && (
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
-              <Link
-                href={banner.ctaUrl}
-                className="py-3.5 px-6 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm shadow-xl shadow-teal-500/20 text-center transition-all flex items-center justify-center gap-2"
-              >
-                {banner.ctaText} <ArrowRight className="w-4 h-4" />
-              </Link>
+              {ctas.slice(0, 3).map((cta, i) => (
+                <Link
+                  key={`${cta.url}-${i}`}
+                  href={cta.url || '#'}
+                  className={`py-3.5 px-6 rounded-2xl font-bold text-sm text-center transition-all flex items-center justify-center gap-2 ${ctaClassFor(i)}`}
+                >
+                  {cta.text}
+                  {i === 0 && <ArrowRight className="w-4 h-4" />}
+                </Link>
+              ))}
             </div>
           )}
 

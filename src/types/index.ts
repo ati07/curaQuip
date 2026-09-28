@@ -343,12 +343,22 @@ export interface FAQItem {
   isActive: boolean;
 }
 
+/** A single call-to-action button on a homepage banner. */
+export interface BannerCta {
+  text: string;
+  url: string;
+}
+
 export interface Banner {
   id: string;
   heading: string;
   description: string;
+  /** @deprecated Legacy single CTA. Superseded by `ctas`; kept for old banners. */
   ctaText: string;
+  /** @deprecated Legacy single CTA. Superseded by `ctas`; kept for old banners. */
   ctaUrl: string;
+  /** Up to 3 CTA buttons rendered in the hero (styled by position). */
+  ctas?: BannerCta[];
   badge?: string;
   desktopImage: string;
   mobileImage?: string;
