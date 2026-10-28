@@ -149,7 +149,7 @@ export default function ContactPage() {
     {
       icon: Phone,
       label: 'Call us',
-      value: settings?.supportPhone ?? '1800-425-ZIME',
+      value: settings?.supportPhone ?? '+91 7977336546',
       sub: settings?.emergencyPhone ? `Emergency: ${settings.emergencyPhone}` : '24x7 support',
       href: `tel:${(settings?.supportPhone ?? '').replace(/[^0-9+]/g, '')}`,
     },

@@ -44,7 +44,7 @@ const organizationJsonLd = {
     'Medical equipment sales, rentals, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
   contactPoint: {
     '@type': 'ContactPoint',
-    telephone: '1800-425-2872',
+    telephone: '+91 7977336546',
     contactType: 'customer service',
     areaServed: 'IN',
     availableLanguage: ['en', 'hi'],

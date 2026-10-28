@@ -109,7 +109,7 @@ export default function Footer() {
               </div>
               <div className="flex items-center gap-2">
                 <PhoneCall className="w-4 h-4 text-teal-400 shrink-0" />
-                <span>24/7 Support: 1800-425-ZIME | Emergency: +91 7977336546</span>
+                <span>24/7 Support &amp; Emergency: +91 7977336546</span>
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-teal-400 shrink-0" />

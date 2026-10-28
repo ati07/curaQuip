@@ -5,58 +5,39 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
-import { RepairServicePackage, RepairRequest, RepairPriority, RepairStatus, RepairTrackingInfo } from '@/types';
+import { RepairRequest, RepairPriority, RepairStatus, RepairTrackingInfo } from '@/types';
 import { RepairService } from '@/services';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import {
   Wrench,
   ShieldCheck,
-  Clock,
   CheckCircle2,
   AlertCircle,
   Search,
   ArrowRight,
   PhoneCall,
   Calendar,
-  Building2,
   Sparkles,
-  Activity,
-  Wind,
-  BedDouble,
-  Accessibility,
-  HeartPulse,
   User,
   MapPin,
   FileCheck,
   ChevronRight,
   Truck,
-  RotateCcw,
 } from 'lucide-react';
-
-const ICON_MAP: Record<string, React.ElementType> = {
-  Wind,
-  BedDouble,
-  Activity,
-  Accessibility,
-  HeartPulse,
-  ShieldCheck,
-  Wrench,
-};
 
 function RepairContent() {
   const searchParams = useSearchParams();
-  const preSelectedPackageId = searchParams.get('package');
   const preSelectedCategory = searchParams.get('category');
+  const initialTab = searchParams.get('tab') === 'track' ? 'track' : 'book';
 
   const { user } = useAuth();
   const { showToast } = useToast();
 
-  const [packages, setPackages] = useState<RepairServicePackage[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Active Tab: 'book' | 'track' | 'packages' | 'standards'
-  const [activeTab, setActiveTab] = useState<'book' | 'track' | 'packages'>('book');
+  // Active Tab: 'book' | 'track'
+  const [activeTab, setActiveTab] = useState<'book' | 'track'>(initialTab);
 
   // Booking Form State
   const [equipmentType, setEquipmentType] = useState('Oxygen Concentrator (5L / 10L)');
@@ -64,7 +45,7 @@ function RepairContent() {
   const [modelOrSerial, setModelOrSerial] = useState('');
   const [issueDescription, setIssueDescription] = useState('');
   const [priority, setPriority] = useState<RepairPriority>('Urgent (Same-Day)');
-  const [serviceType, setServiceType] = useState<'Doorstep Inspection' | 'Depot Overhaul' | 'Annual Maintenance (AMC)'>('Doorstep Inspection');
+  const [serviceType] = useState<'Doorstep Inspection' | 'Depot Overhaul' | 'Annual Maintenance (AMC)'>('Doorstep Inspection');
   const [customerName, setCustomerName] = useState(user?.name || '');
   const [customerPhone, setCustomerPhone] = useState(user?.phone || '');
   const [customerEmail, setCustomerEmail] = useState(user?.email || '');
@@ -82,17 +63,9 @@ function RepairContent() {
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const pkgs = await RepairService.getPackages();
-      setPackages(pkgs);
 
-      // Pre-select if query param provided
-      if (preSelectedPackageId) {
-        const found = pkgs.find((p) => p.id === preSelectedPackageId);
-        if (found) {
-          setEquipmentType(found.category);
-          setIssueDescription(`Requested service: ${found.title}`);
-        }
-      } else if (preSelectedCategory) {
+      // Pre-select equipment if a category query param is provided
+      if (preSelectedCategory) {
         setEquipmentType(preSelectedCategory);
       }
 
@@ -104,15 +77,7 @@ function RepairContent() {
       setLoading(false);
     }
     load();
-  }, [preSelectedPackageId, preSelectedCategory]);
-
-  const handlePackageSelect = (pkg: RepairServicePackage) => {
-    setEquipmentType(pkg.category);
-    setIssueDescription(`Service package: ${pkg.title}`);
-    setActiveTab('book');
-    window.scrollTo({ top: 350, behavior: 'smooth' });
-    showToast(`Selected ${pkg.title}`, 'info');
-  };
+  }, [preSelectedCategory]);
 
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -212,28 +177,8 @@ function RepairContent() {
 
                 <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
                   Fast doorstep diagnostic, repair, and ultrasonic sanitization for oxygen concentrators, ICU beds,
-                  CPAP/BiPAP, patient monitors, and wheelchairs. Certified biomedical engineers with 90-day warranty.
+                  CPAP/BiPAP, patient monitors, and wheelchairs. Certified biomedical engineers.
                 </p>
-
-                {/* Quick Badges */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs font-semibold text-slate-300">
-                  <div className="flex items-center gap-2 bg-slate-900/60 border border-slate-800 p-2.5 rounded-xl">
-                    <Clock className="w-4 h-4 text-teal-400 shrink-0" />
-                    <span>2-Hour Doorstep</span>
-                  </div>
-                  <div className="flex items-center gap-2 bg-slate-900/60 border border-slate-800 p-2.5 rounded-xl">
-                    <ShieldCheck className="w-4 h-4 text-teal-400 shrink-0" />
-                    <span>ISO 13485 Certified</span>
-                  </div>
-                  <div className="flex items-center gap-2 bg-slate-900/60 border border-slate-800 p-2.5 rounded-xl">
-                    <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
-                    <span>90-Day Warranty</span>
-                  </div>
-                  <div className="flex items-center gap-2 bg-slate-900/60 border border-slate-800 p-2.5 rounded-xl">
-                    <RotateCcw className="w-4 h-4 text-teal-400 shrink-0" />
-                    <span>Loaner Unit Support</span>
-                  </div>
-                </div>
               </div>
 
               {/* Quick Contact & Emergency Call Card */}
@@ -251,11 +196,11 @@ function RepairContent() {
                   <div>
                     <div className="text-xs text-slate-400">Doorstep Biomedical Helpline</div>
                     <a
-                      href="tel:+9118004252872"
+                      href="tel:+917977336546"
                       className="text-xl font-black text-white hover:text-teal-400 transition-colors flex items-center gap-2 mt-1"
                     >
                       <PhoneCall className="w-5 h-5 text-teal-400" />
-                      1800-425-ZIME (9463)
+                      +91 7977336546
                     </a>
                     <div className="text-[11px] text-slate-400 mt-1">
                       Available 24/7 for oxygen concentrators, ventilators & ICU beds
@@ -272,7 +217,7 @@ function RepairContent() {
                       }}
                       className="w-full py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-teal-500/20"
                     >
-                      <span>Book Emergency 2-Hour Visit</span>
+                      <span>Book Emergency Visit</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -310,19 +255,6 @@ function RepairContent() {
               >
                 <Search className="w-4 h-4" />
                 <span>Track Repair Status</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('packages')}
-                className={`py-2 px-4 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 ${
-                  activeTab === 'packages'
-                    ? 'bg-teal-800 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Repair Packages & AMC</span>
               </button>
             </div>
           </div>
@@ -444,96 +376,10 @@ function RepairContent() {
                     </div>
                   </div>
 
-                  {/* Step 2: Service Urgency & Mode */}
+                  {/* Step 2: Patient / Location Details */}
                   <div className="space-y-4 pt-4 border-t border-slate-100">
                     <div className="text-xs font-bold text-teal-800 uppercase tracking-wider">
-                      2. Service Mode & Urgency
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div
-                        onClick={() => setServiceType('Doorstep Inspection')}
-                        className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                          serviceType === 'Doorstep Inspection'
-                            ? 'border-teal-800 bg-teal-50/50 shadow-xs'
-                            : 'border-slate-200 hover:border-slate-300'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-bold text-xs text-slate-900">Doorstep Inspection</span>
-                          <span className="text-[10px] font-bold text-teal-800">₹499</span>
-                        </div>
-                        <p className="text-[11px] text-slate-500">
-                          Biomedical tech tests equipment on-site. Inspection fee adjusted in repair bill.
-                        </p>
-                      </div>
-
-                      <div
-                        onClick={() => setServiceType('Depot Overhaul')}
-                        className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                          serviceType === 'Depot Overhaul'
-                            ? 'border-teal-800 bg-teal-50/50 shadow-xs'
-                            : 'border-slate-200 hover:border-slate-300'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-bold text-xs text-slate-900">Workshop Overhaul</span>
-                          <span className="text-[10px] font-bold text-teal-800">Free Pickup</span>
-                        </div>
-                        <p className="text-[11px] text-slate-500">
-                          Free doorstep pickup & return with loaner replacement machine if required.
-                        </p>
-                      </div>
-
-                      <div
-                        onClick={() => setServiceType('Annual Maintenance (AMC)')}
-                        className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                          serviceType === 'Annual Maintenance (AMC)'
-                            ? 'border-teal-800 bg-teal-50/50 shadow-xs'
-                            : 'border-slate-200 hover:border-slate-300'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-bold text-xs text-slate-900">Annual AMC</span>
-                          <span className="text-[10px] font-bold text-teal-800">From ₹4,999</span>
-                        </div>
-                        <p className="text-[11px] text-slate-500">
-                          Quarterly preventive checkups, free filter changes, and emergency priority.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                        Urgency Level
-                      </label>
-                      <div className="flex flex-wrap gap-2">
-                        {(['Standard (24-48 hrs)', 'Urgent (Same-Day)', 'Critical ICU (2 Hours)'] as RepairPriority[]).map(
-                          (prio) => (
-                            <button
-                              key={prio}
-                              type="button"
-                              onClick={() => setPriority(prio)}
-                              className={`py-2 px-3 rounded-xl text-xs font-bold transition-all ${
-                                priority === prio
-                                  ? prio.includes('Critical')
-                                    ? 'bg-rose-600 text-white shadow-xs'
-                                    : 'bg-teal-800 text-white shadow-xs'
-                                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                              }`}
-                            >
-                              {prio}
-                            </button>
-                          )
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Step 3: Patient / Location Details */}
-                  <div className="space-y-4 pt-4 border-t border-slate-100">
-                    <div className="text-xs font-bold text-teal-800 uppercase tracking-wider">
-                      3. Contact & Delivery Location
+                      2. Contact & Delivery Location
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -660,31 +506,9 @@ function RepairContent() {
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-teal-800 shrink-0 mt-0.5" />
-                      <div>
-                        <strong className="text-slate-900">90-Day Repair Warranty:</strong> All replaced components
-                        and calibration settings carry full warranty coverage.
-                      </div>
-                    </div>
                   </div>
                 </div>
 
-                <div className="bg-gradient-to-br from-teal-950 to-slate-900 text-white rounded-3xl p-6 shadow-md space-y-3">
-                  <div className="text-xs font-bold text-teal-400 uppercase tracking-wider">
-                    Need Hospital / Clinic AMC?
-                  </div>
-                  <h3 className="text-lg font-bold">Annual Equipment Maintenance Contracts</h3>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    Customized SLA maintenance packages for nursing homes, clinics, and home ICUs with scheduled quarterly audits.
-                  </p>
-                  <a
-                    href="tel:+9118004252872"
-                    className="inline-flex items-center gap-2 py-2 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs transition-colors"
-                  >
-                    <PhoneCall className="w-3.5 h-3.5" /> Speak with Biomedical Head
-                  </a>
-                </div>
               </div>
             </div>
           )}
@@ -860,87 +684,6 @@ function RepairContent() {
                   </div>
                 </div>
               )}
-            </div>
-          )}
-
-          {/* TAB 3: PACKAGES & PRICING */}
-          {activeTab === 'packages' && (
-            <div className="space-y-8">
-              <div className="text-center max-w-2xl mx-auto">
-                <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
-                  Transparent Calibration & Maintenance
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  Standardized Service Packages
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-2">
-                  All packages include biomedical safety certificate, digital calibration readings, and 90-day parts warranty.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {packages.map((pkg) => {
-                  const IconComp = ICON_MAP[pkg.iconName] || Wrench;
-                  return (
-                    <div
-                      key={pkg.id}
-                      className={`bg-white border rounded-3xl p-6 flex flex-col justify-between transition-all ${
-                        pkg.isPopular
-                          ? 'border-teal-800 shadow-md ring-1 ring-teal-800/10'
-                          : 'border-slate-200 shadow-xs hover:border-slate-300'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center justify-between mb-4">
-                          <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center">
-                            <IconComp className="w-5 h-5" />
-                          </div>
-                          {pkg.isPopular && (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-800 text-white">
-                              Most Requested
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                          {pkg.category}
-                        </div>
-                        <h3 className="text-base font-bold text-slate-900 mt-1">{pkg.title}</h3>
-                        <p className="text-xs text-slate-500 mt-2 leading-relaxed">{pkg.description}</p>
-
-                        <div className="my-4 py-3 border-y border-slate-100 flex items-baseline justify-between">
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-bold">Standard Base Fee</span>
-                            <div className="text-xl font-black text-slate-900">₹{pkg.basePrice.toLocaleString()}</div>
-                          </div>
-                          <div className="text-right">
-                            <span className="text-[10px] text-slate-400 uppercase font-bold">Turnaround</span>
-                            <div className="text-xs font-bold text-teal-800">{pkg.turnaroundTime}</div>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2 mb-6">
-                          {pkg.features.map((feat, idx) => (
-                            <div key={idx} className="flex items-start gap-2 text-xs text-slate-600">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-teal-800 shrink-0 mt-0.5" />
-                              <span>{feat}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handlePackageSelect(pkg)}
-                        className="w-full py-2.5 px-4 rounded-xl bg-teal-800 hover:bg-teal-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors"
-                      >
-                        <span>Select Service Package</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
             </div>
           )}
         </div>

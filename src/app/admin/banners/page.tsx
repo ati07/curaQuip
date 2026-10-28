@@ -15,9 +15,9 @@ const MAX_CTAS = 3;
 
 /** Default buttons for a brand-new banner (matches the classic hero). */
 const defaultCtas = (): BannerCta[] => [
-  { text: 'Buy Equipment', url: '/shop?type=buy' },
-  { text: 'Rent Equipment', url: '/shop?type=rental' },
   { text: 'Book Repair', url: '/repair' },
+  { text: 'Rent Equipment', url: '/shop?type=rental' },
+  { text: 'Buy Equipment', url: '/shop?type=buy' },
 ];
 
 const empty = (sortOrder: number): FormState => ({

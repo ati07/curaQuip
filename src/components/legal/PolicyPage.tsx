@@ -70,7 +70,7 @@ export default function PolicyPage({ title, eyebrow = 'Legal & Policies', intro,
             <a href="mailto:care@zimedcare.com" className="font-bold text-teal-700 hover:underline">
               care@zimedcare.com
             </a>{' '}
-            or call <span className="font-bold text-teal-700">1800-425-ZIME</span>.
+            or call <span className="font-bold text-teal-700">+91 7977336546</span>.
           </div>
         </div>
       </main>

@@ -2011,7 +2011,7 @@ export const INITIAL_FAQS: FAQItem[] = [
     id: 'faq-5',
     category: 'Support',
     question: 'What happens if a rental machine malfunctions in the middle of the night?',
-    answer: 'We operate a 24/7 Emergency Medical Response Hotline at 1800-425-ZIME. If a life-support or critical care machine reports any alert, our on-call biomedical technician provides immediate phone troubleshooting or dispatches an emergency replacement within 2 hours in metro zones.',
+    answer: 'We operate a 24/7 Emergency Medical Response Hotline at +91 7977336546. If a life-support or critical care machine reports any alert, our on-call biomedical technician provides immediate phone troubleshooting or dispatches an emergency replacement within 2 hours in metro zones.',
     sortOrder: 5,
     isActive: true,
   },
@@ -2113,7 +2113,7 @@ export const INITIAL_COUPONS: Coupon[] = [
 export const INITIAL_SETTINGS: SiteSettings = {
   storeName: 'Zimedcare Medical',
   tagline: 'Trusted Medical Equipment Sales & Flexible Care Rentals',
-  supportPhone: '+91 1800-425-ZIME',
+  supportPhone: '+91 7977336546',
   emergencyPhone: '+91 7977336546',
   whatsappNumber: '+91 7977336546',
   supportEmail: 'care@zimedcare.com',
@@ -2201,7 +2201,7 @@ export const INITIAL_REPAIR_PACKAGES: RepairServicePackage[] = [
       '12-lead ECG simulator waveform calibration',
       'NIBP blood pressure non-invasive cuff pressure audit',
       'Pulse oximeter optical sensor test',
-      'ISO 13485 calibration certificate with 90-day warranty',
+      'ISO 13485 calibration certificate',
     ],
   },
   {

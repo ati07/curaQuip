@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import {
   Search,
   ShoppingCart,
@@ -29,6 +29,7 @@ import CartDrawer from '@/components/cart/CartDrawer';
 
 export default function Header() {
   const router = useRouter();
+  const pathname = usePathname();
   const { cartCount, setIsCartDrawerOpen } = useCart();
   const { wishlist } = useWishlist();
   const { user, role, isAdmin, logout } = useAuth();
@@ -99,9 +100,17 @@ export default function Header() {
     }
   };
 
-  // Shared class for the primary desktop nav links.
-  const navLinkClass =
-    'px-3 py-2 text-sm font-semibold text-slate-700 hover:text-teal-700 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap';
+  // Active-route detection for the primary desktop nav links. `/shop` must match
+  // exactly so category/other routes don't light it up; the rest match the segment
+  // and any nested routes (e.g. /blog/[slug] keeps "Guides" active).
+  const isActive = (href: string) =>
+    href === '/shop' ? pathname === '/shop' : pathname === href || pathname.startsWith(`${href}/`);
+
+  // Shared class builder for the primary desktop nav links.
+  const navLinkClass = (active: boolean) =>
+    `px-3 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap ${
+      active ? 'text-teal-800 bg-teal-50' : 'text-slate-700 hover:text-teal-700 hover:bg-slate-50'
+    }`;
 
   return (
     <>
@@ -393,7 +402,21 @@ export default function Header() {
         <div className="hidden lg:block border-t border-slate-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <nav className="flex items-center gap-1 h-12">
-              <Link href="/shop" className={navLinkClass}>
+              <Link
+                href="/repair"
+                className={`${navLinkClass(isActive('/repair'))} flex items-center gap-1`}
+              >
+                <Wrench className="w-3.5 h-3.5 text-teal-700" /> Repair &amp; Service
+              </Link>
+
+              <Link
+                href="/shop?type=rental"
+                className="px-3 py-2 text-sm font-semibold text-teal-700 hover:text-teal-800 hover:bg-teal-50 rounded-lg transition-colors flex items-center gap-1 whitespace-nowrap"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-teal-600" /> Rent Equipment
+              </Link>
+
+              <Link href="/shop" className={navLinkClass(isActive('/shop'))}>
                 All Equipment
               </Link>
 
@@ -454,31 +477,17 @@ export default function Header() {
                 )}
               </div>
 
-              <Link
-                href="/shop?type=rental"
-                className="px-3 py-2 text-sm font-semibold text-teal-800 bg-teal-50/70 hover:bg-teal-100/70 rounded-lg transition-colors flex items-center gap-1 border border-teal-200/60 whitespace-nowrap"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-teal-600" /> Rent Equipment
-              </Link>
-
-              <Link
-                href="/repair"
-                className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-teal-700 rounded-lg hover:bg-slate-50 transition-colors flex items-center gap-1 whitespace-nowrap"
-              >
-                <Wrench className="w-3.5 h-3.5 text-teal-700" /> Repair &amp; Service
-              </Link>
-
               <span className="w-px h-5 bg-slate-200 mx-1.5" aria-hidden="true" />
 
-              <Link href="/about" className={navLinkClass}>
+              <Link href="/about" className={navLinkClass(isActive('/about'))}>
                 About Us
               </Link>
 
-              <Link href="/blog" className={navLinkClass}>
+              <Link href="/blog" className={navLinkClass(isActive('/blog'))}>
                 Guides
               </Link>
 
-              <Link href="/contact" className={navLinkClass}>
+              <Link href="/contact" className={navLinkClass(isActive('/contact'))}>
                 Contact
               </Link>
 
@@ -514,25 +523,25 @@ export default function Header() {
 
             <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
               <Link
-                href="/shop"
+                href="/repair"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-2.5 rounded-xl bg-slate-100 text-slate-800 hover:bg-slate-200"
+                className="p-2.5 rounded-xl bg-teal-800 text-white font-bold flex items-center justify-center gap-1.5"
               >
-                All Equipment
+                <Wrench className="w-3.5 h-3.5" /> Repair &amp; Service
               </Link>
               <Link
                 href="/shop?type=rental"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="p-2.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200"
               >
-                Rentals Catalog
+                Rent Equipment
               </Link>
               <Link
-                href="/repair"
+                href="/shop"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-2.5 rounded-xl bg-teal-800 text-white font-bold flex items-center justify-center gap-1.5"
+                className="p-2.5 rounded-xl bg-slate-100 text-slate-800 hover:bg-slate-200"
               >
-                <Wrench className="w-3.5 h-3.5" /> Book Repair
+                All Equipment
               </Link>
               <Link
                 href="/wishlist"

@@ -1,31 +1,28 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
-import { Product, Category, RepairServicePackage } from '@/types';
-import { ProductService, CategoryService, RepairService } from '@/services';
+import { Product, Category } from '@/types';
+import { ProductService, CategoryService } from '@/services';
 import {
   Filter,
   SlidersHorizontal,
   Grid,
   List,
-  ChevronDown,
   X,
   Sparkles,
   ShieldCheck,
-  CheckCircle2,
   Search,
   Wrench,
-  Clock,
-  ArrowRight,
 } from 'lucide-react';
 
 function ShopContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const initialType = searchParams.get('type'); // 'rental' or 'buy'
   const initialCategory = searchParams.get('category');
 
@@ -35,16 +32,13 @@ function ShopContent() {
 
   // Filters
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'all');
-  const [orderTypeFilter, setOrderTypeFilter] = useState<'all' | 'rent' | 'buy' | 'repair'>(
+  const [orderTypeFilter, setOrderTypeFilter] = useState<'all' | 'rent' | 'buy'>(
     initialType === 'rental' || initialType === 'rent'
       ? 'rent'
       : initialType === 'buy' || initialType === 'sale'
       ? 'buy'
-      : initialType === 'repair'
-      ? 'repair'
       : 'all'
   );
-  const [repairPackages, setRepairPackages] = useState<RepairServicePackage[]>([]);
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [maxPrice, setMaxPrice] = useState<number>(150000);
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
@@ -53,17 +47,20 @@ function ShopContent() {
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Repair is a service, not a priced catalog item — send shoppers to the booking page.
+  useEffect(() => {
+    if (initialType === 'repair') router.replace('/repair');
+  }, [initialType, router]);
+
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const [prods, cats, repPkgs] = await Promise.all([
+      const [prods, cats] = await Promise.all([
         ProductService.getAll(),
         CategoryService.getAll(),
-        RepairService.getPackages(),
       ]);
       setProducts(prods);
       setCategories(cats);
-      setRepairPackages(repPkgs);
       setLoading(false);
     }
     load();
@@ -198,14 +195,10 @@ function ShopContent() {
                   ? 'Medical Equipment for Rent'
                   : orderTypeFilter === 'buy'
                   ? 'Medical Equipment for Sale'
-                  : orderTypeFilter === 'repair'
-                  ? 'Biomedical Equipment Repair & Calibration'
                   : 'All Medical Equipment & Services'}
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                {orderTypeFilter === 'repair'
-                  ? `Showing ${repairPackages.length} standardized biomedical maintenance & calibration packages with 2-hr doorstep dispatch`
-                  : `Showing ${filteredProducts.length} certified medical devices available for home delivery`}
+                {`Showing ${filteredProducts.length} certified medical devices available for home delivery`}
               </p>
             </div>
 
@@ -224,17 +217,6 @@ function ShopContent() {
               </button>
               <button
                 type="button"
-                onClick={() => setOrderTypeFilter('buy')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  orderTypeFilter === 'buy'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Sale (Buy)
-              </button>
-              <button
-                type="button"
                 onClick={() => setOrderTypeFilter('rent')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
                   orderTypeFilter === 'rent'
@@ -246,15 +228,21 @@ function ShopContent() {
               </button>
               <button
                 type="button"
-                onClick={() => setOrderTypeFilter('repair')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                  orderTypeFilter === 'repair'
-                    ? 'bg-teal-800 text-white shadow-xs'
+                onClick={() => setOrderTypeFilter('buy')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  orderTypeFilter === 'buy'
+                    ? 'bg-slate-900 text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Wrench className="w-3 h-3" /> Repair
+                Sale (Buy)
               </button>
+              <Link
+                href="/repair"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 text-slate-600 hover:text-slate-900"
+              >
+                <Wrench className="w-3 h-3" /> Repair
+              </Link>
             </div>
           </div>
         </div>
@@ -532,96 +520,8 @@ function ShopContent() {
               </div>
             )}
 
-            {/* Products or Repair Packages Grid */}
-            {orderTypeFilter === 'repair' ? (
-              <div className="space-y-6">
-                {/* Repair Hero Banner */}
-                <div className="bg-gradient-to-r from-teal-950 via-slate-900 to-teal-950 rounded-3xl p-6 sm:p-8 text-white border border-teal-800/60 shadow-xl relative overflow-hidden">
-                  <div className="max-w-2xl space-y-3 relative z-10">
-                    <div className="inline-flex items-center gap-1.5 py-1 px-3 rounded-full text-xs font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">
-                      <Wrench className="w-3.5 h-3.5" /> NABL-Traceable Biomedical Repairs
-                    </div>
-                    <h2 className="text-xl sm:text-2xl font-black tracking-tight">
-                      Doorstep Calibration, Motor Overhauls &amp; Virucidal Servicing
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                      Need urgent maintenance for an Oxygen Concentrator, ICU Bed, CPAP/BiPAP, or Motorized Wheelchair?
-                      Our certified biomedical engineers reach your home or clinic with genuine OEM spares and precision digital calibrators.
-                    </p>
-                    <div className="flex flex-wrap items-center gap-3 pt-2">
-                      <Link
-                        href="/repair"
-                        className="py-2.5 px-5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs flex items-center gap-2 transition-colors shadow-md"
-                      >
-                        Book Custom Repair Inspection <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                      <Link
-                        href="/repair"
-                        className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs border border-white/20 transition-colors"
-                      >
-                        Track Ticket Status
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Repair Packages List */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {repairPackages.map((pkg) => (
-                    <div
-                      key={pkg.id}
-                      className="bg-white rounded-2xl border border-slate-200 p-5 hover:border-teal-400 hover:shadow-lg transition-all flex flex-col justify-between"
-                    >
-                      <div className="space-y-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200 mb-1">
-                              {pkg.category}
-                            </span>
-                            <h3 className="text-base font-bold text-slate-900 leading-tight">
-                              {pkg.title}
-                            </h3>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <div className="text-lg font-black text-slate-900">₹{pkg.basePrice}</div>
-                            <div className="text-[10px] text-slate-400 font-medium">starting cost</div>
-                          </div>
-                        </div>
-
-                        <p className="text-xs text-slate-600 leading-relaxed">
-                          {pkg.description}
-                        </p>
-
-                        <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                            Included Diagnostics &amp; Care
-                          </div>
-                          {pkg.features.map((f, idx) => (
-                            <div key={idx} className="flex items-center gap-2 text-xs text-slate-700">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                              <span>{f}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                          <Clock className="w-3.5 h-3.5 text-teal-600" />
-                          <span className="font-semibold">{pkg.turnaroundTime}</span>
-                        </div>
-                        <Link
-                          href={`/repair?equipment=${encodeURIComponent(pkg.title)}`}
-                          className="py-2 px-4 rounded-xl bg-teal-800 hover:bg-teal-900 text-white font-bold text-xs flex items-center gap-1.5 transition-colors"
-                        >
-                          Book Service <ArrowRight className="w-3 h-3" />
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : loading ? (
+            {/* Products Grid */}
+            {loading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 py-12">
                 {[...Array(6)].map((_, i) => (
                   <div key={i} className="h-80 rounded-2xl bg-slate-200 animate-pulse" />

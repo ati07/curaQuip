@@ -857,7 +857,7 @@ export default function ProductPage({ params }: ProductPageProps) {
                   {[
                     'ISO 13485:2016 compliant devices with 7-stage disinfection before every dispatch.',
                     'Doorstep repair and calibration service — book anytime from the Repairs section.',
-                    '24/7 biomedical helpline at 1800-425-ZIME for troubleshooting and alarms.',
+                    '24/7 biomedical helpline at +91 7977336546 for troubleshooting and alarms.',
                     'Genuine spare parts and factory-sealed consumables only.',
                   ].map((line, i) => (
                     <li key={i} className="flex items-start gap-2">
@@ -926,7 +926,7 @@ export default function ProductPage({ params }: ProductPageProps) {
                     </p>
                     <p>
                       3. <strong>24/7 Helpline:</strong> If any alarm activates or if you have questions regarding
-                      operation, dial <strong>1800-425-ZIME</strong> immediately for live biomedical troubleshooting.
+                      operation, dial <strong>+91 7977336546</strong> immediately for live biomedical troubleshooting.
                     </p>
                   </div>
                 )}

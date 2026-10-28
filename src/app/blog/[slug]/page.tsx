@@ -200,10 +200,10 @@ export default function BlogPostDetailPage() {
             </p>
           </div>
           <a
-            href="tel:18004252872"
+            href="tel:+917977336546"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs transition-colors shrink-0 shadow-xs"
           >
-            <PhoneCall className="w-4 h-4" /> Call 1800-425-ZIME
+            <PhoneCall className="w-4 h-4" /> Call +91 7977336546
           </a>
         </div>
 

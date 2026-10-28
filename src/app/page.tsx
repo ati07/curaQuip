@@ -75,9 +75,9 @@ function BlogCardSkeleton() {
  * Kept in sync with `defaultCtas()` in the admin banners form.
  */
 const DEFAULT_BANNER_CTAS = [
-  { text: 'Buy Equipment', url: '/shop?type=buy' },
-  { text: 'Rent Equipment', url: '/shop?type=rental' },
   { text: 'Book Repair', url: '/repair' },
+  { text: 'Rent Equipment', url: '/shop?type=rental' },
+  { text: 'Buy Equipment', url: '/shop?type=buy' },
 ];
 
 /**
@@ -300,19 +300,19 @@ export default function HomePage() {
                 </h1>
 
                 <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
-                  Buy or rent trusted medical equipment for home care, recovery, and critical care.
-                  Hospital beds, oxygen concentrators, ICU monitors, and mobility aids with free biomedical setup and
-                  continuous 24/7 technical support.
+                  Doorstep repair &amp; service for your medical equipment, plus trusted rentals and sales
+                  for home care, recovery, and critical care. Hospital beds, oxygen concentrators, ICU monitors,
+                  and mobility aids with free biomedical setup and continuous 24/7 technical support.
                 </p>
 
                 {/* Primary & Secondary CTAs */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
                   <Link
-                    href="/shop?type=buy"
-                    id="hero-shop-btn"
+                    href="/repair"
+                    id="hero-repair-btn"
                     className="py-3.5 px-6 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm shadow-xl shadow-teal-500/20 text-center transition-all flex items-center justify-center gap-2"
                   >
-                    Buy Equipment <ArrowRight className="w-4 h-4" />
+                    <Wrench className="w-4 h-4" /> Book Repair &amp; Service <ArrowRight className="w-4 h-4" />
                   </Link>
                   <Link
                     href="/shop?type=rental"
@@ -322,11 +322,11 @@ export default function HomePage() {
                     <Sparkles className="w-4 h-4 text-teal-400" /> Rent Equipment
                   </Link>
                   <Link
-                    href="/repair"
-                    id="hero-repair-btn"
+                    href="/shop?type=buy"
+                    id="hero-shop-btn"
                     className="py-3.5 px-6 rounded-2xl bg-teal-950/80 hover:bg-teal-900 text-teal-200 border border-teal-700/60 font-bold text-sm text-center transition-all flex items-center justify-center gap-2"
                   >
-                    <Wrench className="w-4 h-4 text-teal-300" /> Book Repair
+                    Buy Equipment
                   </Link>
                 </div>
 
@@ -621,7 +621,7 @@ export default function HomePage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
               <div className="lg:col-span-7 space-y-4">
                 <div className="inline-flex items-center gap-2 py-1 px-3 rounded-full text-xs font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">
-                  <Wrench className="w-3.5 h-3.5" /> Sale • Rent • Repair
+                  <Wrench className="w-3.5 h-3.5" /> Repair • Rent • Sale
                 </div>
 
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight">
@@ -951,10 +951,10 @@ export default function HomePage() {
 
             <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0">
               <a
-                href="tel:18004252872"
+                href="tel:+917977336546"
                 className="py-3 px-6 rounded-xl bg-white hover:bg-slate-100 text-teal-950 font-bold text-xs shadow-lg transition-colors flex items-center gap-2"
               >
-                <PhoneCall className="w-4 h-4 text-teal-700" /> Call 1800-425-ZIME
+                <PhoneCall className="w-4 h-4 text-teal-700" /> Call +91 7977336546
               </a>
               <Link
                 href="/contact"
