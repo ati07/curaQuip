@@ -25,6 +25,7 @@ import {
   Wrench,
   AlertCircle,
   LayoutGrid,
+  FileText,
 } from 'lucide-react';
 
 export default function AccountPage() {
@@ -456,16 +457,24 @@ export default function AccountPage() {
                     ))}
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="text-slate-500">
                       Payment: <strong>{order.paymentMethod}</strong> ({order.paymentStatus})
                     </span>
-                    <Link
-                      href={`/order-success/${order.id}`}
-                      className="font-bold text-teal-700 hover:text-teal-800 flex items-center gap-1"
-                    >
-                      Track Order &amp; Invoice <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    <div className="flex items-center gap-4">
+                      <Link
+                        href={`/account/orders/${order.id}/invoice`}
+                        className="font-bold text-slate-700 hover:text-slate-900 flex items-center gap-1"
+                      >
+                        <FileText className="w-3.5 h-3.5" /> Invoice
+                      </Link>
+                      <Link
+                        href={`/order-success/${order.id}`}
+                        className="font-bold text-teal-700 hover:text-teal-800 flex items-center gap-1"
+                      >
+                        Track Order <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               ))

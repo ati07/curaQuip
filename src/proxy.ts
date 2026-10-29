@@ -54,6 +54,12 @@ export default async function proxy(req: NextRequest) {
   if (pathname.startsWith('/account')) {
     return session ? NextResponse.next() : signinRedirect(req);
   }
+  // Checkout requires a signed-in customer so every order links to a real
+  // account (order history, rental/repair tracking). The cart stays public;
+  // a guest cart merges into the account cart on sign-in.
+  if (pathname.startsWith('/checkout')) {
+    return session ? NextResponse.next() : signinRedirect(req);
+  }
 
   // ---- API ----
   if (pathname.startsWith('/api/')) {
@@ -94,5 +100,5 @@ export default async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin', '/admin/:path*', '/account', '/account/:path*', '/api/:path*'],
+  matcher: ['/admin', '/admin/:path*', '/account', '/account/:path*', '/checkout', '/checkout/:path*', '/api/:path*'],
 };

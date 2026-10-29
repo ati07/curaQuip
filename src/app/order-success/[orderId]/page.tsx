@@ -225,13 +225,12 @@ export default function OrderSuccessPage({ params }: OrderSuccessPageProps) {
 
         {/* Actions */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => window.print()}
+          <Link
+            href={`/account/orders/${order.id}/invoice`}
             className="w-full sm:w-auto py-2.5 px-5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
           >
-            <Printer className="w-4 h-4" /> Print Receipt
-          </button>
+            <Printer className="w-4 h-4" /> Download Invoice
+          </Link>
           <Link
             href="/account/orders"
             className="w-full sm:w-auto py-2.5 px-6 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"

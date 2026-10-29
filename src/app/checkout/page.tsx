@@ -35,24 +35,24 @@ export default function CheckoutPage() {
 
   // Form State
   const [formData, setFormData] = useState({
-    fullName: user?.name || 'Aarav Malhotra',
-    email: user?.email || 'aarav.malhotra@example.com',
-    phone: user?.phone || '+91 98201 45892',
-    hospitalReferral: 'Apollo Specialty Hospital',
-    addressLine1: 'Flat 402, Golden Palms Residency',
-    addressLine2: 'Outer Ring Road, Bellandur',
-    city: 'Bangalore',
-    state: 'Karnataka',
-    postalCode: '560103',
-    landmark: 'Near Sakra World Hospital',
-    floorNumber: '4',
+    fullName: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    hospitalReferral: '',
+    addressLine1: '',
+    addressLine2: '',
+    city: '',
+    state: '',
+    postalCode: '',
+    landmark: '',
+    floorNumber: '',
     hasElevator: true,
     rentalStartDate: new Date().toISOString().split('T')[0],
-    emergencyContactName: 'Dr. Priya Malhotra (Sister)',
-    emergencyContactPhone: '+91 98201 99999',
+    emergencyContactName: '',
+    emergencyContactPhone: '',
     paymentMethod: 'UPI' as 'UPI' | 'Card' | 'COD' | 'NetBanking',
-    agreedToTerms: true,
-    patientNotes: 'Patient recovering from knee replacement surgery. Please assemble bed near window.',
+    agreedToTerms: false,
+    patientNotes: '',
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -71,6 +71,12 @@ export default function CheckoutPage() {
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!user) {
+      showToast('Please sign in to place your order', 'error');
+      router.push(`/auth/signin?redirect=/checkout`);
+      return;
+    }
 
     if (cart.length === 0) {
       showToast('Your cart is empty', 'error');
@@ -118,7 +124,7 @@ export default function CheckoutPage() {
       // Online payments start Pending and are settled only after Razorpay
       // verifies the signature. COD is confirmed immediately (pay on delivery).
       const newOrder = await OrderService.create({
-        customerId: user?.id || 'cust-1',
+        customerId: user.id,
         customerName: formData.fullName,
         customerEmail: formData.email,
         customerPhone: formData.phone,
