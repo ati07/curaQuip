@@ -94,8 +94,6 @@ export default function InvoicePage({ params }: InvoicePageProps) {
   const bill = order.billingAddress ?? order.shippingAddress;
   const ship = order.shippingAddress;
   const grandTotal = order.totalAmount ?? order.total;
-  const taxableValue = order.subtotal - order.discount;
-  const intraState = bill.state?.trim().toLowerCase() === COMPANY.state.toLowerCase();
   const isPaid = order.paymentStatus === 'Paid';
   const invoiceNo = `INV-${order.orderNumber}`;
   const invoiceDate = new Date(order.createdAt).toLocaleDateString('en-IN', {
@@ -137,11 +135,10 @@ export default function InvoicePage({ params }: InvoicePageProps) {
             <p className="text-[11px] text-slate-500 mt-1">
               {COMPANY.phone} • {COMPANY.email}
             </p>
-            <p className="text-[11px] text-slate-700 mt-1 font-semibold">GSTIN: {COMPANY.gstin}</p>
-            {COMPANY.cin && <p className="text-[11px] text-slate-500">CIN: {COMPANY.cin}</p>}
+            {COMPANY.cin && <p className="text-[11px] text-slate-500 mt-1">CIN: {COMPANY.cin}</p>}
           </div>
           <div className="sm:text-right shrink-0">
-            <div className="text-lg font-black tracking-tight text-teal-700 uppercase">Tax Invoice</div>
+            <div className="text-lg font-black tracking-tight text-teal-700 uppercase">Invoice</div>
             <div className="text-xs text-slate-600 mt-2 space-y-0.5">
               <div>
                 <span className="text-slate-400">Invoice No:</span>{' '}
@@ -199,9 +196,6 @@ export default function InvoicePage({ params }: InvoicePageProps) {
               {ship.landmark && `${ship.landmark}, `}
               {ship.city}, {ship.state} - {ship.postalCode}
             </p>
-            <p className="text-[11px] text-slate-500 mt-1">
-              Place of Supply: <strong className="text-slate-700">{bill.state}</strong>
-            </p>
           </div>
         </div>
 
@@ -211,7 +205,6 @@ export default function InvoicePage({ params }: InvoicePageProps) {
             <tr className="text-left text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200">
               <th className="py-2 pr-2">#</th>
               <th className="py-2 pr-2">Description</th>
-              <th className="py-2 px-2">HSN/SAC</th>
               <th className="py-2 px-2 text-center">Qty</th>
               <th className="py-2 px-2 text-right">Rate</th>
               <th className="py-2 pl-2 text-right">Amount</th>
@@ -229,7 +222,6 @@ export default function InvoicePage({ params }: InvoicePageProps) {
                       : 'Purchase'}
                   </div>
                 </td>
-                <td className="py-3 px-2 text-slate-600">{COMPANY.defaultHsn}</td>
                 <td className="py-3 px-2 text-center text-slate-700">{item.quantity}</td>
                 <td className="py-3 px-2 text-right text-slate-700">{fmt(item.unitPrice)}</td>
                 <td className="py-3 pl-2 text-right font-semibold text-slate-900">{fmt(item.totalPrice)}</td>
@@ -252,27 +244,6 @@ export default function InvoicePage({ params }: InvoicePageProps) {
               </div>
             )}
             <div className="flex justify-between text-slate-600">
-              <span>Taxable Value</span>
-              <span className="text-slate-900 font-medium">{fmt(taxableValue)}</span>
-            </div>
-            {intraState ? (
-              <>
-                <div className="flex justify-between text-slate-600">
-                  <span>CGST @ 6%</span>
-                  <span className="text-slate-900 font-medium">{fmt(order.tax / 2)}</span>
-                </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>SGST @ 6%</span>
-                  <span className="text-slate-900 font-medium">{fmt(order.tax / 2)}</span>
-                </div>
-              </>
-            ) : (
-              <div className="flex justify-between text-slate-600">
-                <span>IGST @ 12%</span>
-                <span className="text-slate-900 font-medium">{fmt(order.tax)}</span>
-              </div>
-            )}
-            <div className="flex justify-between text-slate-600">
               <span>Delivery &amp; Assembly</span>
               <span className="text-slate-900 font-medium">
                 {order.deliveryFee === 0 ? 'FREE' : fmt(order.deliveryFee)}
@@ -281,6 +252,9 @@ export default function InvoicePage({ params }: InvoicePageProps) {
             <div className="flex justify-between pt-2 mt-1 border-t border-slate-200 text-sm font-black text-slate-900">
               <span>Grand Total</span>
               <span>{fmt(grandTotal)}</span>
+            </div>
+            <div className="text-[10px] text-slate-400 text-right pt-0.5">
+              Amount inclusive of all applicable taxes
             </div>
           </div>
         </div>
