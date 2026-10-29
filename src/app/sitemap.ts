@@ -1,9 +1,13 @@
 import type { MetadataRoute } from 'next';
-import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, INITIAL_BLOG_POSTS } from '@/data/mockData';
+import { productRepo, categoryRepo, blogRepo } from '@/lib/repositories';
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://zimedcare.com').replace(/\/$/, '');
 
-export default function sitemap(): MetadataRoute.Sitemap {
+// Rebuild the sitemap from the live catalog at most once an hour so products,
+// categories, and posts added via the admin appear without a redeploy.
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
   const staticRoutes = [
@@ -26,26 +30,38 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: path === '' ? 1 : 0.7,
   }));
 
-  const productRoutes = INITIAL_PRODUCTS.filter((p) => p.slug).map((p) => ({
-    url: `${SITE_URL}/product/${p.slug}`,
-    lastModified: p.updatedAt ? new Date(p.updatedAt) : now,
-    changeFrequency: 'weekly' as const,
-    priority: 0.8,
-  }));
+  const [products, categories, posts] = await Promise.all([
+    productRepo.getAll(),
+    categoryRepo.getAll(),
+    blogRepo.getAll(),
+  ]);
 
-  const categoryRoutes = INITIAL_CATEGORIES.filter((c) => c.slug).map((c) => ({
-    url: `${SITE_URL}/category/${c.slug}`,
-    lastModified: now,
-    changeFrequency: 'weekly' as const,
-    priority: 0.6,
-  }));
+  const productRoutes = products
+    .filter((p) => p.slug && p.status !== 'draft' && p.status !== 'archived')
+    .map((p) => ({
+      url: `${SITE_URL}/product/${p.slug}`,
+      lastModified: p.updatedAt ? new Date(p.updatedAt) : now,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    }));
 
-  const blogRoutes = INITIAL_BLOG_POSTS.filter((b) => b.slug).map((b) => ({
-    url: `${SITE_URL}/blog/${b.slug}`,
-    lastModified: b.publishedAt ? new Date(b.publishedAt) : now,
-    changeFrequency: 'monthly' as const,
-    priority: 0.5,
-  }));
+  const categoryRoutes = categories
+    .filter((c) => c.slug && c.isActive)
+    .map((c) => ({
+      url: `${SITE_URL}/category/${c.slug}`,
+      lastModified: now,
+      changeFrequency: 'weekly' as const,
+      priority: 0.6,
+    }));
+
+  const blogRoutes = posts
+    .filter((b) => b.slug && b.status === 'published')
+    .map((b) => ({
+      url: `${SITE_URL}/blog/${b.slug}`,
+      lastModified: b.publishedAt ? new Date(b.publishedAt) : now,
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
+    }));
 
   return [...staticRoutes, ...productRoutes, ...categoryRoutes, ...blogRoutes];
 }

@@ -12,7 +12,6 @@ import {
   TrendingUp,
   AlertTriangle,
   ArrowUpRight,
-  CheckCircle2,
   Clock,
   Plus,
 } from 'lucide-react';
@@ -63,13 +62,25 @@ export default function AdminDashboardPage() {
   const expiringSoonRentals = rentals.filter((r) => r.status === 'Expiring Soon');
   const pendingDeliveries = orders.filter((o) => o.status === 'Confirmed' || o.status === 'Pending');
 
+  // Order fulfillment rate — delivered/completed as a share of all orders.
+  const fulfilledOrders = orders.filter(
+    (o) => o.status === 'Delivered' || o.status === 'Completed'
+  ).length;
+  const fulfillmentRate = orders.length ? Math.round((fulfilledOrders / orders.length) * 100) : 0;
+
   // Low stock products
   const lowStockProducts = products.filter((p) => p.inventory.quantity <= 3);
 
-  // Equipment Utilization Rate (rented units / total inventory)
-  const totalUnits = products.reduce((sum, p) => sum + p.inventory.quantity + (p.rental.enabled ? 4 : 0), 0);
+  // Fleet utilization — units actively rented out as a share of rentable
+  // capacity (active rentals + available rental-enabled stock).
+  const rentableStock = products
+    .filter((p) => p.rental.enabled)
+    .reduce((sum, p) => sum + p.inventory.quantity, 0);
   const rentedUnits = activeRentals.length;
-  const utilizationRate = Math.min(94, Math.round((rentedUnits / (totalUnits || 1)) * 100) + 48);
+  const utilizationRate =
+    rentedUnits + rentableStock > 0
+      ? Math.round((rentedUnits / (rentedUnits + rentableStock)) * 100)
+      : 0;
 
   // Revenue trend — group order totals into the last 6 month buckets
   const monthlyRevenue: BarDatum[] = (() => {
@@ -180,7 +191,9 @@ export default function AdminDashboardPage() {
             <span>
               Expiring Soon: <strong className="text-amber-400">{expiringSoonRentals.length}</strong>
             </span>
-            <span>Monthly Run-rate Active</span>
+            <span>
+              Total: <strong className="text-white">{rentals.length}</strong>
+            </span>
           </div>
         </div>
 
@@ -199,7 +212,7 @@ export default function AdminDashboardPage() {
             <span>
               Pending Dispatch: <strong className="text-amber-400">{pendingDeliveries.length}</strong>
             </span>
-            <span className="text-emerald-400 font-semibold">100% Fulfilled</span>
+            <span className="text-emerald-400 font-semibold">{fulfillmentRate}% Fulfilled</span>
           </div>
         </div>
 
@@ -358,21 +371,46 @@ export default function AdminDashboardPage() {
             </Link>
           </div>
 
-          {/* Sanitization & Biomedical Status Banner */}
-          <div className="bg-teal-950/40 border border-teal-800/40 rounded-3xl p-6 space-y-3 text-xs text-teal-200">
-            <div className="font-bold text-teal-300 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-teal-400" />
-              Biomedical Sterilization Protocol
+          {/* Rentals Expiring Soon */}
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <Clock className="w-4 h-4 text-amber-400" />
+                Rentals Expiring Soon
+              </h2>
+              <span className="text-[11px] font-bold text-amber-400">
+                {expiringSoonRentals.length} due
+              </span>
             </div>
-            <p className="text-[11px] leading-relaxed text-teal-200/80">
-              All 14 active returned ventilators and concentrators have passed 7-stage ISO 13485 virucidal
-              disinfection. Calibration certification valid until end of month.
-            </p>
+
+            {expiringSoonRentals.length > 0 ? (
+              <div className="space-y-3">
+                {expiringSoonRentals.slice(0, 4).map((r) => (
+                  <div
+                    key={r.id}
+                    className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs"
+                  >
+                    <div className="min-w-0 pr-2">
+                      <div className="font-bold text-white truncate">{r.productName}</div>
+                      <div className="text-[10px] text-slate-400 truncate">{r.customerName}</div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                        Ends {new Date(r.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">No rentals expiring soon.</p>
+            )}
+
             <Link
-              href="/admin/inventory"
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-300 hover:text-white"
+              href="/admin/rentals"
+              className="block text-center py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-slate-300 transition-colors"
             >
-              View Equipment Sanitization Log →
+              Manage Rental Fleet
             </Link>
           </div>
         </div>
