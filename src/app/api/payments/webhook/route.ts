@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { orderRepo } from '@/lib/repositories';
+import { orderRepo, repairRepo } from '@/lib/repositories';
 import { verifyWebhookSignature } from '@/lib/razorpay';
 
 export const runtime = 'nodejs';
@@ -26,6 +26,7 @@ export async function POST(req: Request) {
     payload?: {
       payment?: { entity?: { id?: string; order_id?: string } };
       order?: { entity?: { id?: string } };
+      payment_link?: { entity?: { id?: string } };
     };
   };
   try {
@@ -36,12 +37,30 @@ export async function POST(req: Request) {
 
   const type = event.event;
   const payment = event.payload?.payment?.entity;
-  const razorpayOrderId = payment?.order_id || event.payload?.order?.entity?.id;
+  const paymentLinkId = event.payload?.payment_link?.entity?.id;
+  // A payment-link settlement carries a payment_link entity; a storefront-order
+  // settlement carries an order id on the payment (or the order entity).
+  const razorpayOrderId = paymentLinkId
+    ? undefined
+    : payment?.order_id || event.payload?.order?.entity?.id;
 
   // Always ack a validly-signed event so Razorpay stops retrying; act only on
   // the events we care about. Unknown / unmatched events are acknowledged too.
   try {
-    if (razorpayOrderId) {
+    if (paymentLinkId) {
+      // Repair payment via Payment Link. Razorpay emits `payment_link.paid`.
+      const repair = await repairRepo.getByPaymentLinkId(paymentLinkId);
+      if (repair) {
+        if (type === 'payment_link.paid') {
+          await repairRepo.markRepairPaid(repair.id, {
+            razorpayPaymentId: payment?.id,
+            expectedLinkId: paymentLinkId,
+          });
+        }
+      } else {
+        console.warn('[payments/webhook] no local repair for payment link', paymentLinkId);
+      }
+    } else if (razorpayOrderId) {
       const order = await orderRepo.getByRazorpayOrderId(razorpayOrderId);
       if (order) {
         if ((type === 'payment.captured' || type === 'order.paid') && payment?.id) {

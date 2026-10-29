@@ -829,6 +829,79 @@ export const repairRepo = {
   async assignTechnician(id: string, technicianName: string): Promise<RepairRequest | null> {
     return this.update(id, { assignedTechnician: technicianName, status: 'Technician Assigned' });
   },
+
+  // ---- Razorpay Payment Link settlement (mirrors orderRepo) ----
+
+  /** Attach a freshly-created payment link to a repair and mark it "Link Sent". */
+  async attachPaymentLink(
+    id: string,
+    link: { linkId: string; url: string; amount: number }
+  ): Promise<RepairRequest | null> {
+    return this.update(id, {
+      razorpayPaymentLinkId: link.linkId,
+      paymentLinkUrl: link.url,
+      paymentAmount: link.amount,
+      repairPaymentStatus: 'Link Sent',
+    });
+  },
+
+  /** Look up a repair by its linked Razorpay payment-link id (used by the webhook). */
+  async getByPaymentLinkId(linkId: string): Promise<RepairRequest | null> {
+    const all = await this.getAll();
+    return all.find((r) => r.razorpayPaymentLinkId === linkId) ?? null;
+  },
+
+  /**
+   * Mark a repair paid after a Razorpay payment-link settlement. Idempotent: a
+   * repair already marked Paid is returned unchanged. `expectedLinkId` guards
+   * against settling against a mismatched payment link.
+   */
+  async markRepairPaid(
+    id: string,
+    payment: { razorpayPaymentId?: string; expectedLinkId?: string }
+  ): Promise<RepairRequest | null> {
+    const existing = await prisma.repairRequest.findUnique({ where: { id } });
+    if (!existing) return null;
+    const repair = existing.data as unknown as RepairRequest;
+
+    if (
+      payment.expectedLinkId &&
+      repair.razorpayPaymentLinkId &&
+      repair.razorpayPaymentLinkId !== payment.expectedLinkId
+    ) {
+      return null;
+    }
+
+    if (repair.repairPaymentStatus === 'Paid') return repair;
+
+    repair.repairPaymentStatus = 'Paid';
+    repair.razorpayRepairPaymentId = payment.razorpayPaymentId;
+    repair.paidAt = new Date().toISOString();
+    repair.updatedAt = repair.paidAt;
+    await prisma.repairRequest.update({
+      where: { id },
+      data: { status: repair.status, data: json(repair) },
+    });
+
+    // Fan out repair-paid notifications exactly once (past the idempotency guard).
+    // Never allowed to throw — a notification failure must not fail a settled payment.
+    try {
+      const { notifyRepairPaid } = await import('@/lib/notifications');
+      await notifyRepairPaid(repair);
+    } catch (err) {
+      console.error(`[markRepairPaid] notifyRepairPaid failed for ${repair.ticketNumber}:`, err);
+    }
+
+    return repair;
+  },
+
+  /** Mark a repair's payment failed (e.g. from a webhook). Idempotent — never overrides a capture. */
+  async markRepairPaymentFailed(id: string): Promise<RepairRequest | null> {
+    const existing = await this.getById(id);
+    if (!existing) return null;
+    if (existing.repairPaymentStatus === 'Paid') return existing;
+    return this.update(id, { repairPaymentStatus: 'Failed' });
+  },
 };
 
 // ---------------- USERS (auth) ----------------

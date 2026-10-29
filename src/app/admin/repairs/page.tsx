@@ -22,13 +22,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-const TECHNICIANS = [
-  'Rajesh Sunder (Lead Biomedical Tech)',
-  'Vikram Joshi (Senior Engineer - Beds & Motors)',
-  'Priya Patel (Respiratory Specialist)',
-  'Amitabh Sengupta (Critical Care Specialist)',
-];
-
 const STATUS_LIST: RepairStatus[] = [
   'Requested',
   'Technician Assigned',
@@ -57,6 +50,13 @@ export default function AdminRepairsPage() {
   const [modalEstCost, setModalEstCost] = useState<number | ''>('');
   const [modalFinalCost, setModalFinalCost] = useState<number | ''>('');
   const [saving, setSaving] = useState(false);
+  const [plinkBusy, setPlinkBusy] = useState(false);
+
+  // Real biomedical engineers to offer in the "Assign" picker — console users
+  // with an ADMIN/STAFF role. Admins can list them via /api/users; for STAFF
+  // (who can't read that endpoint) the list stays empty and the field falls
+  // back to free text, so assignment still works.
+  const [technicians, setTechnicians] = useState<string[]>([]);
 
   const loadRepairs = async () => {
     setLoading(true);
@@ -73,6 +73,25 @@ export default function AdminRepairsPage() {
         setLoading(false);
       }
     });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    fetch('/api/users')
+      .then((res) => (res.ok ? res.json() : []))
+      .then((users: Array<{ name: string; department: string | null; isActive: boolean }>) => {
+        if (!isMounted || !Array.isArray(users)) return;
+        const names = users
+          .filter((u) => u.isActive && u.name)
+          .map((u) => (u.department ? `${u.name} (${u.department})` : u.name));
+        setTechnicians(names);
+      })
+      .catch(() => {
+        /* STAFF role can't list users; the field falls back to free text. */
+      });
     return () => {
       isMounted = false;
     };
@@ -106,6 +125,48 @@ export default function AdminRepairsPage() {
       showToast('Failed to update ticket.', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Persist the current quote first (the payment-link API reads the amount from
+  // the saved record), then generate the Razorpay link. Razorpay also sends it
+  // to the customer over SMS + email; the returned short URL is shown to staff.
+  const handleGeneratePaymentLink = async () => {
+    if (!selectedTicket) return;
+    const amount = modalFinalCost || modalEstCost;
+    if (!amount) {
+      showToast('Set an estimated or final cost first.', 'error');
+      return;
+    }
+    setPlinkBusy(true);
+    try {
+      const updated = await RepairService.update(selectedTicket.id, {
+        status: modalStatus,
+        assignedTechnician: modalTech || undefined,
+        diagnosticNotes: modalNotes || undefined,
+        estimatedCost: modalEstCost ? Number(modalEstCost) : undefined,
+        finalCost: modalFinalCost ? Number(modalFinalCost) : undefined,
+      });
+      const { shortUrl } = await RepairService.createPaymentLink(selectedTicket.id);
+      showToast('Payment link created and sent to the customer.', 'success');
+      // Reflect the new link in the open modal and the table.
+      setSelectedTicket(
+        updated ? { ...updated, repairPaymentStatus: 'Link Sent', paymentLinkUrl: shortUrl } : null
+      );
+      await loadRepairs();
+    } catch {
+      showToast('Could not create the payment link.', 'error');
+    } finally {
+      setPlinkBusy(false);
+    }
+  };
+
+  const copyPaymentLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Payment link copied.', 'success');
+    } catch {
+      showToast('Could not copy — select and copy the link manually.', 'error');
     }
   };
 
@@ -377,18 +438,19 @@ export default function AdminRepairsPage() {
 
                 <div>
                   <label className="block font-bold text-slate-300 mb-1">Assigned Biomedical Engineer</label>
-                  <select
+                  <input
+                    type="text"
+                    list="repair-technicians"
                     value={modalTech}
                     onChange={(e) => setModalTech(e.target.value)}
+                    placeholder="Assign an engineer"
                     className="w-full py-2 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
-                  >
-                    <option value="">-- Assign Engineer --</option>
-                    {TECHNICIANS.map((tech) => (
-                      <option key={tech} value={tech}>
-                        {tech}
-                      </option>
+                  />
+                  <datalist id="repair-technicians">
+                    {technicians.map((tech) => (
+                      <option key={tech} value={tech} />
                     ))}
-                  </select>
+                  </datalist>
                 </div>
               </div>
 
@@ -426,6 +488,72 @@ export default function AdminRepairsPage() {
                     className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
                   />
                 </div>
+              </div>
+
+              {/* Payment collection via Razorpay Payment Link */}
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                    <DollarSign className="w-3.5 h-3.5 text-teal-400" /> Payment
+                  </label>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      selectedTicket.repairPaymentStatus === 'Paid'
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : selectedTicket.repairPaymentStatus === 'Link Sent'
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        : selectedTicket.repairPaymentStatus === 'Failed'
+                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                        : 'bg-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {selectedTicket.repairPaymentStatus || 'Unpaid'}
+                  </span>
+                </div>
+
+                {selectedTicket.repairPaymentStatus === 'Paid' ? (
+                  <div className="text-[11px] text-emerald-300">
+                    Paid{selectedTicket.paymentAmount ? ` ₹${selectedTicket.paymentAmount.toLocaleString('en-IN')}` : ''}
+                    {selectedTicket.razorpayRepairPaymentId && (
+                      <span className="text-slate-500"> · {selectedTicket.razorpayRepairPaymentId}</span>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {selectedTicket.paymentLinkUrl && (
+                      <div className="flex items-center gap-2">
+                        <input
+                          readOnly
+                          value={selectedTicket.paymentLinkUrl}
+                          className="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-teal-300 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => copyPaymentLink(selectedTicket.paymentLinkUrl!)}
+                          className="py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700"
+                        >
+                          Copy
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      disabled={plinkBusy || !(modalFinalCost || modalEstCost)}
+                      onClick={handleGeneratePaymentLink}
+                      className="w-full py-2 px-3 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-xs font-bold transition-colors"
+                    >
+                      {plinkBusy
+                        ? 'Creating link…'
+                        : selectedTicket.paymentLinkUrl
+                        ? 'Resend / regenerate payment link'
+                        : 'Generate & send payment link'}
+                    </button>
+                    <p className="text-[10px] text-slate-500">
+                      Saves the quote, then creates a Razorpay link for{' '}
+                      ₹{Number(modalFinalCost || modalEstCost || 0).toLocaleString('en-IN')} and texts/emails it to the customer.
+                    </p>
+                  </>
+                )}
               </div>
             </div>
 

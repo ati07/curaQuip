@@ -359,4 +359,10 @@ export const RepairService = {
   async assignTechnician(id: string, technicianName: string): Promise<RepairRequest | null> {
     return this.update(id, { assignedTechnician: technicianName, status: 'Technician Assigned' });
   },
+
+  // Staff-only: generate a Razorpay payment link for this repair's quoted amount.
+  // Razorpay also delivers the link to the customer over SMS + email.
+  async createPaymentLink(id: string): Promise<{ shortUrl: string; status: string }> {
+    return apiSend<{ shortUrl: string; status: string }>(`/api/repairs/${id}/payment-link`, 'POST');
+  },
 };

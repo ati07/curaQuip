@@ -457,6 +457,14 @@ export interface RepairRequest {
   estimatedCost?: number;
   finalCost?: number;
   status: RepairStatus;
+  // Razorpay Payment Link settlement (stored in the jsonb blob — no migration).
+  // Repairs are quoted manually, then collected via a payment link on the quote.
+  repairPaymentStatus?: 'Unpaid' | 'Link Sent' | 'Paid' | 'Failed';
+  paymentAmount?: number; // ₹ the link was created for (snapshot of the quote)
+  razorpayPaymentLinkId?: string; // plink_xxx
+  paymentLinkUrl?: string; // short_url handed to the customer
+  razorpayRepairPaymentId?: string; // pay_xxx once captured
+  paidAt?: string;
   createdAt: string;
   updatedAt: string;
 }

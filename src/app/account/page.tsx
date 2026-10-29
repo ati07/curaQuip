@@ -672,7 +672,13 @@ export default function AccountPage() {
                           ? `₹${ticket.estimatedCost.toLocaleString('en-IN')} (Estimated)`
                           : 'Inspection Scheduled'}
                       </div>
-                      <div className="text-slate-500">6-Month Warranty Included</div>
+                      {ticket.repairPaymentStatus === 'Paid' ? (
+                        <div className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Paid
+                        </div>
+                      ) : (
+                        <div className="text-slate-500">6-Month Warranty Included</div>
+                      )}
                     </div>
                   </div>
 
@@ -688,7 +694,18 @@ export default function AccountPage() {
                     </div>
                   )}
 
-                  <div className="flex justify-end pt-1">
+                  <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+                    {ticket.repairPaymentStatus === 'Link Sent' && ticket.paymentLinkUrl && (
+                      <a
+                        href={ticket.paymentLinkUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-2 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-bold flex items-center gap-1.5"
+                      >
+                        Pay{ticket.paymentAmount ? ` ₹${ticket.paymentAmount.toLocaleString('en-IN')}` : ''} now
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </a>
+                    )}
                     <Link
                       href={`/repair?tab=track&ticket=${ticket.ticketNumber}`}
                       className="text-xs font-bold text-teal-800 hover:text-teal-900 flex items-center gap-1"

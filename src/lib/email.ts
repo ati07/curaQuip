@@ -5,7 +5,7 @@
  * server console so auth flows work end-to-end without a provider.
  */
 import 'server-only';
-import type { Order } from '@/types';
+import type { Order, RepairRequest } from '@/types';
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 
@@ -212,5 +212,59 @@ export function orderReceiptEmail(order: Order): { subject: string; html: string
      <p style="font-size:12px;color:#64748b;">Need help? Just reply to this email and our team will assist you.</p>`
   );
   const text = `Your Zimedcare order ${order.orderNumber} is confirmed. Total paid: ${total}. Track it at ${trackLink}`;
+  return { subject, html, text };
+}
+
+// ---------- Repair payment emails ----------
+
+/** Shared ticket summary block for both repair emails. */
+function repairSummary(repair: RepairRequest): string {
+  const row = (label: string, value: string) =>
+    value
+      ? `<tr><td style="padding:2px 0;color:#64748b;">${label}</td><td style="padding:2px 0;text-align:right;">${value}</td></tr>`
+      : '';
+  return `<table style="width:100%;border-collapse:collapse;font-size:14px;">
+    ${row('Ticket', repair.ticketNumber)}
+    ${row('Equipment', `${repair.equipmentType}${repair.brand ? ` · ${repair.brand}` : ''}`)}
+    ${row('Service', repair.serviceType)}
+    ${row('Amount', inr(repair.paymentAmount ?? repair.finalCost ?? repair.estimatedCost ?? 0))}
+  </table>`;
+}
+
+/** Sent to the store's support inbox when a repair's payment link is paid. */
+export function repairPaidAdminEmail(repair: RepairRequest): { subject: string; html: string; text: string } {
+  const amount = inr(repair.paymentAmount ?? repair.finalCost ?? repair.estimatedCost ?? 0);
+  const subject = `Repair ${repair.ticketNumber} paid — ${amount}`;
+  const adminLink = `${siteUrl()}/admin/repairs`;
+  const html = shell(
+    `Repair payment received — ${amount}`,
+    `<p>A repair payment link has been paid. Ticket details:</p>
+     ${repairSummary(repair)}
+     <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;">
+       <tr><td style="padding:2px 0;color:#64748b;">Customer</td><td style="padding:2px 0;text-align:right;">${repair.customerName || '—'}</td></tr>
+       <tr><td style="padding:2px 0;color:#64748b;">Phone</td><td style="padding:2px 0;text-align:right;">${repair.customerPhone || '—'}</td></tr>
+       ${repair.razorpayRepairPaymentId ? `<tr><td style="padding:2px 0;color:#64748b;">Payment ID</td><td style="padding:2px 0;text-align:right;">${repair.razorpayRepairPaymentId}</td></tr>` : ''}
+     </table>
+     ${button(adminLink, 'Open in admin console')}`
+  );
+  const text = `Repair ${repair.ticketNumber} paid (${amount}) by ${repair.customerName || repair.customerEmail}. Manage: ${adminLink}`;
+  return { subject, html, text };
+}
+
+/** Sent to the customer as a receipt once their repair payment link is paid. */
+export function repairReceiptEmail(repair: RepairRequest): { subject: string; html: string; text: string } {
+  const amount = inr(repair.paymentAmount ?? repair.finalCost ?? repair.estimatedCost ?? 0);
+  const subject = `Payment received for repair ${repair.ticketNumber}`;
+  const trackLink = `${siteUrl()}/account`;
+  const html = shell(
+    'Repair payment received',
+    `<p>Hi ${repair.customerName || 'there'},</p>
+     <p>We've received your payment of <b>${amount}</b> for repair ticket <b>${repair.ticketNumber}</b>. Thank you.</p>
+     <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">
+     ${repairSummary(repair)}
+     ${button(trackLink, 'View your repairs')}
+     <p style="font-size:12px;color:#64748b;">Need help? Just reply to this email and our team will assist you.</p>`
+  );
+  const text = `Payment of ${amount} received for repair ${repair.ticketNumber}. View it at ${trackLink}`;
   return { subject, html, text };
 }

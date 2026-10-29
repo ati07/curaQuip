@@ -69,6 +69,57 @@ export async function createRazorpayOrder(params: {
   return (await res.json()) as RazorpayOrder;
 }
 
+export interface RazorpayPaymentLink {
+  id: string;
+  short_url: string;
+  status: string;
+}
+
+/**
+ * Create a Razorpay Payment Link for an ad-hoc amount (used for repair quotes,
+ * which have no cart/order). Razorpay hosts the payment page and — with
+ * `notify` enabled — delivers the link to the customer over SMS + email.
+ *
+ * `amountPaise` must be an integer computed server-side from our own quote,
+ * never trusted from the client.
+ */
+export async function createPaymentLink(params: {
+  amountPaise: number;
+  description: string;
+  referenceId: string;
+  customer: { name?: string; email?: string; contact?: string };
+  callbackUrl?: string;
+  notes?: Record<string, string>;
+}): Promise<RazorpayPaymentLink> {
+  const { keyId, keySecret } = getKeys();
+  const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+
+  const res = await fetch(`${RZP_API}/payment_links`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${auth}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      amount: params.amountPaise,
+      currency: 'INR',
+      description: params.description,
+      reference_id: params.referenceId,
+      customer: params.customer,
+      notify: { sms: true, email: true },
+      reminder_enable: true,
+      ...(params.callbackUrl ? { callback_url: params.callbackUrl, callback_method: 'get' } : {}),
+      notes: params.notes,
+    }),
+  });
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error(`Razorpay payment link creation failed (${res.status}): ${detail}`);
+  }
+  return (await res.json()) as RazorpayPaymentLink;
+}
+
 /**
  * Verify the signature returned by Razorpay Checkout after a successful payment.
  * signature === HMAC_SHA256(`${orderId}|${paymentId}`, key_secret).

@@ -396,6 +396,50 @@ rotate/strip the seeded admin password in prod; a local test notification row
 
 ---
 
+## Session 2026-10-29 — Repair payment via Razorpay Payment Links
+
+**The gap:** repair pricing was removed from the public site (`2bdf58a`), so repairs are quoted
+manually by staff — but there was **no way to collect payment** on the quote. Phase 2c online
+payments only cover storefront purchases (hosted Checkout needs a cart/order). Added a Payment-Link
+flow that mirrors the existing order-payment architecture — **no new dependency, no DB migration**
+(payment state lives in the repair's jsonb `data` blob, like Razorpay ids on orders).
+
+- **Type** (`src/types/index.ts`): `RepairRequest` gained optional `repairPaymentStatus`
+  (`Unpaid`/`Link Sent`/`Paid`/`Failed`), `paymentAmount`, `razorpayPaymentLinkId`, `paymentLinkUrl`,
+  `razorpayRepairPaymentId`, `paidAt`. `RepairTrackingInfo` left unchanged (tracker stays read-only).
+- **Razorpay helper** (`src/lib/razorpay.ts`): new `createPaymentLink()` → `POST /v1/payment_links`
+  (same Basic-auth `fetch` pattern as `createRazorpayOrder`), `notify {sms,email}` on so Razorpay
+  delivers the link, `reference_id` = ticket, `callback_url` → the tracker, `notes.kind='repair'`.
+- **Repo** (`src/lib/repositories.ts`, `repairRepo`): `attachPaymentLink` (→ `Link Sent`),
+  `getByPaymentLinkId`, `markRepairPaid` (**idempotent**, verifies `expectedLinkId`, fans out
+  `notifyRepairPaid` via dynamic import past the guard — exactly-once), `markRepairPaymentFailed`.
+- **Create-link API** (`src/app/api/repairs/[id]/payment-link/route.ts`, new `POST`): rate-limited;
+  amount = `finalCost ?? estimatedCost` **server-side** (400 if none, 409 if already Paid). Staff-only
+  is automatic — `PUBLIC_POST` in `proxy.ts` is an **exact-match Set**, so this subpath falls through
+  to the default staff/admin rule. No proxy change.
+- **Webhook** (`src/app/api/payments/webhook/route.ts`): branches on a `payment_link` entity **before**
+  the order logic — `payment_link.paid` → `repairRepo.getByPaymentLinkId` → `markRepairPaid`; order
+  events unchanged. Still always 200 on a signed event; idempotent on replay.
+- **Notifications** (`src/lib/notifications.ts` + `src/lib/email.ts`): `notifyRepairPaid` = in-app
+  `REPAIR_PAID` feed row + admin alert + customer receipt, reusing the `shell`/`button` email helpers.
+- **Admin UI** (`src/app/admin/repairs/page.tsx`): Manage modal gained a **Payment** section —
+  status badge, "Generate & send payment link" (saves the quote first, then creates the link), a
+  copyable short-URL field, and a Paid state with the payment id.
+- **Customer UI** (`src/app/account/page.tsx`): repairs tab shows a **"Pay ₹X now"** button when a
+  link is pending and a **Paid** badge once settled (account only — tracker untouched, per decision).
+- **Service** (`src/services/index.ts`): `RepairService.createPaymentLink(id)`.
+
+**Dashboard step (ops):** subscribe the existing webhook to the **`payment_link.paid`** event
+(alongside `payment.captured` / `payment.failed` / `order.paid`). Reuses existing env — no new vars.
+
+**Verification:** `tsc --noEmit` clean; `npm run build` exit 0 with `/api/repairs/[id]/payment-link`
+registered; **live test-mode handshake** against `api.razorpay.com/v1/payment_links` returned a valid
+`plink_*` id + `short_url` (HTTP 200), confirming the request shape. Remaining manual checks (need a
+dev server + tunnel + auth cookie): full admin-generate → customer-pay → webhook-settle round-trip,
+and auth 401/403/200 on the new endpoint.
+
+---
+
 ### Security constraints (must hold)
 - **Raw card details are never stored** (PRD §31). Razorpay keys live in server env vars only.
 - Admin area: auth, RBAC, protected routes, session handling, input validation, rate limiting (PRD §43).

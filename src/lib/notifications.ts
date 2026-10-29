@@ -12,8 +12,14 @@
  */
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import { sendEmail, orderPaidAdminEmail, orderReceiptEmail } from '@/lib/email';
-import type { Order, SiteSettings } from '@/types';
+import {
+  sendEmail,
+  orderPaidAdminEmail,
+  orderReceiptEmail,
+  repairPaidAdminEmail,
+  repairReceiptEmail,
+} from '@/lib/email';
+import type { Order, RepairRequest, SiteSettings } from '@/types';
 
 /** Read the store's support email without importing the repository layer
  * (avoids a circular import, since repositories call into this module). */
@@ -78,5 +84,58 @@ export async function notifyOrderPaid(order: Order): Promise<void> {
     }
   } catch (err) {
     console.error(`[notify] Customer receipt email failed for ${order.orderNumber}:`, err);
+  }
+}
+
+/**
+ * Fire all repair-paid notifications. Mirrors notifyOrderPaid — safe to call
+ * from inside markRepairPaid (reached once per repair thanks to the idempotency
+ * guard there). Every channel is isolated so a provider outage can't roll back
+ * an already-settled payment.
+ */
+export async function notifyRepairPaid(repair: RepairRequest): Promise<void> {
+  const amount = repair.paymentAmount ?? repair.finalCost ?? repair.estimatedCost ?? 0;
+
+  // 0. In-app admin feed row (drives the console bell).
+  try {
+    await prisma.notification.create({
+      data: {
+        type: 'REPAIR_PAID',
+        title: `Repair paid — ₹${Number(amount).toLocaleString('en-IN')}`,
+        body: `${repair.ticketNumber} · ${repair.customerName || repair.customerEmail || 'Customer'}`,
+        link: '/admin/repairs',
+        data: {
+          repairId: repair.id,
+          ticketNumber: repair.ticketNumber,
+          amount,
+          customerName: repair.customerName ?? null,
+        },
+      },
+    });
+  } catch (err) {
+    console.error(`[notify] In-app notification failed for ${repair.ticketNumber}:`, err);
+  }
+
+  // 1. Admin alert.
+  try {
+    const to = await supportEmail();
+    if (to) {
+      const { subject, html, text } = repairPaidAdminEmail(repair);
+      await sendEmail({ to, subject, html, text });
+    } else {
+      console.warn(`[notify] No supportEmail configured — admin repair alert skipped for ${repair.ticketNumber}`);
+    }
+  } catch (err) {
+    console.error(`[notify] Admin repair email failed for ${repair.ticketNumber}:`, err);
+  }
+
+  // 2. Customer receipt.
+  try {
+    if (repair.customerEmail) {
+      const { subject, html, text } = repairReceiptEmail(repair);
+      await sendEmail({ to: repair.customerEmail, subject, html, text });
+    }
+  } catch (err) {
+    console.error(`[notify] Customer repair receipt failed for ${repair.ticketNumber}:`, err);
   }
 }
