@@ -411,7 +411,7 @@ export default function Header() {
 
               <Link
                 href="/shop?type=rental"
-                className="px-3 py-2 text-sm font-semibold text-teal-700 hover:text-teal-800 hover:bg-teal-50 rounded-lg transition-colors flex items-center gap-1 whitespace-nowrap"
+                className={`${navLinkClass(false)} flex items-center gap-1`}
               >
                 <Sparkles className="w-3.5 h-3.5 text-teal-600" /> Rent Equipment
               </Link>
@@ -532,7 +532,7 @@ export default function Header() {
               <Link
                 href="/shop?type=rental"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-2.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200"
+                className="p-2.5 rounded-xl bg-slate-100 text-slate-800 hover:bg-slate-200"
               >
                 Rent Equipment
               </Link>
