@@ -19,6 +19,7 @@ import {
   Layers,
   ArrowRight,
   Wrench,
+  ShoppingBag,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
@@ -102,7 +103,7 @@ export default function Header() {
 
   // Active-route detection for the primary desktop nav links. `/shop` must match
   // exactly so category/other routes don't light it up; the rest match the segment
-  // and any nested routes (e.g. /blog/[slug] keeps "Guides" active).
+  // and any nested routes.
   const isActive = (href: string) =>
     href === '/shop' ? pathname === '/shop' : pathname === href || pathname.startsWith(`${href}/`);
 
@@ -416,6 +417,13 @@ export default function Header() {
                 <Sparkles className="w-3.5 h-3.5 text-teal-600" /> Rent Equipment
               </Link>
 
+              <Link
+                href="/shop?type=buy"
+                className={`${navLinkClass(false)} flex items-center gap-1`}
+              >
+                <ShoppingBag className="w-3.5 h-3.5 text-teal-600" /> Buy Equipment
+              </Link>
+
               <Link href="/shop" className={navLinkClass(isActive('/shop'))}>
                 All Equipment
               </Link>
@@ -483,10 +491,6 @@ export default function Header() {
                 About Us
               </Link>
 
-              <Link href="/blog" className={navLinkClass(isActive('/blog'))}>
-                Guides
-              </Link>
-
               <Link href="/contact" className={navLinkClass(isActive('/contact'))}>
                 Contact
               </Link>
@@ -537,6 +541,13 @@ export default function Header() {
                 Rent Equipment
               </Link>
               <Link
+                href="/shop?type=buy"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="p-2.5 rounded-xl bg-slate-100 text-slate-800 hover:bg-slate-200"
+              >
+                Buy Equipment
+              </Link>
+              <Link
                 href="/shop"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="p-2.5 rounded-xl bg-slate-100 text-slate-800 hover:bg-slate-200"
@@ -585,7 +596,6 @@ export default function Header() {
               <div className="flex items-center justify-between text-xs text-slate-500 pt-2">
                 <Link href="/about" onClick={() => setIsMobileMenuOpen(false)}>About</Link>
                 <Link href="/faq" onClick={() => setIsMobileMenuOpen(false)}>FAQs</Link>
-                <Link href="/blog" onClick={() => setIsMobileMenuOpen(false)}>Care Guides</Link>
                 <Link href="/contact" onClick={() => setIsMobileMenuOpen(false)}>Contact</Link>
               </div>
             </div>
