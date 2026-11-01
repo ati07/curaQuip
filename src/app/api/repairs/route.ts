@@ -1,5 +1,5 @@
 import { repairRepo } from '@/lib/repositories';
-import { handle, created, ok } from '@/lib/api-helpers';
+import { handle, created, ok, unauthorized } from '@/lib/api-helpers';
 import { getSession } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -19,17 +19,19 @@ export async function GET() {
 }
 
 /**
- * POST /api/repairs — book a repair ticket. For a logged-in customer we bind
- * customerEmail to the session so the ticket always surfaces in their account
- * dashboard (tickets are owner-scoped by email), regardless of what the form
- * sends. ADMIN/STAFF may book on behalf of any customer, so their payload email
- * is left untouched.
+ * POST /api/repairs — book a repair ticket. Requires a session: guests must
+ * sign in first (the booking form enforces this too, but the API is the real
+ * gate). For a logged-in customer we bind customerEmail to the session so the
+ * ticket always surfaces in their account dashboard (tickets are owner-scoped
+ * by email), regardless of what the form sends. ADMIN/STAFF may book on behalf
+ * of any customer, so their payload email is left untouched.
  */
 export async function POST(req: Request) {
   return handle(async () => {
     const session = await getSession();
+    if (!session) return unauthorized('Sign in to book a repair request');
     const body = await req.json();
-    if (session && session.role !== 'ADMIN' && session.role !== 'STAFF') {
+    if (session.role !== 'ADMIN' && session.role !== 'STAFF') {
       body.customerEmail = session.email;
     }
     return created(await repairRepo.create(body));
