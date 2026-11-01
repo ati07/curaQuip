@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { RepairRequest, RepairPriority, RepairStatus, RepairTrackingInfo } from '@/types';
@@ -28,6 +28,7 @@ import {
 
 function RepairContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const preSelectedCategory = searchParams.get('category');
   const initialTab = searchParams.get('tab') === 'track' ? 'track' : 'book';
 
@@ -79,10 +80,22 @@ function RepairContent() {
     load();
   }, [preSelectedCategory]);
 
+  // AuthContext may hydrate `user` after mount, so backfill the contact fields
+  // once it's available. Name/phone only fill when still blank (don't clobber
+  // typing); email always tracks the account since the ticket is bound to it.
+  useEffect(() => {
+    if (!user) return;
+    setCustomerEmail(user.email || '');
+    setCustomerName((prev) => prev || user.name || '');
+    setCustomerPhone((prev) => prev || user.phone || '');
+  }, [user]);
+
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName || !customerPhone || !issueDescription) {
-      showToast('Please complete all required fields.', 'error');
+
+    if (!user) {
+      showToast('Please sign in to book a repair request', 'error');
+      router.push(`/auth/signin?redirect=/repair`);
       return;
     }
 
@@ -314,7 +327,7 @@ function RepairContent() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                          Equipment Category *
+                          Equipment Category
                         </label>
                         <select
                           value={equipmentType}
@@ -335,11 +348,10 @@ function RepairContent() {
 
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                          Brand / Manufacturer *
+                          Brand / Manufacturer
                         </label>
                         <input
                           type="text"
-                          required
                           value={brand}
                           onChange={(e) => setBrand(e.target.value)}
                           placeholder="e.g. Philips, ResMed, Paramount, Dräger, Karma"
@@ -363,10 +375,9 @@ function RepairContent() {
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                        Describe Fault / Symptoms *
+                        Describe Fault / Symptoms
                       </label>
                       <textarea
-                        required
                         rows={3}
                         value={issueDescription}
                         onChange={(e) => setIssueDescription(e.target.value)}
@@ -384,10 +395,9 @@ function RepairContent() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1.5">Contact Name *</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1.5">Contact Name</label>
                         <input
                           type="text"
-                          required
                           value={customerName}
                           onChange={(e) => setCustomerName(e.target.value)}
                           placeholder="e.g. Aarav Malhotra"
@@ -396,10 +406,9 @@ function RepairContent() {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1.5">Phone Number *</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1.5">Phone Number</label>
                         <input
                           type="tel"
-                          required
                           value={customerPhone}
                           onChange={(e) => setCustomerPhone(e.target.value)}
                           placeholder="+91 98000 00000"
@@ -413,18 +422,25 @@ function RepairContent() {
                           type="email"
                           value={customerEmail}
                           onChange={(e) => setCustomerEmail(e.target.value)}
+                          readOnly={!!user}
                           placeholder="name@email.com"
-                          className="w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-xs font-medium focus:border-teal-800 focus:outline-none"
+                          className={`w-full py-2.5 px-3 rounded-xl border border-slate-300 text-xs font-medium focus:border-teal-800 focus:outline-none ${
+                            user ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'
+                          }`}
                         />
+                        {user && (
+                          <p className="text-[11px] text-slate-400 mt-1">
+                            Ticket will be saved to your account so you can track it in your dashboard.
+                          </p>
+                        )}
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="sm:col-span-2">
-                        <label className="block text-xs font-bold text-slate-700 mb-1.5">Address Line *</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1.5">Address Line</label>
                         <input
                           type="text"
-                          required
                           value={address}
                           onChange={(e) => setAddress(e.target.value)}
                           placeholder="House/Flat No, Apartment, Street name"
@@ -433,24 +449,34 @@ function RepairContent() {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1.5">City *</label>
-                        <select
+                        <label className="block text-xs font-bold text-slate-700 mb-1.5">City</label>
+                        <input
+                          type="text"
                           value={city}
                           onChange={(e) => setCity(e.target.value)}
+                          placeholder="e.g. Bangalore"
                           className="w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-xs font-medium focus:border-teal-800 focus:outline-none"
-                        >
-                          <option value="Bangalore">Bangalore</option>
-                          <option value="Mumbai">Mumbai</option>
-                          <option value="Delhi NCR">Delhi NCR</option>
-                          <option value="Pune">Pune</option>
-                          <option value="Hyderabad">Hyderabad</option>
-                          <option value="Chennai">Chennai</option>
-                        </select>
+                        />
                       </div>
                     </div>
                   </div>
 
                   <div className="pt-4">
+                    {!user && (
+                      <div className="mb-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>
+                          Please{' '}
+                          <Link
+                            href="/auth/signin?redirect=/repair"
+                            className="font-bold underline hover:text-amber-900"
+                          >
+                            sign in
+                          </Link>{' '}
+                          to book a repair request and track its status.
+                        </span>
+                      </div>
+                    )}
                     <button
                       type="submit"
                       disabled={submitting}

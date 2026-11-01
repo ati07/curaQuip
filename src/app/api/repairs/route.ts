@@ -18,6 +18,20 @@ export async function GET() {
   });
 }
 
+/**
+ * POST /api/repairs — book a repair ticket. For a logged-in customer we bind
+ * customerEmail to the session so the ticket always surfaces in their account
+ * dashboard (tickets are owner-scoped by email), regardless of what the form
+ * sends. ADMIN/STAFF may book on behalf of any customer, so their payload email
+ * is left untouched.
+ */
 export async function POST(req: Request) {
-  return handle(async () => created(await repairRepo.create(await req.json())));
+  return handle(async () => {
+    const session = await getSession();
+    const body = await req.json();
+    if (session && session.role !== 'ADMIN' && session.role !== 'STAFF') {
+      body.customerEmail = session.email;
+    }
+    return created(await repairRepo.create(body));
+  });
 }
