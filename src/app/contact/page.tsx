@@ -55,7 +55,6 @@ export default function ContactPage() {
     phone: '',
     city: '',
     equipmentCategory: '',
-    brandModel: '',
     type: 'general' as EnquiryType,
     message: '',
   });
@@ -100,7 +99,6 @@ export default function ContactPage() {
         serviceType: form.serviceType,
         city: form.city,
         equipmentCategory: form.equipmentCategory,
-        brandModel: form.brandModel.trim() || undefined,
       });
 
       // Hand the enquiry off to WhatsApp with the details pre-filled.
@@ -113,7 +111,6 @@ export default function ContactPage() {
         `Email: ${form.email.trim()}`,
         `City / Hub: ${form.city}`,
         `Equipment: ${form.equipmentCategory}`,
-        form.brandModel.trim() ? `Brand & Model: ${form.brandModel.trim()}` : null,
         `Enquiry type: ${ENQUIRY_TYPES.find((t) => t.value === form.type)?.label ?? form.type}`,
         '',
         `${isRental ? 'Requirement' : 'Reported issue'}: ${form.message.trim()}`,
@@ -133,7 +130,6 @@ export default function ContactPage() {
         phone: '',
         city: '',
         equipmentCategory: '',
-        brandModel: '',
         type: 'general',
         message: '',
       });
@@ -324,16 +320,6 @@ export default function ContactPage() {
                       onChange={(e) => update('email', e.target.value)}
                       className="input"
                       placeholder="you@example.com"
-                    />
-                  </Field>
-
-                  <Field label="Brand & model name">
-                    <input
-                      type="text"
-                      value={form.brandModel}
-                      onChange={(e) => update('brandModel', e.target.value)}
-                      className="input"
-                      placeholder="e.g. Philips EverFlo, BPL Bed"
                     />
                   </Field>
 
