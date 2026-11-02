@@ -215,6 +215,62 @@ export function orderReceiptEmail(order: Order): { subject: string; html: string
   return { subject, html, text };
 }
 
+// ---------- Repair booking emails ----------
+
+/** Ticket detail block shown on the booking emails (no payment fields yet). */
+function repairBookingDetails(repair: RepairRequest): string {
+  const row = (label: string, value?: string) =>
+    value
+      ? `<tr><td style="padding:2px 0;color:#64748b;">${label}</td><td style="padding:2px 0;text-align:right;">${value}</td></tr>`
+      : '';
+  return `<table style="width:100%;border-collapse:collapse;font-size:14px;">
+    ${row('Ticket', repair.ticketNumber)}
+    ${row('Equipment', `${repair.equipmentType}${repair.brand ? ` · ${repair.brand}` : ''}`)}
+    ${row('Model / serial', repair.modelOrSerial)}
+    ${row('Service', repair.serviceType)}
+    ${row('Priority', repair.priority)}
+    ${row('City', repair.city)}
+  </table>`;
+}
+
+/** Sent to the store's support inbox the moment a repair ticket is booked. */
+export function repairBookedAdminEmail(repair: RepairRequest): { subject: string; html: string; text: string } {
+  const subject = `New repair request ${repair.ticketNumber} — ${repair.equipmentType}`;
+  const adminLink = `${siteUrl()}/admin/repairs`;
+  const html = shell(
+    'New repair request booked',
+    `<p>A customer has booked a repair request. Ticket details:</p>
+     ${repairBookingDetails(repair)}
+     <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">
+     <table style="width:100%;border-collapse:collapse;font-size:14px;">
+       <tr><td style="padding:2px 0;color:#64748b;">Customer</td><td style="padding:2px 0;text-align:right;">${repair.customerName || '—'}</td></tr>
+       <tr><td style="padding:2px 0;color:#64748b;">Phone</td><td style="padding:2px 0;text-align:right;">${repair.customerPhone || '—'}</td></tr>
+       <tr><td style="padding:2px 0;color:#64748b;">Email</td><td style="padding:2px 0;text-align:right;">${repair.customerEmail || '—'}</td></tr>
+     </table>
+     ${repair.issueDescription ? `<p style="margin:16px 0 4px;font-weight:700;color:#0f172a;">Reported issue</p><p style="margin:0;color:#334155;white-space:pre-wrap;">${repair.issueDescription}</p>` : ''}
+     ${button(adminLink, 'Open in admin console')}`
+  );
+  const text = `New repair request ${repair.ticketNumber} (${repair.equipmentType}) from ${repair.customerName || repair.customerEmail}. Manage: ${adminLink}`;
+  return { subject, html, text };
+}
+
+/** Sent to the customer to acknowledge their repair booking was received. */
+export function repairBookedCustomerEmail(repair: RepairRequest): { subject: string; html: string; text: string } {
+  const subject = `We've received your repair request ${repair.ticketNumber}`;
+  const trackLink = `${siteUrl()}/account`;
+  const html = shell(
+    'Repair request received',
+    `<p>Hi ${repair.customerName || 'there'},</p>
+     <p>Thanks for booking a repair with Zimedcare. Your request <b>${repair.ticketNumber}</b> has been received and our team will review it and get back to you with next steps.</p>
+     <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">
+     ${repairBookingDetails(repair)}
+     ${button(trackLink, 'Track your repair')}
+     <p style="font-size:12px;color:#64748b;">Need help? Just reply to this email and our team will assist you.</p>`
+  );
+  const text = `We've received your repair request ${repair.ticketNumber} (${repair.equipmentType}). Track it at ${trackLink}`;
+  return { subject, html, text };
+}
+
 // ---------- Repair payment emails ----------
 
 /** Shared ticket summary block for both repair emails. */

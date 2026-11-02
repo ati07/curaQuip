@@ -807,6 +807,17 @@ export const repairRepo = {
     await prisma.repairRequest.create({
       data: { id: request.id, ticketNumber: request.ticketNumber, status: request.status, isMockData: false, data: json(request) },
     });
+
+    // Fan out repair-booking notifications (in-app bell + admin/customer email).
+    // Dynamic import to avoid a circular dependency with the notifications module,
+    // and never allowed to throw — a notification failure must not fail a booking.
+    try {
+      const { notifyRepairBooked } = await import('@/lib/notifications');
+      await notifyRepairBooked(request);
+    } catch (err) {
+      console.error(`[repairRepo.create] notifyRepairBooked failed for ${request.ticketNumber}:`, err);
+    }
+
     return request;
   },
   async update(id: string, updates: Partial<RepairRequest>): Promise<RepairRequest | null> {

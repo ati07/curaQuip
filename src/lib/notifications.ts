@@ -16,9 +16,12 @@ import {
   sendEmail,
   orderPaidAdminEmail,
   orderReceiptEmail,
+  repairBookedAdminEmail,
+  repairBookedCustomerEmail,
   repairPaidAdminEmail,
   repairReceiptEmail,
 } from '@/lib/email';
+import { sendAdminWhatsApp } from '@/lib/whatsapp';
 import type { Order, RepairRequest, SiteSettings } from '@/types';
 
 /** Read the store's support email without importing the repository layer
@@ -85,6 +88,81 @@ export async function notifyOrderPaid(order: Order): Promise<void> {
   } catch (err) {
     console.error(`[notify] Customer receipt email failed for ${order.orderNumber}:`, err);
   }
+
+  // 3. WhatsApp ping to the admin number (CallMeBot — no-ops when unconfigured).
+  try {
+    await sendAdminWhatsApp(
+      `💰 Paid order ${order.orderNumber}\n` +
+        `₹${Number(total).toLocaleString('en-IN')}\n` +
+        `${order.customerName || order.customerEmail || 'Customer'}`
+    );
+  } catch (err) {
+    console.error(`[notify] Admin order WhatsApp failed for ${order.orderNumber}:`, err);
+  }
+}
+
+/**
+ * Fire all repair-booking notifications. Called from repairRepo.create right
+ * after the ticket is persisted — so the admin learns about a new request the
+ * moment it is booked, not only once a payment link is paid. Mirrors
+ * notifyRepairPaid: every channel is isolated so a notification outage can
+ * never fail the booking that triggered it.
+ */
+export async function notifyRepairBooked(repair: RepairRequest): Promise<void> {
+  // 0. In-app admin feed row (drives the console bell).
+  try {
+    await prisma.notification.create({
+      data: {
+        type: 'REPAIR_BOOKED',
+        title: `New repair request — ${repair.equipmentType}`,
+        body: `${repair.ticketNumber} · ${repair.customerName || repair.customerEmail || 'Customer'}`,
+        link: '/admin/repairs',
+        data: {
+          repairId: repair.id,
+          ticketNumber: repair.ticketNumber,
+          equipmentType: repair.equipmentType,
+          customerName: repair.customerName ?? null,
+        },
+      },
+    });
+  } catch (err) {
+    console.error(`[notify] In-app notification failed for ${repair.ticketNumber}:`, err);
+  }
+
+  // 1. Admin alert.
+  try {
+    const to = await supportEmail();
+    if (to) {
+      const { subject, html, text } = repairBookedAdminEmail(repair);
+      await sendEmail({ to, subject, html, text });
+    } else {
+      console.warn(`[notify] No supportEmail configured — admin repair-booking alert skipped for ${repair.ticketNumber}`);
+    }
+  } catch (err) {
+    console.error(`[notify] Admin repair-booking email failed for ${repair.ticketNumber}:`, err);
+  }
+
+  // 2. Customer acknowledgement.
+  try {
+    if (repair.customerEmail) {
+      const { subject, html, text } = repairBookedCustomerEmail(repair);
+      await sendEmail({ to: repair.customerEmail, subject, html, text });
+    }
+  } catch (err) {
+    console.error(`[notify] Customer repair-booking email failed for ${repair.ticketNumber}:`, err);
+  }
+
+  // 3. WhatsApp ping to the admin number (CallMeBot — no-ops when unconfigured).
+  try {
+    await sendAdminWhatsApp(
+      `🔧 New repair request ${repair.ticketNumber}\n` +
+        `${repair.equipmentType}${repair.brand ? ` · ${repair.brand}` : ''}\n` +
+        `${repair.customerName || repair.customerEmail || 'Customer'}` +
+        `${repair.customerPhone ? ` · ${repair.customerPhone}` : ''}`
+    );
+  } catch (err) {
+    console.error(`[notify] Admin repair-booking WhatsApp failed for ${repair.ticketNumber}:`, err);
+  }
 }
 
 /**
@@ -137,5 +215,16 @@ export async function notifyRepairPaid(repair: RepairRequest): Promise<void> {
     }
   } catch (err) {
     console.error(`[notify] Customer repair receipt failed for ${repair.ticketNumber}:`, err);
+  }
+
+  // 3. WhatsApp ping to the admin number (CallMeBot — no-ops when unconfigured).
+  try {
+    await sendAdminWhatsApp(
+      `💰 Repair paid ${repair.ticketNumber}\n` +
+        `₹${Number(amount).toLocaleString('en-IN')}\n` +
+        `${repair.customerName || repair.customerEmail || 'Customer'}`
+    );
+  } catch (err) {
+    console.error(`[notify] Admin repair-paid WhatsApp failed for ${repair.ticketNumber}:`, err);
   }
 }
