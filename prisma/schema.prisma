@@ -170,6 +170,15 @@ model RepairPackage {
   @@index([isMockData])
 }
 
+model CallbackRequest {
+  id        String   @id
+  status    String
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@index([status])
+}
+
 // Singleton site settings — one row (id = "site").
 model Settings {
   id   String @id @default("site")

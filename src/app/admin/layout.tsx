@@ -28,6 +28,7 @@ import {
   Megaphone,
   Settings,
   UserCog,
+  PhoneCall,
 } from 'lucide-react';
 
 const NAV_GROUPS: {
@@ -41,7 +42,7 @@ const NAV_GROUPS: {
       { href: '/admin/orders', label: 'Patient Orders', icon: ShoppingBag },
       { href: '/admin/rentals', label: 'Rental Operations', icon: Sparkles },
       { href: '/admin/repairs', label: 'Repairs & Servicing', icon: Wrench },
-      { href: '/admin/inventory', label: 'Fleet & Sanitization', icon: Layers },
+      { href: '/admin/inventory', label: 'Fleet & Sterilization', icon: Layers },
     ],
   },
   {
@@ -66,6 +67,7 @@ const NAV_GROUPS: {
     items: [
       { href: '/admin/payments', label: 'Payments', icon: CreditCard },
       { href: '/admin/enquiries', label: 'Enquiries', icon: Inbox },
+      { href: '/admin/callback-requests', label: 'Callback Requests', icon: PhoneCall },
       { href: '/admin/coupons', label: 'Coupons', icon: Ticket },
       { href: '/admin/promotions', label: 'Promotions', icon: Megaphone },
     ],

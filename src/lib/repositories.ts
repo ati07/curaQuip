@@ -28,6 +28,7 @@ import type {
   CartItem,
   Review,
   AdminNotification,
+  CallbackRequest,
 } from '@/types';
 import type { Prisma } from '@prisma/client';
 
@@ -912,6 +913,34 @@ export const repairRepo = {
     if (!existing) return null;
     if (existing.repairPaymentStatus === 'Paid') return existing;
     return this.update(id, { repairPaymentStatus: 'Failed' });
+  },
+};
+
+// ---------------- CALLBACK REQUESTS ----------------
+export const callbackRequestRepo = {
+  async getAll(): Promise<CallbackRequest[]> {
+    const rows = await prisma.callbackRequest.findMany({ orderBy: { createdAt: 'desc' } });
+    return rows.map((r) => r.data as unknown as CallbackRequest);
+  },
+  async create(input: Omit<CallbackRequest, 'id' | 'createdAt' | 'status'>): Promise<CallbackRequest> {
+    const cbr: CallbackRequest = {
+      ...(input as CallbackRequest),
+      id: `cbr-${Date.now()}`,
+      status: 'New',
+      createdAt: new Date().toISOString(),
+    };
+    await prisma.callbackRequest.create({
+      data: { id: cbr.id, status: cbr.status, data: json(cbr) },
+    });
+    return cbr;
+  },
+  async updateStatus(id: string, status: CallbackRequest['status']): Promise<CallbackRequest | null> {
+    const existing = await prisma.callbackRequest.findUnique({ where: { id } });
+    if (!existing) return null;
+    const cbr = existing.data as unknown as CallbackRequest;
+    cbr.status = status;
+    await prisma.callbackRequest.update({ where: { id }, data: { status, data: json(cbr) } });
+    return cbr;
   },
 };
 

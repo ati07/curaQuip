@@ -24,6 +24,7 @@ import {
   RepairServicePackage,
   RepairStatus,
   RepairTrackingInfo,
+  CallbackRequest,
 } from '@/types';
 
 async function apiGet<T>(path: string): Promise<T> {
@@ -364,5 +365,18 @@ export const RepairService = {
   // Razorpay also delivers the link to the customer over SMS + email.
   async createPaymentLink(id: string): Promise<{ shortUrl: string; status: string }> {
     return apiSend<{ shortUrl: string; status: string }>(`/api/repairs/${id}/payment-link`, 'POST');
+  },
+};
+
+// ---------------- CALLBACK REQUESTS ----------------
+export const CallbackRequestService = {
+  async getAll(): Promise<CallbackRequest[]> {
+    return apiGet<CallbackRequest[]>('/api/callback-requests');
+  },
+  async create(data: Omit<CallbackRequest, 'id' | 'createdAt' | 'status'>): Promise<CallbackRequest> {
+    return apiSend<CallbackRequest>('/api/callback-requests', 'POST', data);
+  },
+  async updateStatus(id: string, status: CallbackRequest['status']): Promise<CallbackRequest | null> {
+    return apiSend<CallbackRequest | null>(`/api/callback-requests/${id}`, 'PATCH', { status });
   },
 };

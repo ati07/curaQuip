@@ -247,6 +247,7 @@ export interface Order {
   rentalStartDate?: string;
   rentalDuration?: RentalDuration;
   notes?: string;
+  customerGstIn?: string;
   createdAt: string;
   updatedAt: string;
   deliveryTimeline: {
@@ -338,7 +339,7 @@ export interface FAQItem {
   id: string;
   question: string;
   answer: string;
-  category: 'Rentals' | 'Purchase & Delivery' | 'Maintenance & Sanitization' | 'Pricing & Security Deposit' | 'Support';
+  category: 'Rentals' | 'Purchase & Delivery' | 'Maintenance & Sterilization' | 'Pricing & Security Deposit' | 'Support';
   sortOrder: number;
   isActive: boolean;
 }
@@ -409,6 +410,7 @@ export interface SiteSettings {
   taxRate: number; // e.g. 0.12 (12%)
   announcementText: string;
   announcementActive: boolean;
+  showStockBadge: boolean;
 }
 
 /** In-app admin console notification (e.g. a new paid order). Named to avoid
@@ -491,6 +493,15 @@ export interface RepairTrackingInfo {
   city: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CallbackRequest {
+  id: string;
+  name: string;
+  mobile: string;
+  productInterest?: string;
+  status: 'New' | 'Contacted' | 'Resolved';
+  createdAt: string;
 }
 
 export interface RepairServicePackage {
