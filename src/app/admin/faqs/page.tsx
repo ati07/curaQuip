@@ -9,7 +9,7 @@ import { useToast } from '@/context/ToastContext';
 const CATEGORIES: FAQItem['category'][] = [
   'Rentals',
   'Purchase & Delivery',
-  'Maintenance & Sanitization',
+  'Maintenance & Sterilization',
   'Pricing & Security Deposit',
   'Support',
 ];

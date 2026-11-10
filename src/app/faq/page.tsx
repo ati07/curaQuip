@@ -50,7 +50,7 @@ export default function FAQPage() {
         <PageHero
           eyebrow="Help Centre"
           title="Frequently asked questions"
-          subtitle="Answers about rentals, delivery, sanitization, pricing, and support. Can't find what you're looking for? Reach out any time."
+          subtitle="Answers about rentals, delivery, sterilization, pricing, and support. Can't find what you're looking for? Reach out any time."
           crumbs={[{ label: 'Home', href: '/' }, { label: 'FAQ' }]}
         >
           <div className="mt-6 relative max-w-xl">

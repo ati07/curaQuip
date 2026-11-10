@@ -716,7 +716,7 @@ export default function HomePage() {
                 <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center mb-4">
                   <ShieldCheck className="w-6 h-6" />
                 </div>
-                <h3 className="text-base font-bold text-slate-900 mb-2">Hospital-Grade Sanitization</h3>
+                <h3 className="text-base font-bold text-slate-900 mb-2">Hospital-Grade Sterilization</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   Every machine undergoes our rigorous 7-stage biomedical sterilization cycle using hospital-grade
                   virucidal disinfectant. Cannulas, filters, and breathing circuits are 100% factory-sealed disposables.

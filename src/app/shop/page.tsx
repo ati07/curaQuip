@@ -387,7 +387,7 @@ function ShopContent() {
             <div className="p-4 rounded-2xl bg-teal-950 text-teal-100 text-xs space-y-2 border border-teal-800">
               <div className="flex items-center gap-2 font-bold text-white">
                 <ShieldCheck className="w-4 h-4 text-teal-400" />
-                Sanitization Guarantee
+                Sterilization Guarantee
               </div>
               <p className="text-[11px] text-teal-200/80 leading-relaxed">
                 All rental items undergo 7-stage virucidal disinfection and complete sensor calibration before

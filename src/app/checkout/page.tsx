@@ -53,6 +53,7 @@ export default function CheckoutPage() {
     paymentMethod: 'UPI' as 'UPI' | 'Card' | 'COD' | 'NetBanking',
     agreedToTerms: false,
     patientNotes: '',
+    gstNumber: '',
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -142,6 +143,7 @@ export default function CheckoutPage() {
         shippingAddress,
         billingAddress: shippingAddress,
         rentalStartDate: hasRentalItems ? formData.rentalStartDate : undefined,
+        customerGstIn: formData.gstNumber.trim() || undefined,
         notes: `${formData.patientNotes} (Floor: ${formData.floorNumber}, Elevator: ${
           formData.hasElevator ? 'Yes' : 'No'
         })`,
@@ -275,12 +277,11 @@ export default function CheckoutPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Email Address *
+                      Email Address
                     </label>
                     <input
                       type="email"
                       name="email"
-                      required
                       value={formData.email}
                       onChange={handleInputChange}
                       className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-slate-50 border border-slate-300 focus:bg-white focus:border-teal-600 outline-hidden font-medium"
@@ -297,6 +298,19 @@ export default function CheckoutPage() {
                       onChange={handleInputChange}
                       placeholder="e.g. Manipal Hospital / Dr. Sharma"
                       className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-slate-50 border border-slate-300 focus:bg-white focus:border-teal-600 outline-hidden font-medium"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      GST Number <span className="font-normal text-slate-400">(Optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="gstNumber"
+                      value={formData.gstNumber}
+                      onChange={handleInputChange}
+                      placeholder="e.g. 29ABCDE1234F1Z5"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-slate-50 border border-slate-300 focus:bg-white focus:border-teal-600 outline-hidden font-medium uppercase"
                     />
                   </div>
                 </div>
@@ -546,7 +560,7 @@ export default function CheckoutPage() {
                     />
                     <span>
                       I acknowledge and accept the <strong>Zimedcare Medical Rental Agreement</strong>,
-                      sanitization protocols, and understand security deposits are fully refunded upon equipment
+                      sterilization protocols, and understand security deposits are fully refunded upon equipment
                       return and inspection.
                     </span>
                   </label>
@@ -592,21 +606,11 @@ export default function CheckoutPage() {
                     </div>
                   )}
 
-                  <div className="flex justify-between">
-                    <span>Doorstep Assembly &amp; Demo:</span>
-                    <span className="font-bold text-slate-900">
-                      {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between">
-                    <span>GST (12%):</span>
-                    <span className="font-bold text-slate-900">₹{tax.toLocaleString('en-IN')}</span>
-                  </div>
-
                   <div className="flex justify-between text-base font-black text-slate-900 pt-3 border-t border-slate-200">
                     <span>Grand Total:</span>
-                    <span>₹{total.toLocaleString('en-IN')}</span>
+                    <div className="text-right">
+                      <span>₹{total.toLocaleString('en-IN')}</span>
+                    </div>
                   </div>
                 </div>
 

@@ -170,16 +170,6 @@ export default function CartDrawer() {
                     <span>-₹{discount.toLocaleString('en-IN')}</span>
                   </div>
                 )}
-                <div className="flex justify-between">
-                  <span>Delivery &amp; Installation</span>
-                  <span className="font-semibold text-slate-900">
-                    {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Estimated GST (12%)</span>
-                  <span className="font-semibold text-slate-900">₹{tax.toLocaleString('en-IN')}</span>
-                </div>
                 <div className="flex justify-between text-sm font-black text-slate-900 pt-2 border-t border-slate-200">
                   <span>Total Amount</span>
                   <span>₹{total.toLocaleString('en-IN')}</span>
@@ -188,7 +178,7 @@ export default function CartDrawer() {
 
               <div className="flex items-center gap-1.5 text-[11px] text-teal-800 bg-teal-50 p-2 rounded-lg border border-teal-100">
                 <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0" />
-                <span>Sanitized equipment guarantee &amp; free biomedical demo</span>
+                <span>Sterilized equipment guarantee &amp; free biomedical demo</span>
               </div>
 
               <div className="grid grid-cols-2 gap-2 pt-1">

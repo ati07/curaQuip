@@ -7,6 +7,7 @@ import { Heart, Eye, ShoppingCart, Star, CheckCircle, ShieldCheck } from 'lucide
 import { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
+import { useSettings } from '@/context/SettingsContext';
 import QuickViewModal from './QuickViewModal';
 
 interface ProductCardProps {
@@ -17,6 +18,7 @@ interface ProductCardProps {
 export default function ProductCard({ product, featuredBadge }: ProductCardProps) {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
+  const { settings } = useSettings();
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
 
   const primaryImage = product.images.find((img) => img.isPrimary) || product.images[0];
@@ -49,7 +51,7 @@ export default function ProductCard({ product, featuredBadge }: ProductCardProps
               Rental Only
             </span>
           )}
-          {product.inventory.quantity <= product.inventory.lowStockThreshold && product.inventory.quantity > 0 && (
+          {(settings?.showStockBadge ?? true) && product.inventory.quantity <= product.inventory.lowStockThreshold && product.inventory.quantity > 0 && (
             <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">
               Low Stock ({product.inventory.quantity})
             </span>

@@ -94,6 +94,11 @@ export default function InvoicePage({ params }: InvoicePageProps) {
   const bill = order.billingAddress ?? order.shippingAddress;
   const ship = order.shippingAddress;
   const grandTotal = order.totalAmount ?? order.total;
+
+  // Back-calculate GST components from the GST-inclusive grand total (5% = 2.5% CGST + 2.5% SGST)
+  const taxableValue = Math.round((grandTotal / 1.05) * 100) / 100;
+  const cgst = Math.round((taxableValue * 0.025) * 100) / 100;
+  const sgst = Math.round((taxableValue * 0.025) * 100) / 100;
   const isPaid = order.paymentStatus === 'Paid';
   const invoiceNo = `INV-${order.orderNumber}`;
   const invoiceDate = new Date(order.createdAt).toLocaleDateString('en-IN', {
@@ -136,6 +141,7 @@ export default function InvoicePage({ params }: InvoicePageProps) {
               {COMPANY.phone} • {COMPANY.email}
             </p>
             {COMPANY.cin && <p className="text-[11px] text-slate-500 mt-1">CIN: {COMPANY.cin}</p>}
+            <p className="text-[11px] text-slate-500 mt-1">GST No: {COMPANY.gstIn}</p>
           </div>
           <div className="sm:text-right shrink-0">
             <div className="text-lg font-black tracking-tight text-teal-700 uppercase">Invoice</div>
@@ -182,6 +188,12 @@ export default function InvoicePage({ params }: InvoicePageProps) {
                 <>
                   <br />
                   Email: {order.customerEmail}
+                </>
+              )}
+              {order.customerGstIn && (
+                <>
+                  <br />
+                  GST No: <span className="font-semibold text-slate-700">{order.customerGstIn}</span>
                 </>
               )}
             </p>
@@ -243,18 +255,21 @@ export default function InvoicePage({ params }: InvoicePageProps) {
                 <span className="font-medium">− {fmt(order.discount)}</span>
               </div>
             )}
+            <div className="flex justify-between text-slate-600 pt-2 mt-1 border-t border-slate-200">
+              <span>Taxable Value</span>
+              <span className="text-slate-900 font-medium">{fmt(taxableValue)}</span>
+            </div>
             <div className="flex justify-between text-slate-600">
-              <span>Delivery &amp; Assembly</span>
-              <span className="text-slate-900 font-medium">
-                {order.deliveryFee === 0 ? 'FREE' : fmt(order.deliveryFee)}
-              </span>
+              <span>CGST @ 2.5%</span>
+              <span className="text-slate-900 font-medium">{fmt(cgst)}</span>
+            </div>
+            <div className="flex justify-between text-slate-600">
+              <span>SGST @ 2.5%</span>
+              <span className="text-slate-900 font-medium">{fmt(sgst)}</span>
             </div>
             <div className="flex justify-between pt-2 mt-1 border-t border-slate-200 text-sm font-black text-slate-900">
               <span>Grand Total</span>
               <span>{fmt(grandTotal)}</span>
-            </div>
-            <div className="text-[10px] text-slate-400 text-right pt-0.5">
-              Amount inclusive of all applicable taxes
             </div>
           </div>
         </div>

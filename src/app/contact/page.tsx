@@ -76,7 +76,6 @@ export default function ContactPage() {
     e.preventDefault();
     if (
       !form.name.trim() ||
-      !form.email.trim() ||
       !form.phone.trim() ||
       !form.message.trim() ||
       !form.city ||
@@ -313,7 +312,7 @@ export default function ContactPage() {
                     </Field>
                   </div>
 
-                  <Field label="Email" required>
+                  <Field label="Email">
                     <input
                       type="email"
                       value={form.email}

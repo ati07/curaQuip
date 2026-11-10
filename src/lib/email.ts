@@ -148,7 +148,6 @@ function totalsBlock(order: Order): string {
   return `<table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;">
     ${row('Subtotal', inr(order.subtotal))}
     ${order.discount ? row('Discount', `− ${inr(order.discount)}`) : ''}
-    ${row('Delivery', order.deliveryFee ? inr(order.deliveryFee) : 'Free')}
     ${order.tax ? row('Tax', inr(order.tax)) : ''}
     ${row('Total paid', inr(order.total ?? order.totalAmount ?? 0), true)}
   </table>`;

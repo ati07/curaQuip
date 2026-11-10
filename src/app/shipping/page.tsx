@@ -7,7 +7,7 @@ export default function ShippingPage() {
     <PolicyPage
       title="Shipping & Delivery"
       eyebrow="Logistics"
-      intro="How and when your medical equipment reaches you — including installation, sanitization, and delivery timelines."
+      intro="How and when your medical equipment reaches you — including installation, sterilization, and delivery timelines."
       lastUpdated="1 September 2026"
       sections={[
         {
@@ -19,15 +19,9 @@ export default function ShippingPage() {
         {
           heading: 'Delivery Timelines',
           bullets: [
-            'In-stock equipment: dispatched within 24 hours, delivered in 2–4 business days.',
+            'In-stock equipment: dispatched within working hours, delivered in 2–4 business days.',
             'Rental equipment: same-day or next-day delivery in serviceable metro zones.',
             'Bulk and institutional orders: scheduled delivery coordinated by our team.',
-          ],
-        },
-        {
-          heading: 'Delivery Charges',
-          paragraphs: [
-            'A standard delivery fee applies to orders below the free-delivery threshold, which is displayed in your cart. Orders above the threshold qualify for free standard delivery.',
           ],
         },
         {
@@ -37,9 +31,9 @@ export default function ShippingPage() {
           ],
         },
         {
-          heading: 'Sanitization Guarantee',
+          heading: 'Sterilization Guarantee',
           paragraphs: [
-            'Every rental unit is professionally cleaned and sanitized before dispatch and sealed with a tamper-evident sanitization tag for your safety.',
+            'Every rental unit is professionally cleaned and sterilized before dispatch and sealed with a tamper-evident sterilization tag for your safety.',
           ],
         },
         {

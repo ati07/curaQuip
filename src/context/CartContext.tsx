@@ -234,11 +234,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  const deliveryFee = subtotal > 2000 || cart.length === 0 ? 0 : 150;
+  const deliveryFee = 0;
   const discount = appliedCoupon ? appliedCoupon.discount : 0;
   const taxableAmount = Math.max(0, subtotal - discount);
-  const tax = Math.round(taxableAmount * 0.12); // 12% GST
-  const total = Math.max(0, taxableAmount + deliveryFee + tax);
+  const tax = 0; // prices are GST-inclusive
+  const total = Math.max(0, taxableAmount);
 
   return (
     <CartContext.Provider

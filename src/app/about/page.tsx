@@ -26,7 +26,7 @@ const VALUES = [
   {
     icon: ShieldCheck,
     title: 'Safety First',
-    body: 'Every device is inspected, sanitized, and certified before it reaches a patient. Zero compromises on hygiene.',
+    body: 'Every device is inspected, sterilized, and certified before it reaches a patient. Zero compromises on hygiene.',
   },
   {
     icon: HeartPulse,
@@ -53,7 +53,7 @@ export default function AboutPage() {
         <PageHero
           eyebrow="About Zimedcare"
           title="Medical equipment, made accessible."
-          subtitle="Zimedcare Medical helps patients, caregivers, and healthcare providers buy, rent, and service trusted medical equipment — delivered safely, sanitized, and supported end to end."
+          subtitle="Zimedcare Medical helps patients, caregivers, and healthcare providers buy, rent, and service trusted medical equipment — delivered safely, sterilized, and supported end to end."
           crumbs={[{ label: 'Home', href: '/' }, { label: 'About Us' }]}
         />
 
@@ -137,7 +137,7 @@ export default function AboutPage() {
                 { icon: Users, title: 'Dedicated Account Manager', body: 'A single point of contact for procurement, billing, and support.' },
                 { icon: Truck, title: 'Managed Fleet Rentals', body: 'Scale equipment up or down with predictable monthly billing.' },
                 { icon: Wrench, title: 'Priority Servicing', body: 'Guaranteed response times and preventive maintenance schedules.' },
-                { icon: ShieldCheck, title: 'Compliance & Audit', body: 'Sanitization logs and service records for every unit.' },
+                { icon: ShieldCheck, title: 'Compliance & Audit', body: 'Sterilization logs and service records for every unit.' },
               ].map((f) => {
                 const Icon = f.icon;
                 return (

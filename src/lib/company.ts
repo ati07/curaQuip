@@ -18,6 +18,8 @@ export const COMPANY = {
 
   // Optional company identifier shown on the invoice when set.
   cin: process.env.NEXT_PUBLIC_COMPANY_CIN || '', // optional; hidden if empty
+
+  gstIn: '27BYSPS6246K1ZG',
 } as const;
 
 /** Composed one-line seller address for compact display. */

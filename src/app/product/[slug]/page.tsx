@@ -16,6 +16,7 @@ import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
+import { useSettings } from '@/context/SettingsContext';
 import {
   Star,
   ShieldCheck,
@@ -55,6 +56,7 @@ export default function ProductPage({ params }: ProductPageProps) {
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { showToast } = useToast();
   const { user, isAuthenticated } = useAuth();
+  const { settings } = useSettings();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
@@ -74,7 +76,7 @@ export default function ProductPage({ params }: ProductPageProps) {
 
   // Active Tab
   const [activeTab, setActiveTab] = useState<
-    'description' | 'specs' | 'features' | 'rental' | 'delivery' | 'warranty' | 'instructions' | 'reviews'
+    'description' | 'specs' | 'features' | 'rental' | 'delivery' | 'warranty' | 'reviews'
   >('description');
 
   // Review submission
@@ -90,7 +92,7 @@ export default function ProductPage({ params }: ProductPageProps) {
       setProduct(prod);
 
       if (prod) {
-        setOrderType(prod.rental.enabled ? 'rent' : 'buy');
+        setOrderType(prod.purchase.enabled ? 'buy' : 'rent');
         setReviewsList(prod.reviews || []);
         const allProds = await ProductService.getAll();
         const related = allProds
@@ -186,7 +188,7 @@ export default function ProductPage({ params }: ProductPageProps) {
     if (isExpress) {
       setPincodeStatus('⚡ Available for 2 to 4-hour Express Biomedical Delivery & Setup.');
     } else {
-      setPincodeStatus('✓ Delivery available within 24 hours via regional medical fleet.');
+      setPincodeStatus('✓ Delivery available within working hours via regional medical fleet.');
     }
   };
 
@@ -295,14 +297,16 @@ export default function ProductPage({ params }: ProductPageProps) {
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-white/95 text-teal-800 backdrop-blur-md shadow-xs border border-teal-100">
                   <ShieldCheck className="w-3.5 h-3.5 text-teal-600" /> Biomedical Tested
                 </span>
-                {product.inventory.quantity > 0 ? (
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-600" /> In Stock ({product.inventory.quantity} units)
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                    Dispatched on Demand
-                  </span>
+                {(settings?.showStockBadge ?? true) && (
+                  product.inventory.quantity > 0 ? (
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600" /> In Stock ({product.inventory.quantity} units)
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                      Dispatched on Demand
+                    </span>
+                  )
                 )}
               </div>
             </div>
@@ -344,22 +348,10 @@ export default function ProductPage({ params }: ProductPageProps) {
                 <ShieldCheck className="w-4 h-4 text-teal-600" />
                 Zimedcare Quality &amp; Sterilization Checklist
               </div>
-              <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
-                <div className="flex items-center gap-1.5 text-slate-700">
+              <div className="pt-1">
+                <div className="flex items-center gap-1.5 text-slate-700 text-[11px]">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>7-Stage Disinfection</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-slate-700">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Free Biomedical Demo</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-slate-700">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Factory Sealed Consumables</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-slate-700">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Instant Swap Guarantee</span>
+                  <span>Free Demo &amp; installation</span>
                 </div>
               </div>
             </div>
@@ -649,7 +641,6 @@ export default function ProductPage({ params }: ProductPageProps) {
                 ...(product.rental.enabled ? [{ key: 'rental', label: 'Rental Info' }] : []),
                 { key: 'delivery', label: 'Delivery & Setup' },
                 { key: 'warranty', label: 'Warranty & Support' },
-                { key: 'instructions', label: 'Usage & Safety' },
                 { key: 'reviews', label: `Reviews (${reviewsList.length})` },
               ] as { key: typeof activeTab; label: string }[]
             ).map((tab) => (
@@ -817,7 +808,7 @@ export default function ProductPage({ params }: ProductPageProps) {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {[
                     { icon: Truck, title: 'Express Metro Delivery', desc: '2–4 hour delivery & setup across major metro cities.' },
-                    { icon: MapPin, title: 'Pan-India Fleet', desc: 'Standard delivery within 24 hours via regional medical fleet.' },
+                    { icon: MapPin, title: 'Pan-India Fleet', desc: 'Standard delivery within working hours via regional medical fleet.' },
                     { icon: Wrench, title: 'Free Installation', desc: 'Certified biomedical engineer installs and demos the unit.' },
                   ].map((c, i) => {
                     const Icon = c.icon;
@@ -875,63 +866,6 @@ export default function ProductPage({ params }: ProductPageProps) {
               </div>
             )}
 
-            {/* Instructions Tab */}
-            {activeTab === 'instructions' && (
-              <div className="space-y-4 max-w-3xl">
-                <h3 className="text-base font-bold text-slate-900">Home Use &amp; Caregiver Guidelines</h3>
-                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
-                  <div className="font-bold flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4 text-amber-700" />
-                    Doctor Prescription Notice:
-                  </div>
-                  <p>
-                    Ensure pressure settings, oxygen flow rate (LPM), or bed articulation angles match the treating
-                    physician&apos;s written orders.
-                  </p>
-                </div>
-
-                {/* Product-specific usage instructions (from admin) */}
-                {product.usageInstructions?.trim() && (
-                  <div className="space-y-2 pt-2">
-                    <h4 className="text-sm font-bold text-slate-900">Usage Instructions</h4>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">
-                      {product.usageInstructions}
-                    </p>
-                  </div>
-                )}
-
-                {/* Product-specific safety information (from admin) */}
-                {product.safetyInformation?.trim() && (
-                  <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-2">
-                    <h4 className="text-sm font-bold text-rose-900 flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-rose-700" />
-                      Safety Information
-                    </h4>
-                    <p className="text-xs sm:text-sm text-rose-900/90 leading-relaxed whitespace-pre-line">
-                      {product.safetyInformation}
-                    </p>
-                  </div>
-                )}
-
-                {/* Generic fallback when the product has no custom usage/safety text */}
-                {!product.usageInstructions?.trim() && !product.safetyInformation?.trim() && (
-                  <div className="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed pt-2">
-                    <p>
-                      1. <strong>Installation &amp; Grounding:</strong> Ensure the unit is plugged into a grounded wall
-                      socket with continuous power or connected to an uninterrupted UPS backup system.
-                    </p>
-                    <p>
-                      2. <strong>Cleaning &amp; Care:</strong> Wipe external surfaces daily with non-abrasive antiseptic
-                      wipes. Never submerge motor housings or electrical controls in liquid.
-                    </p>
-                    <p>
-                      3. <strong>24/7 Helpline:</strong> If any alarm activates or if you have questions regarding
-                      operation, dial <strong>+91 7977336546</strong> immediately for live biomedical troubleshooting.
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
 
             {/* Reviews Tab */}
             {activeTab === 'reviews' && (

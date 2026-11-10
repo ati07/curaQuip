@@ -472,7 +472,7 @@ export default function Header() {
                       </Link>
                     ))}
                     <div className="col-span-3 pt-3 mt-1 border-t border-slate-100 flex items-center justify-between text-xs">
-                      <span className="text-slate-500 font-medium">All equipment sanitized &amp; calibrated</span>
+                      <span className="text-slate-500 font-medium">All equipment sterilized &amp; calibrated</span>
                       <Link
                         href="/shop"
                         onClick={() => setIsMegaMenuOpen(false)}

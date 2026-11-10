@@ -918,7 +918,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       { id: 'sp-102', name: 'Cycle Time', value: '12 sec inflation / 48 sec deflation' },
       { id: 'sp-103', name: 'Weight', value: '2.3 kg' },
     ],
-    delivery: { available: true, fee: 0, estimatedDays: 'Delivered with two pairs of sanitized reusable or disposable sleeves' },
+    delivery: { available: true, fee: 0, estimatedDays: 'Delivered with two pairs of reusable or disposable sleeves' },
     warranty: '2 Years Manufacturer Warranty',
     rating: 4.86,
     reviewsCount: 20,
@@ -1307,7 +1307,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       { id: 'sp-172', name: 'Weight Capacity', value: '120 kg' },
       { id: 'sp-173', name: 'Seat Width', value: '46 cm (18 inches)' },
     ],
-    delivery: { available: true, fee: 0, estimatedDays: 'Sanitized delivery with plastic hygienic wrap' },
+    delivery: { available: true, fee: 0, estimatedDays: 'Sterilized delivery with plastic hygienic wrap' },
     warranty: '1 Year Warranty',
     rating: 4.81,
     reviewsCount: 23,
@@ -1636,7 +1636,7 @@ export const INITIAL_ORDERS: Order[] = [
     createdAt: '2026-08-10T10:15:00Z',
     updatedAt: '2026-08-10T16:30:00Z',
     deliveryTimeline: [
-      { status: 'Confirmed', timestamp: '2026-08-10 10:20', description: 'Order verified and sanitized equipment assigned.' },
+      { status: 'Confirmed', timestamp: '2026-08-10 10:20', description: 'Order verified and equipment assigned.' },
       { status: 'Processing', timestamp: '2026-08-10 11:45', description: 'Biomedical inspection completed. Dispatched in delivery van.' },
       { status: 'Out for Delivery', timestamp: '2026-08-10 14:00', description: 'Technician on the way with hospital bed.' },
       { status: 'Delivered', timestamp: '2026-08-10 16:30', description: 'Assembled in bedroom, operational demo signed by customer.' },
@@ -1895,7 +1895,7 @@ Standard domestic mattresses are flat and rigid. Lifting a 70 kg patient upright
 * **5-Function Electric ICU Beds**: Add Hi-Lo vertical height elevation and Trendelenburg tilts. Vertical height adjustment is vital: lowering the mattress to 45cm lets frail patients safely step onto the floor without falling, while raising it to 75cm prevents nurses from hunching during wound dressings and sponge baths.
 
 ### When to Rent vs Buy
-For anticipated recoveries under 6 months (such as hip fractures or spinal surgery), renting saves up to 70% of upfront capital while ensuring free maintenance, sanitization, and equipment pickup upon complete recovery.`,
+For anticipated recoveries under 6 months (such as hip fractures or spinal surgery), renting saves up to 70% of upfront capital while ensuring free maintenance, sterilization, and equipment pickup upon complete recovery.`,
     featuredImage: 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?auto=format&fit=crop&w=1200&q=80',
     author: {
       name: 'Dr. Neha Kapoor',
@@ -1985,8 +1985,8 @@ export const INITIAL_FAQS: FAQItem[] = [
   },
   {
     id: 'faq-2',
-    category: 'Maintenance & Sanitization',
-    question: 'How is rental medical equipment sanitized between users?',
+    category: 'Maintenance & Sterilization',
+    question: 'How is rental medical equipment sterilized between users?',
     answer: 'Every machine follows our strict 7-Stage Biomedical Sterilization Protocol using hospital-grade virucidal disinfectants (EPA-registered). Air filters, oxygen tubing, cannula, and suction jars are 100% brand-new sterile disposables. Each unit is recalibrated on biomedical test benches and sealed in tamper-evident clinical wraps before dispatch.',
     sortOrder: 2,
     isActive: true,
@@ -2040,7 +2040,7 @@ export const INITIAL_BANNERS: Banner[] = [
   {
     id: 'ban-2',
     heading: 'Flexible Medical Rentals Starting at Just ₹50/Day',
-    description: 'No long-term commitments. Complete home recovery support with 100% sanitized equipment and 24/7 technical backup.',
+    description: 'No long-term commitments. Complete home recovery support with 100% sterilized equipment and 24/7 technical backup.',
     ctaText: 'Explore Rental Plans',
     ctaUrl: '/shop?type=rental',
     badge: 'Zero Maintenance Liability',
@@ -2124,6 +2124,7 @@ export const INITIAL_SETTINGS: SiteSettings = {
   taxRate: 0.12, // 12% GST standard
   announcementText: '✨ Express 2-hour medical equipment delivery active in Mumbai, Bangalore, Delhi NCR & Pune | 24/7 Clinical Support',
   announcementActive: true,
+  showStockBadge: true,
 };
 
 export const INITIAL_REPAIR_PACKAGES: RepairServicePackage[] = [
@@ -2161,7 +2162,7 @@ export const INITIAL_REPAIR_PACKAGES: RepairServicePackage[] = [
   },
   {
     id: 'rep-cpap-1',
-    title: 'CPAP / BiPAP Pressure Calibration & Sanitization',
+    title: 'CPAP / BiPAP Pressure Calibration & Sterilization',
     category: 'Respiratory & Sleep',
     description: 'Precision water-column manometer pressure calibration, heated humidifier chamber ultrasonic cleaning, and motor blower check.',
     turnaroundTime: '24 Hours',
@@ -2169,7 +2170,7 @@ export const INITIAL_REPAIR_PACKAGES: RepairServicePackage[] = [
     iconName: 'Activity',
     features: [
       'EPAP & IPAP pressure ramp-up accuracy verification',
-      'Deep medical-grade ozone/UV sanitization',
+      'Deep medical-grade ozone/UV sterilization',
       'Tubing leak & mask seal integrity analysis',
       'Compliance data SD-card diagnostic readout',
     ],

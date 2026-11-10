@@ -90,7 +90,7 @@ export default function OrderSuccessPage({ params }: OrderSuccessPageProps) {
 
           <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto mb-4">
             Your order <strong>{order.orderNumber}</strong> has been logged. Our biomedical delivery van is
-            being prepped with your sanitized equipment.
+            being prepped with your equipment.
           </p>
 
           <div className="inline-flex items-center gap-4 text-xs font-semibold text-slate-700 bg-slate-50 px-4 py-2 rounded-xl border border-slate-200">
@@ -114,18 +114,6 @@ export default function OrderSuccessPage({ params }: OrderSuccessPageProps) {
                 desc: 'Payment authorized and biomedical requisition created.',
                 time: new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                 done: true,
-              },
-              {
-                status: '7-Stage Hospital Sterilization',
-                desc: 'Equipment being virucidally sanitized and pressure-calibrated.',
-                time: 'In Progress',
-                done: true,
-              },
-              {
-                status: 'Biomedical Technician Dispatch',
-                desc: 'Technician on route with sealed consumables and battery backup.',
-                time: 'Expected within 2 hours',
-                done: false,
               },
               {
                 status: 'Doorstep Assembly & Demo',

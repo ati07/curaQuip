@@ -189,7 +189,7 @@ function RepairContent() {
                 </h1>
 
                 <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-                  Fast doorstep diagnostic, repair, and ultrasonic sanitization for oxygen concentrators, ICU beds,
+                  Fast doorstep diagnostic, repair, and ultrasonic sterilization for oxygen concentrators, ICU beds,
                   CPAP/BiPAP, patient monitors, and wheelchairs. Certified biomedical engineers.
                 </p>
               </div>

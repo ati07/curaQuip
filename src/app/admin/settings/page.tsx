@@ -163,46 +163,25 @@ export default function AdminSettingsPage() {
             <label className={labelCls}>Business Address</label>
             <textarea rows={2} className={inputCls} value={settings.address} onChange={(e) => set('address', e.target.value)} />
           </div>
+          <label className="flex items-center justify-between py-3 border-t border-slate-800">
+            <div>
+              <span className="text-sm text-slate-200">Show stock badge on product cards</span>
+              <p className="text-[10px] text-slate-500 mt-0.5">Displays a &quot;Low Stock&quot; badge on product listing cards.</p>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.showStockBadge ?? true}
+              onChange={(e) => set('showStockBadge', e.target.checked)}
+              className="accent-teal-500 w-5 h-5"
+            />
+          </label>
           <SaveBar saving={saving} onSave={saveSettings} />
         </div>
       )}
 
       {tab === 'delivery' && (
-        <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 space-y-4 max-w-2xl">
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label className={labelCls}>Standard Delivery Fee (₹)</label>
-              <input
-                type="number"
-                className={inputCls}
-                value={settings.deliveryFeeStandard}
-                onChange={(e) => set('deliveryFeeStandard', Number(e.target.value))}
-              />
-            </div>
-            <div>
-              <label className={labelCls}>Free Delivery Threshold (₹)</label>
-              <input
-                type="number"
-                className={inputCls}
-                value={settings.freeDeliveryThreshold}
-                onChange={(e) => set('freeDeliveryThreshold', Number(e.target.value))}
-              />
-            </div>
-            <div>
-              <label className={labelCls}>Tax Rate (e.g. 0.12 = 12%)</label>
-              <input
-                type="number"
-                step="0.01"
-                className={inputCls}
-                value={settings.taxRate}
-                onChange={(e) => set('taxRate', Number(e.target.value))}
-              />
-            </div>
-          </div>
-          <p className="text-[11px] text-slate-500">
-            Current tax rate applied at checkout: <span className="font-bold text-teal-400">{(settings.taxRate * 100).toFixed(0)}%</span>
-          </p>
-          <SaveBar saving={saving} onSave={saveSettings} />
+        <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 max-w-2xl">
+          <p className="text-xs text-slate-400">Delivery is free on all orders. Product prices are inclusive of all applicable taxes.</p>
         </div>
       )}
 

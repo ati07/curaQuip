@@ -226,18 +226,6 @@ export default function CartPage() {
                     </div>
                   )}
 
-                  <div className="flex justify-between">
-                    <span>Doorstep Setup &amp; Assembly:</span>
-                    <span className="font-bold text-slate-900">
-                      {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between">
-                    <span>Estimated GST (12%):</span>
-                    <span className="font-bold text-slate-900">₹{tax.toLocaleString('en-IN')}</span>
-                  </div>
-
                   <div className="flex justify-between text-base font-black text-slate-900 pt-3 border-t border-slate-200">
                     <span>Total Payable:</span>
                     <span>₹{total.toLocaleString('en-IN')}</span>
