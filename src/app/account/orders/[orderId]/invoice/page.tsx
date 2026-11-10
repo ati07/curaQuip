@@ -288,12 +288,16 @@ export default function InvoicePage({ params }: InvoicePageProps) {
         {/* Footer note */}
         <div className="mt-8 pt-5 border-t border-slate-200 flex flex-col sm:flex-row justify-between gap-4">
           <p className="text-[10px] text-slate-400 leading-relaxed max-w-xs">
-            This is a computer-generated invoice and does not require a physical signature. For billing
-            queries, contact {COMPANY.email} or {COMPANY.phone}.
+            This is a computer-generated invoice. For billing queries, contact {COMPANY.email} or {COMPANY.phone}.
           </p>
           <div className="sm:text-right">
             <div className="text-[11px] text-slate-500">For {COMPANY.legalName}</div>
-            <div className="mt-8 text-[11px] font-semibold text-slate-700 border-t border-slate-300 pt-1 inline-block">
+            <img
+              src="/Signature.jpeg"
+              alt="Authorised Signatory"
+              className="h-12 w-auto mt-1 ml-auto print:h-14"
+            />
+            <div className="text-[11px] font-semibold text-slate-700 border-t border-slate-300 pt-1 inline-block">
               Authorised Signatory
             </div>
           </div>
