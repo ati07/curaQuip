@@ -295,7 +295,7 @@ export default function InvoicePage({ params }: InvoicePageProps) {
             <img
               src="/Signature.jpeg"
               alt="Authorised Signatory"
-              className="h-12 w-auto mt-1 ml-auto print:h-14"
+              className="h-12 w-auto mt-1 ml-auto print:h-14 invert"
             />
             <div className="text-[11px] font-semibold text-slate-700 border-t border-slate-300 pt-1 inline-block">
               Authorised Signatory
