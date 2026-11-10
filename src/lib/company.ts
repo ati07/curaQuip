@@ -4,13 +4,13 @@
  * of truth for the registered business identity.
  */
 export const COMPANY = {
-  legalName: 'Zimedcare Medical Systems Ltd.',
+  legalName: 'MADINA MEDICAL SERVICES',
   brandName: 'Zimedcare',
-  addressLine1: 'Zimedcare Healthcare Complex',
-  addressLine2: 'Outer Ring Road',
-  city: 'Bangalore',
-  state: 'Karnataka',
-  postalCode: '560103',
+  addressLine1: 'SHNO.B/112, SHEETAL SHOPPING CENTER, B P ROAD',
+  addressLine2: 'NEAR SAIBABA MANDIR, Bhayandar East',
+  city: 'Mira Bhayandar',
+  state: 'Maharashtra',
+  postalCode: '401105',
   country: 'India',
   phone: '+91 7977336546',
   email: 'info@zimedcare.com',
