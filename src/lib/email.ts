@@ -5,7 +5,7 @@
  * server console so auth flows work end-to-end without a provider.
  */
 import 'server-only';
-import type { Order, RepairRequest } from '@/types';
+import type { Order, RepairRequest, CallbackRequest } from '@/types';
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 
@@ -303,6 +303,27 @@ export function repairPaidAdminEmail(repair: RepairRequest): { subject: string; 
      ${button(adminLink, 'Open in admin console')}`
   );
   const text = `Repair ${repair.ticketNumber} paid (${amount}) by ${repair.customerName || repair.customerEmail}. Manage: ${adminLink}`;
+  return { subject, html, text };
+}
+
+/** Sent to the store's support inbox when a callback request is submitted via the popup. */
+export function callbackRequestAdminEmail(cbr: CallbackRequest): { subject: string; html: string; text: string } {
+  const subject = `New callback request — ${cbr.name}`;
+  const adminLink = `${siteUrl()}/admin/callback-requests`;
+  const interestRow = cbr.productInterest
+    ? `<tr><td style="padding:2px 0;color:#64748b;">Interest</td><td style="padding:2px 0;text-align:right;">${cbr.productInterest}</td></tr>`
+    : '';
+  const html = shell(
+    'New callback request',
+    `<p>A visitor has requested a callback from your website.</p>
+     <table style="width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;">
+       <tr><td style="padding:4px 0;color:#64748b;">Name</td><td style="padding:4px 0;text-align:right;font-weight:700;color:#0f172a;">${cbr.name}</td></tr>
+       <tr><td style="padding:4px 0;color:#64748b;">Mobile</td><td style="padding:4px 0;text-align:right;font-weight:700;color:#0f172a;">${cbr.mobile}</td></tr>
+       ${interestRow}
+     </table>
+     ${button(adminLink, 'View in admin console')}`
+  );
+  const text = `New callback request from ${cbr.name} (${cbr.mobile})${cbr.productInterest ? `, interested in: ${cbr.productInterest}` : ''}. Manage: ${adminLink}`;
   return { subject, html, text };
 }
 

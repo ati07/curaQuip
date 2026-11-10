@@ -415,7 +415,7 @@ export interface SiteSettings {
 
 /** In-app admin console notification (e.g. a new paid order). Named to avoid
  * clashing with the DOM `Notification` global on the client. */
-export type AdminNotificationType = 'ORDER_PAID';
+export type AdminNotificationType = 'ORDER_PAID' | 'CALLBACK_REQUEST';
 
 export interface AdminNotification {
   id: string;

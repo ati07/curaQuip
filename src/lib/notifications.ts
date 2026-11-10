@@ -20,9 +20,10 @@ import {
   repairBookedCustomerEmail,
   repairPaidAdminEmail,
   repairReceiptEmail,
+  callbackRequestAdminEmail,
 } from '@/lib/email';
 import { sendAdminWhatsApp } from '@/lib/whatsapp';
-import type { Order, RepairRequest, SiteSettings } from '@/types';
+import type { Order, RepairRequest, CallbackRequest, SiteSettings } from '@/types';
 
 /** Read the store's support email without importing the repository layer
  * (avoids a circular import, since repositories call into this module). */
@@ -162,6 +163,50 @@ export async function notifyRepairBooked(repair: RepairRequest): Promise<void> {
     );
   } catch (err) {
     console.error(`[notify] Admin repair-booking WhatsApp failed for ${repair.ticketNumber}:`, err);
+  }
+}
+
+/**
+ * Fire all callback-request notifications. Called from the POST /api/callback-requests
+ * route right after the record is persisted. Every channel is isolated.
+ */
+export async function notifyCallbackRequest(cbr: CallbackRequest): Promise<void> {
+  // 0. In-app admin bell row.
+  try {
+    await prisma.notification.create({
+      data: {
+        type: 'CALLBACK_REQUEST',
+        title: `Callback request — ${cbr.name}`,
+        body: `${cbr.mobile}${cbr.productInterest ? ` · ${cbr.productInterest}` : ''}`,
+        link: '/admin/callback-requests',
+        data: { callbackId: cbr.id, name: cbr.name, mobile: cbr.mobile },
+      },
+    });
+  } catch (err) {
+    console.error(`[notify] In-app notification failed for callback ${cbr.id}:`, err);
+  }
+
+  // 1. Admin email (reads supportEmail from Settings — same as other notify functions).
+  try {
+    const to = await supportEmail();
+    if (to) {
+      const { subject, html, text } = callbackRequestAdminEmail(cbr);
+      await sendEmail({ to, subject, html, text });
+    } else {
+      console.warn(`[notify] No supportEmail configured — callback request alert skipped for ${cbr.id}`);
+    }
+  } catch (err) {
+    console.error(`[notify] Admin callback email failed for ${cbr.id}:`, err);
+  }
+
+  // 2. WhatsApp ping to the admin number (CallMeBot — no-ops when unconfigured).
+  try {
+    await sendAdminWhatsApp(
+      `📞 Callback request\n${cbr.name} · ${cbr.mobile}` +
+        (cbr.productInterest ? `\nInterest: ${cbr.productInterest}` : '')
+    );
+  } catch (err) {
+    console.error(`[notify] Admin callback WhatsApp failed for ${cbr.id}:`, err);
   }
 }
 
