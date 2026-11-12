@@ -22,7 +22,6 @@ import {
   Quote,
   Layers,
   HeartHandshake,
-  Activity,
   BedDouble,
   Accessibility,
   Wind,
@@ -100,36 +99,57 @@ function BannerHero({
   const active = index % banners.length;
   const banner = banners[active] ?? banners[0];
 
-  // Every banner shows the standard action buttons by default; only banners
-  // with their own configured `ctas` override this set.
   const ctas = banner.ctas && banner.ctas.length > 0 ? banner.ctas : DEFAULT_BANNER_CTAS;
 
-  // Position-based styling mirrors the original 3-button hero look.
   const ctaClassFor = (i: number) =>
     i === 0
-      ? 'bg-teal-500 hover:bg-teal-400 text-slate-950 shadow-xl shadow-teal-500/20'
+      ? 'bg-teal-500 hover:bg-teal-400 text-slate-950 shadow-xl shadow-teal-500/30'
       : i === 1
-        ? 'bg-slate-800/90 hover:bg-slate-700 text-white border border-slate-700'
-        : 'bg-teal-950/80 hover:bg-teal-900 text-teal-200 border border-teal-700/60';
+        ? 'bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-sm'
+        : 'bg-transparent hover:bg-white/10 text-white/80 border border-white/20';
 
   return (
     <>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        {/* Left Column: Banner messaging & CTA */}
-        <div className="lg:col-span-7 space-y-6">
+      {/* Full-bleed background image */}
+      <Image
+        src={banner.desktopImage}
+        alt={banner.heading}
+        fill
+        priority
+        sizes="100vw"
+        className="object-cover hidden sm:block"
+        referrerPolicy="no-referrer"
+      />
+      <Image
+        src={banner.mobileImage || banner.desktopImage}
+        alt={banner.heading}
+        fill
+        priority
+        sizes="100vw"
+        className="object-cover sm:hidden"
+        referrerPolicy="no-referrer"
+      />
+
+      {/* Dark gradient overlays for text legibility */}
+      <div className="absolute inset-0 bg-gradient-to-r from-black/88 via-black/55 to-black/15" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/25" />
+
+      {/* Content */}
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 sm:py-32 lg:py-36">
+        <div className="max-w-2xl space-y-6">
           {banner.badge && (
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/30 text-teal-300 text-xs font-semibold backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/40 text-teal-300 text-xs font-semibold backdrop-blur-sm">
               <ShieldCheck className="w-4 h-4 text-teal-400" />
               <span>{banner.badge}</span>
             </div>
           )}
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight sm:leading-none">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight text-white drop-shadow-lg">
             {banner.heading}
           </h1>
 
           {banner.description && (
-            <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
+            <p className="text-base sm:text-lg text-white/80 leading-relaxed max-w-xl">
               {banner.description}
             </p>
           )}
@@ -149,8 +169,8 @@ function BannerHero({
             </div>
           )}
 
-          {/* Trust Key Points (brand-level reassurance, shown under every banner) */}
-          <div className="grid grid-cols-3 gap-4 pt-6 border-t border-slate-800/80 text-xs text-slate-300">
+          {/* Trust key points */}
+          <div className="flex flex-wrap gap-x-6 gap-y-2 pt-4 border-t border-white/20 text-xs text-white/70">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
               <span>Zero Maintenance Liability</span>
@@ -165,38 +185,11 @@ function BannerHero({
             </div>
           </div>
         </div>
-
-        {/* Right Column: Banner Visual */}
-        <div className="lg:col-span-5 relative">
-          <div className="relative rounded-3xl overflow-hidden border border-slate-700/80 bg-slate-900/80 shadow-2xl shadow-teal-950/40">
-            <div className="relative aspect-4/3 sm:aspect-16/10">
-              <Image
-                src={banner.desktopImage}
-                alt={banner.heading}
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 40vw"
-                className="object-cover hidden sm:block"
-                referrerPolicy="no-referrer"
-              />
-              <Image
-                src={banner.mobileImage || banner.desktopImage}
-                alt={banner.heading}
-                fill
-                priority
-                sizes="100vw"
-                className="object-cover sm:hidden"
-                referrerPolicy="no-referrer"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
-            </div>
-          </div>
-        </div>
       </div>
 
-      {/* Carousel dots (only when more than one active banner) */}
+      {/* Carousel dots */}
       {banners.length > 1 && (
-        <div className="flex items-center justify-center gap-2 mt-10">
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
           {banners.map((b, i) => (
             <button
               key={b.id}
@@ -205,7 +198,7 @@ function BannerHero({
               aria-label={`Show banner ${i + 1}`}
               aria-current={i === active}
               className={`h-2 rounded-full transition-all ${
-                i === active ? 'w-6 bg-teal-400' : 'w-2 bg-slate-600 hover:bg-slate-500'
+                i === active ? 'w-6 bg-teal-400' : 'w-2 bg-white/50 hover:bg-white/80'
               }`}
             />
           ))}
@@ -278,120 +271,91 @@ export default function HomePage() {
         {/* 1. HERO SECTION */}
         <section
           id="hero-section"
-          className="relative bg-gradient-to-b from-teal-950 via-slate-900 to-slate-950 text-white overflow-hidden py-16 lg:py-24"
+          className="relative min-h-[85vh] flex items-center text-white overflow-hidden bg-slate-950"
         >
-          {/* Subtle Background Pattern */}
-          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#14b8a6_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
+          {activeBanners.length > 0 ? (
+            <BannerHero banners={activeBanners} index={heroIndex} onSelect={setHeroIndex} />
+          ) : (
+            <>
+              {/* Full-bleed background image */}
+              <Image
+                src="https://images.unsplash.com/photo-1586773860418-d37222d8fce3?auto=format&fit=crop&w=1920&q=80"
+                alt="Medical equipment repair and home care"
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover"
+                referrerPolicy="no-referrer"
+              />
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            {activeBanners.length > 0 ? (
-              <BannerHero banners={activeBanners} index={heroIndex} onSelect={setHeroIndex} />
-            ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-              {/* Left Column: Messaging & CTAs */}
-              <div className="lg:col-span-7 space-y-6">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/30 text-teal-300 text-xs font-semibold backdrop-blur-md">
-                  <ShieldCheck className="w-4 h-4 text-teal-400" />
-                  <span>ISO 13485 Biomedical Certified • 2-Hour Express Delivery</span>
-                </div>
+              {/* Dark gradient overlays */}
+              <div className="absolute inset-0 bg-gradient-to-r from-black/88 via-black/55 to-black/15" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/25" />
 
-                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight sm:leading-none">
-                  Medical Equipment, Delivered{' '}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-300 via-emerald-400 to-teal-200">
-                    When You Need It
-                  </span>
-                </h1>
-
-                <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
-                  Doorstep repair &amp; service for your medical equipment, plus trusted rentals and sales
-                  for home care, recovery, and critical care. Hospital beds, oxygen concentrators, ICU monitors,
-                  and mobility aids with free biomedical setup and continuous 24/7 technical support.
-                </p>
-
-                {/* Primary & Secondary CTAs */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
-                  <Link
-                    href="/repair"
-                    id="hero-repair-btn"
-                    className="py-3.5 px-6 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm shadow-xl shadow-teal-500/20 text-center transition-all flex items-center justify-center gap-2"
-                  >
-                    <Wrench className="w-4 h-4" /> Book Repair &amp; Service <ArrowRight className="w-4 h-4" />
-                  </Link>
-                  <Link
-                    href="/shop?type=rental"
-                    id="hero-rent-btn"
-                    className="py-3.5 px-6 rounded-2xl bg-slate-800/90 hover:bg-slate-700 text-white border border-slate-700 font-bold text-sm text-center transition-all flex items-center justify-center gap-2"
-                  >
-                    <Sparkles className="w-4 h-4 text-teal-400" /> Rent Equipment
-                  </Link>
-                  <Link
-                    href="/shop?type=buy"
-                    id="hero-shop-btn"
-                    className="py-3.5 px-6 rounded-2xl bg-teal-950/80 hover:bg-teal-900 text-teal-200 border border-teal-700/60 font-bold text-sm text-center transition-all flex items-center justify-center gap-2"
-                  >
-                    Buy Equipment
-                  </Link>
-                </div>
-
-                {/* Trust Key Points */}
-                <div className="grid grid-cols-3 gap-4 pt-6 border-t border-slate-800/80 text-xs text-slate-300">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
-                    <span>Zero Maintenance Liability</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
-                    <span>Sterilized Sealed Units</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
-                    <span>Flexible Monthly Plans</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column: Hero Visual Card */}
-              <div className="lg:col-span-5 relative">
-                <div className="relative rounded-3xl overflow-hidden border border-slate-700/80 bg-slate-900/80 shadow-2xl shadow-teal-950/40">
-                  <div className="relative aspect-4/3 sm:aspect-16/10">
-                    <Image
-                      src="https://images.unsplash.com/photo-1586773860418-d37222d8fce3?auto=format&fit=crop&w=1200&q=80"
-                      alt="Electric ICU Hospital Bed with Care Setup"
-                      fill
-                      priority
-                      className="object-cover"
-                      referrerPolicy="no-referrer"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-80" />
+              {/* Content */}
+              <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 sm:py-32 lg:py-36">
+                <div className="max-w-2xl space-y-6">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/40 text-teal-300 text-xs font-semibold backdrop-blur-sm">
+                    <ShieldCheck className="w-4 h-4 text-teal-400" />
+                    <span>ISO 13485 Biomedical Certified • 2-Hour Express Delivery</span>
                   </div>
 
-                  {/* Floating Stat Card */}
-                  <div className="p-6">
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-800 text-xs">
-                      <span className="text-teal-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                        <Activity className="w-3.5 h-3.5" /> Featured ICU Bed
-                      </span>
-                      <span className="text-slate-400">Paramount Care 5-Function</span>
+                  <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight text-white drop-shadow-lg">
+                    Medical Equipment,{' '}
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-300 via-emerald-400 to-teal-200">
+                      Delivered When You Need It
+                    </span>
+                  </h1>
+
+                  <p className="text-base sm:text-lg text-white/80 leading-relaxed max-w-xl">
+                    Doorstep repair &amp; service for your medical equipment, plus trusted rentals and sales
+                    for home care, recovery, and critical care — with free biomedical setup and 24/7 support.
+                  </p>
+
+                  {/* CTAs */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+                    <Link
+                      href="/repair"
+                      id="hero-repair-btn"
+                      className="py-3.5 px-6 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm shadow-xl shadow-teal-500/30 text-center transition-all flex items-center justify-center gap-2"
+                    >
+                      <Wrench className="w-4 h-4" /> Book Repair &amp; Service <ArrowRight className="w-4 h-4" />
+                    </Link>
+                    <Link
+                      href="/shop?type=rental"
+                      id="hero-rent-btn"
+                      className="py-3.5 px-6 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-sm font-bold text-sm text-center transition-all flex items-center justify-center gap-2"
+                    >
+                      <Sparkles className="w-4 h-4 text-teal-400" /> Rent Equipment
+                    </Link>
+                    <Link
+                      href="/shop?type=buy"
+                      id="hero-shop-btn"
+                      className="py-3.5 px-6 rounded-2xl bg-transparent hover:bg-white/10 text-white/80 border border-white/20 font-bold text-sm text-center transition-all flex items-center justify-center gap-2"
+                    >
+                      Buy Equipment
+                    </Link>
+                  </div>
+
+                  {/* Trust key points */}
+                  <div className="flex flex-wrap gap-x-6 gap-y-2 pt-4 border-t border-white/20 text-xs text-white/70">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
+                      <span>Zero Maintenance Liability</span>
                     </div>
-
-                    <div className="mt-4 flex items-baseline justify-between">
-                      <div>
-                        <div className="text-xs text-slate-400">Monthly Home Rental</div>
-                        <div className="text-2xl font-black text-white">₹9,500 <span className="text-xs font-normal text-slate-400">/mo</span></div>
-                      </div>
-                      <Link
-                        href="/product/5-function-electric-icu-hospital-bed"
-                        className="py-2 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs transition-colors"
-                      >
-                        View Bed Specs
-                      </Link>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
+                      <span>Sterilized Sealed Units</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
+                      <span>Flexible Monthly Plans</span>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-            )}
-          </div>
+            </>
+          )}
         </section>
 
         {/* 2. SHOP BY CATEGORY */}
