@@ -29,6 +29,7 @@ import {
   Settings,
   UserCog,
   PhoneCall,
+  Radio,
 } from 'lucide-react';
 
 const NAV_GROUPS: {
@@ -58,6 +59,7 @@ const NAV_GROUPS: {
     items: [
       { href: '/admin/blog', label: 'Blog & Articles', icon: FileText },
       { href: '/admin/banners', label: 'Homepage Banners', icon: ImageIcon },
+      { href: '/admin/marquee', label: 'Marquee Strip', icon: Radio },
       { href: '/admin/faqs', label: 'FAQ Manager', icon: HelpCircle },
       { href: '/admin/homepage', label: 'Homepage Sections', icon: Home },
     ],

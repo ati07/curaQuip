@@ -25,6 +25,7 @@ import {
   RepairStatus,
   RepairTrackingInfo,
   CallbackRequest,
+  MarqueeItem,
 } from '@/types';
 
 async function apiGet<T>(path: string): Promise<T> {
@@ -47,6 +48,10 @@ async function apiSend<T>(path: string, method: 'POST' | 'PATCH' | 'DELETE', bod
 export const ProductService = {
   async getAll(): Promise<Product[]> {
     return apiGet<Product[]>('/api/products');
+  },
+
+  async getBrands(): Promise<string[]> {
+    return apiGet<string[]>('/api/products/brands');
   },
 
   async getBySlug(slug: string): Promise<Product | null> {
@@ -270,6 +275,11 @@ export const CMSService = {
 
   async getBanners(): Promise<Banner[]> {
     return apiGet<Banner[]>('/api/banners');
+  },
+
+  async getMarqueeItems(): Promise<MarqueeItem[]> {
+    const all = await apiGet<MarqueeItem[]>('/api/marquee');
+    return all.filter((m) => m.isActive).sort((a, b) => a.sortOrder - b.sortOrder);
   },
 
   async saveBanner(banner: Omit<Banner, 'id'>, id?: string): Promise<Banner> {

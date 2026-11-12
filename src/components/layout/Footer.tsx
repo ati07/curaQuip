@@ -13,7 +13,9 @@ import {
   CheckCircle2,
   ArrowRight,
   HeartHandshake,
+  Phone,
 } from 'lucide-react';
+import { WORKSHOP_LOCATIONS } from '@/lib/company';
 import { useToast } from '@/context/ToastContext';
 
 export default function Footer() {
@@ -256,6 +258,34 @@ export default function Footer() {
                 </Link>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Workshop Locations */}
+        <div className="pt-10 mt-10 border-t border-slate-800/80">
+          <div className="flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider mb-6">
+            <MapPin className="w-4 h-4 text-teal-400" />
+            3 Physical Workshop Locations in India
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            {WORKSHOP_LOCATIONS.map((loc) => (
+              <div key={loc.city} className="space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-bold text-white">{loc.city}</span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-400 border border-teal-500/20">
+                    {loc.badge}
+                  </span>
+                </div>
+                <div className="text-xs text-teal-400 font-semibold">{loc.area}</div>
+                <p className="text-xs text-slate-400 leading-relaxed">{loc.address}</p>
+                <a
+                  href={`tel:${loc.phone.replace(/[^0-9+]/g, '')}`}
+                  className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-teal-400 transition-colors"
+                >
+                  <Phone className="w-3 h-3" /> {loc.phone}
+                </a>
+              </div>
+            ))}
           </div>
         </div>
 

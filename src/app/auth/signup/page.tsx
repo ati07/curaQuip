@@ -2,6 +2,7 @@
 
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useAuth } from '@/context/AuthContext';
 import {
   Lock,
@@ -81,16 +82,8 @@ function SignUpContent() {
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 text-slate-100 flex flex-col justify-between p-4 sm:p-6 lg:p-8">
       {/* Top Header Navigation */}
       <div className="max-w-7xl w-full mx-auto flex items-center justify-between py-2">
-        <Link href="/" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 rounded-2xl bg-teal-500 text-slate-950 flex items-center justify-center font-black text-base shadow-lg shadow-teal-500/20 group-hover:bg-teal-400 transition-colors">
-            CQ
-          </div>
-          <div>
-            <div className="font-black text-lg text-white tracking-tight leading-none">Zimedcare</div>
-            <div className="text-[10px] font-bold tracking-wider text-teal-400 uppercase mt-0.5">
-              Medical Systems
-            </div>
-          </div>
+        <Link href="/" aria-label="Zimedcare — home">
+          <Image src="/white-logo.png" alt="Zimedcare" width={310} height={84} className="h-10 w-auto" priority />
         </Link>
 
         <Link

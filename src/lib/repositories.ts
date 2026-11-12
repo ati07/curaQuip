@@ -29,6 +29,7 @@ import type {
   Review,
   AdminNotification,
   CallbackRequest,
+  MarqueeItem,
 } from '@/types';
 import type { Prisma } from '@prisma/client';
 
@@ -41,6 +42,16 @@ export const productRepo = {
   async getAll(): Promise<Product[]> {
     const rows = await prisma.product.findMany({ orderBy: { createdAt: 'desc' } });
     return rows.map((r) => r.data as unknown as Product);
+  },
+
+  async getBrands(): Promise<string[]> {
+    const rows = await prisma.product.findMany({
+      where: { status: 'published', brand: { not: undefined } },
+      select: { brand: true },
+      distinct: ['brand'],
+      orderBy: { brand: 'asc' },
+    });
+    return rows.map((r) => r.brand as string).filter(Boolean);
   },
 
   async getById(id: string): Promise<Product | null> {
@@ -602,6 +613,39 @@ export const bannerRepo = {
   },
   async delete(id: string): Promise<boolean> {
     await prisma.banner.delete({ where: { id } }).catch(() => null);
+    return true;
+  },
+};
+
+export const marqueeRepo = {
+  async getAll(): Promise<MarqueeItem[]> {
+    const rows = await prisma.marqueeItem.findMany({ orderBy: { sortOrder: 'asc' } });
+    return rows.map((r) => ({ ...(r.data as unknown as MarqueeItem), id: r.id, isActive: r.isActive, sortOrder: r.sortOrder }));
+  },
+  async getActive(): Promise<MarqueeItem[]> {
+    const rows = await prisma.marqueeItem.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } });
+    return rows.map((r) => ({ ...(r.data as unknown as MarqueeItem), id: r.id, isActive: r.isActive, sortOrder: r.sortOrder }));
+  },
+  async save(input: Omit<MarqueeItem, 'id'>, id?: string): Promise<MarqueeItem> {
+    if (id) {
+      const existing = await prisma.marqueeItem.findUnique({ where: { id } });
+      if (existing) {
+        const merged: MarqueeItem = { ...(existing.data as unknown as MarqueeItem), ...input, id };
+        await prisma.marqueeItem.update({
+          where: { id },
+          data: { isActive: merged.isActive ?? true, sortOrder: merged.sortOrder ?? 0, data: json(merged) },
+        });
+        return merged;
+      }
+    }
+    const item: MarqueeItem = { ...(input as MarqueeItem), id: `mq-${Date.now()}` };
+    await prisma.marqueeItem.create({
+      data: { id: item.id, isActive: item.isActive ?? true, sortOrder: item.sortOrder ?? 0, data: json(item) },
+    });
+    return item;
+  },
+  async delete(id: string): Promise<boolean> {
+    await prisma.marqueeItem.delete({ where: { id } }).catch(() => null);
     return true;
   },
 };

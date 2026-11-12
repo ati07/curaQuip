@@ -24,7 +24,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useAuth } from '@/context/AuthContext';
-import { Product, Category, SiteSettings } from '@/types';
+import { Product, Category, SiteSettings, MarqueeItem } from '@/types';
 import { ProductService, CategoryService, CMSService } from '@/services';
 import CartDrawer from '@/components/cart/CartDrawer';
 
@@ -38,6 +38,7 @@ export default function Header() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [marqueeItems, setMarqueeItems] = useState<MarqueeItem[]>([]);
 
   // Search & Autocomplete
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,14 +53,16 @@ export default function Header() {
 
   useEffect(() => {
     async function loadData() {
-      const [cats, prods, sets] = await Promise.all([
+      const [cats, prods, sets, mq] = await Promise.all([
         CategoryService.getAll(),
         ProductService.getAll(),
         CMSService.getSettings(),
+        CMSService.getMarqueeItems(),
       ]);
       setCategories(cats);
       setAllProducts(prods);
       setSettings(sets);
+      setMarqueeItems(mq);
     }
     loadData();
   }, []);
@@ -115,29 +118,23 @@ export default function Header() {
 
   return (
     <>
-      {/* Top Announcement Bar */}
-      {settings?.announcementActive && (
+      {/* Top Marquee Bar */}
+      {settings?.announcementActive && marqueeItems.length > 0 && (
         <div
           id="announcement-bar"
-          className="bg-slate-900 text-slate-200 text-xs py-2 px-4 border-b border-slate-800"
+          className="bg-slate-900 text-slate-200 text-xs py-2 border-b border-slate-800 overflow-hidden"
         >
-          <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2 min-w-0 text-slate-300">
-              <span className="hidden sm:inline-flex items-center gap-1 font-semibold text-teal-400 bg-teal-950/80 px-2 py-0.5 rounded border border-teal-800 text-[11px] shrink-0">
-                <Clock className="w-3 h-3" /> 24/7 Response
+          <div
+            className="flex items-center whitespace-nowrap"
+            style={{ animation: 'marquee-scroll 30s linear infinite', width: 'max-content' }}
+          >
+            {[...marqueeItems, ...marqueeItems].map((item, i) => (
+              <span key={i} className="inline-flex items-center gap-2 px-6 text-slate-300">
+                {item.emoji && <span>{item.emoji}</span>}
+                <span>{item.text}</span>
+                <span className="text-teal-500 mx-1">✦</span>
               </span>
-              <span className="truncate">{settings.announcementText}</span>
-            </div>
-
-            <div className="flex items-center gap-4 shrink-0 text-xs">
-              <a
-                href={`tel:${settings.emergencyPhone}`}
-                className="hidden md:flex items-center gap-1 font-bold text-teal-400 hover:text-teal-300 whitespace-nowrap"
-              >
-                <Phone className="w-3 h-3" />
-                Emergency Helpline: {settings.emergencyPhone}
-              </a>
-            </div>
+            ))}
           </div>
         </div>
       )}

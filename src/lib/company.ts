@@ -22,6 +22,31 @@ export const COMPANY = {
   gstIn: '27BYSPS6246K1ZG',
 } as const;
 
+/** Physical workshop / service locations shown in the footer and contact page. */
+export const WORKSHOP_LOCATIONS = [
+  {
+    city: 'Mumbai',
+    badge: 'Head Office',
+    area: 'Mira Road East',
+    address: 'SHNO.B/112, Sheetal Shopping Center, B P Road, Near Saibaba Mandir, Bhayandar East, Mira-Bhayandar, Maharashtra 401105',
+    phone: '+91 7977336546',
+  },
+  {
+    city: 'Pune',
+    badge: 'Branch',
+    area: 'Mangalwar Peth',
+    address: 'Ganesh Complex, 445, New Mangalwar Peth, 15 August Chowk, Pune – 411 011',
+    phone: '+91 7977336546',
+  },
+  {
+    city: 'Lucknow',
+    badge: 'Branch',
+    area: 'Chinhat',
+    address: 'Tiwari Ganj, Plot No. B-4, Opposite Prime Rose Villa, Chinhat, Lucknow, Uttar Pradesh 226028',
+    phone: '+91 7977336546',
+  },
+] as const;
+
 /** Composed one-line seller address for compact display. */
 export const COMPANY_ADDRESS_LINE = [
   COMPANY.addressLine1,

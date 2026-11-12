@@ -350,6 +350,14 @@ export interface BannerCta {
   url: string;
 }
 
+export interface MarqueeItem {
+  id: string;
+  text: string;
+  emoji?: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
 export interface Banner {
   id: string;
   heading: string;

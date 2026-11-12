@@ -127,6 +127,13 @@ model Banner {
   @@index([isMockData])
 }
 
+model MarqueeItem {
+  id        String  @id
+  isActive  Boolean @default(true)
+  sortOrder Int     @default(0)
+  data      Json
+}
+
 model Enquiry {
   id         String   @id
   status     String

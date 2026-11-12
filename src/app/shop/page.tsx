@@ -25,6 +25,7 @@ function ShopContent() {
   const router = useRouter();
   const initialType = searchParams.get('type'); // 'rental' or 'buy'
   const initialCategory = searchParams.get('category');
+  const initialBrand = searchParams.get('brand');
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -39,7 +40,7 @@ function ShopContent() {
       ? 'buy'
       : 'all'
   );
-  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [selectedBrands, setSelectedBrands] = useState<string[]>(initialBrand ? [initialBrand] : []);
   const [maxPrice, setMaxPrice] = useState<number>(150000);
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<string>('popular');

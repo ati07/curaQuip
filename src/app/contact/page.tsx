@@ -8,6 +8,7 @@ import { useToast } from '@/context/ToastContext';
 import { CMSService, CategoryService } from '@/services';
 import type { SiteSettings, Enquiry } from '@/types';
 import { Phone, Mail, MapPin, Clock, Loader2, CheckCircle2, Wrench, CalendarClock, MessageCircle } from 'lucide-react';
+import { WORKSHOP_LOCATIONS } from '@/lib/company';
 
 type EnquiryType = Enquiry['type'];
 type ServiceType = NonNullable<Enquiry['serviceType']>;
@@ -372,6 +373,38 @@ export default function ContactPage() {
                 </form>
               )}
             </div>
+          </div>
+        </div>
+        {/* Workshop Locations */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+          <div className="mb-6">
+            <div className="text-xs font-bold text-teal-700 uppercase tracking-wider mb-1">Our Workshops</div>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900">3 Physical Workshop Locations in India</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            {WORKSHOP_LOCATIONS.map((loc) => (
+              <div key={loc.city} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                    <MapPin className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="font-bold text-slate-900">{loc.city}</div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700">
+                      {loc.badge}
+                    </span>
+                  </div>
+                </div>
+                <div className="text-xs font-semibold text-teal-600">{loc.area}</div>
+                <p className="text-xs text-slate-600 leading-relaxed">{loc.address}</p>
+                <a
+                  href={`tel:${loc.phone.replace(/[^0-9+]/g, '')}`}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:text-teal-800 transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5" /> {loc.phone}
+                </a>
+              </div>
+            ))}
           </div>
         </div>
       </main>

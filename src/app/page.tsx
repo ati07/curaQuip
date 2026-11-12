@@ -6,8 +6,8 @@ import Image from 'next/image';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
-import { Product, Category, BlogPost, FAQItem, Banner } from '@/types';
-import { ProductService, CategoryService, BlogService, CMSService } from '@/services';
+import { Product, Category, FAQItem, Banner } from '@/types';
+import { ProductService, CategoryService, CMSService } from '@/services';
 import {
   ArrowRight,
   ShieldCheck,
@@ -27,6 +27,8 @@ import {
   Accessibility,
   Wind,
   HeartPulse,
+  Zap,
+  MessageCircle,
 } from 'lucide-react';
 
 /** Placeholder card shown in the category grid while data loads. */
@@ -213,14 +215,15 @@ function BannerHero({
   );
 }
 
+
 export default function HomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
   const [rentalProducts, setRentalProducts] = useState<Product[]>([]);
   const [bestSellers, setBestSellers] = useState<Product[]>([]);
-  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
   const [faqs, setFaqs] = useState<FAQItem[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [shopBrands, setShopBrands] = useState<string[]>([]);
   const [heroIndex, setHeroIndex] = useState(0);
   const [openFaqId, setOpenFaqId] = useState<string | null>('faq-1');
   const [loading, setLoading] = useState(true);
@@ -228,22 +231,22 @@ export default function HomePage() {
   useEffect(() => {
     async function loadData() {
       try {
-        const [cats, prods, rentals, sellers, posts, faqList, bannerList] = await Promise.all([
+        const [cats, prods, rentals, sellers, faqList, bannerList, brands] = await Promise.all([
           CategoryService.getAll(),
           ProductService.getFeatured(),
           ProductService.getRentalOnly(),
           ProductService.getBestSellers(),
-          BlogService.getAll(),
           CMSService.getFAQs(),
           CMSService.getBanners(),
+          ProductService.getBrands(),
         ]);
         setCategories(cats);
         setFeaturedProducts(prods);
         setRentalProducts(rentals);
         setBestSellers(sellers);
-        setBlogPosts(posts.slice(0, 3));
         setFaqs(faqList.slice(0, 5));
         setBanners(bannerList);
+        setShopBrands(brands);
       } finally {
         setLoading(false);
       }
@@ -474,112 +477,130 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 4. RENTAL EQUIPMENT SECTION & HOW IT WORKS */}
-        <section id="rental-highlight-section" className="py-20 bg-slate-900 text-white relative overflow-hidden">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center mb-16">
-              <div className="lg:col-span-6 space-y-4">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-300 text-xs font-semibold">
-                  <Sparkles className="w-3.5 h-3.5 text-teal-400" />
-                  <span>Cost-Effective Patient Care</span>
-                </div>
-                <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
-                  Why Buy When You Can Rent at 70% Less Cost?
-                </h2>
-                <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                  Most rehabilitation and post-operative recoveries last 1 to 6 months. Our flexible medical equipment
-                  rentals eliminate heavy upfront expenses while providing 100% free biomedical servicing, emergency
-                  swap guarantee, and easy return pickup when your patient is back on their feet.
-                </p>
-
-                <div className="grid grid-cols-2 gap-4 pt-2">
-                  <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700">
-                    <div className="text-2xl font-black text-teal-400">₹0</div>
-                    <div className="text-xs font-semibold text-white mt-0.5">Zero Maintenance Fee</div>
-                    <div className="text-[11px] text-slate-400 mt-1">
-                      Free filter replacements, periodic calibration, and technical servicing.
-                    </div>
-                  </div>
-                  <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700">
-                    <div className="text-2xl font-black text-emerald-400">100%</div>
-                    <div className="text-xs font-semibold text-white mt-0.5">Deposit Refund Guarantee</div>
-                    <div className="text-[11px] text-slate-400 mt-1">
-                      Security deposit returned within 48 hours upon pickup verification.
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-2">
-                  <Link
-                    href="/shop?type=rental"
-                    className="inline-flex items-center gap-2 py-3 px-6 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs transition-colors shadow-lg shadow-teal-500/20"
-                  >
-                    Browse Rental Fleet ({rentalProducts.length}+ devices) <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </div>
+        {/* 4. EMERGENCY REPAIR & RENTAL RESPONSE */}
+        <section id="emergency-response-section" className="py-16 sm:py-20 bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-5 bg-[radial-gradient(#14b8a6_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div className="text-center max-w-3xl mx-auto space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 text-xs font-bold">
+                <Zap className="w-3.5 h-3.5" /> 24/7 Emergency Response
               </div>
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight">
+                Emergency Repair &amp; Rental Response
+              </h2>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto">
+                Medical equipment failure can&apos;t wait. Connect directly with our certified biomedical technicians for immediate diagnosis, doorstep repair, or same-day rental delivery.
+              </p>
 
-              {/* How Rental Works - 5 Progressive Steps */}
-              <div className="lg:col-span-6 bg-slate-800/60 p-6 sm:p-8 rounded-3xl border border-slate-700/80 backdrop-blur-md">
-                <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                  <CalendarCheck className="w-5 h-5 text-teal-400" />
-                  How Equipment Rental Works
-                </h3>
+              <a
+                href="tel:+917977336546"
+                className="inline-flex items-center gap-3 py-4 px-8 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-2xl sm:text-3xl transition-all shadow-2xl shadow-teal-500/30"
+              >
+                <PhoneCall className="w-7 h-7" /> +91 79773 36546
+              </a>
 
-                <div className="space-y-4">
-                  {[
-                    {
-                      step: '1',
-                      title: 'Select Equipment & Rental Plan',
-                      desc: 'Choose from Daily, Weekly, Monthly, 3-Month, 6-Month, or 1-Year plans with dynamic pricing.',
-                    },
-                    {
-                      step: '2',
-                      title: 'Enter Patient Address & Notes',
-                      desc: 'Specify floor number, elevator access, or specific clinical setup preferences.',
-                    },
-                    {
-                      step: '3',
-                      title: 'Confirm Order & Security Deposit',
-                      desc: 'Complete payment securely via UPI, Card, NetBanking, or select Cash on Delivery.',
-                    },
-                    {
-                      step: '4',
-                      title: 'Express Delivery & Assembly',
-                      desc: 'Biomedical technician delivers within 2-4 hours, sanitizes the unit, and demonstrates operation.',
-                    },
-                    {
-                      step: '5',
-                      title: 'Flexible Extension or Free Pickup',
-                      desc: 'Extend your duration anytime through your customer portal, or click to schedule doorstep collection.',
-                    },
-                  ].map((s) => (
-                    <div key={s.step} className="flex items-start gap-4">
-                      <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-500/40 text-teal-300 font-black text-xs flex items-center justify-center shrink-0">
-                        {s.step}
-                      </div>
-                      <div>
-                        <div className="text-xs sm:text-sm font-bold text-white">{s.title}</div>
-                        <div className="text-xs text-slate-400 mt-0.5">{s.desc}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                <Link
+                  href="/repair"
+                  className="py-3 px-6 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm flex items-center gap-2 transition-colors shadow-lg"
+                >
+                  <Wrench className="w-4 h-4" /> Book Repair Now <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  href="/shop?type=rental"
+                  className="py-3 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 font-bold text-sm flex items-center gap-2 transition-colors"
+                >
+                  <Sparkles className="w-4 h-4 text-teal-400" /> Rent Equipment
+                </Link>
+                <a
+                  href="https://wa.me/917977336546"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-3 px-6 rounded-xl bg-green-700 hover:bg-green-600 text-white font-bold text-sm flex items-center gap-2 transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" /> WhatsApp Tech
+                </a>
               </div>
             </div>
+          </div>
+        </section>
 
-            {/* Popular Rentals Grid */}
-            <div className="pt-8 border-t border-slate-800">
-              <div className="text-xs font-bold text-teal-400 uppercase tracking-wider mb-6">
-                Most Requested Rental Devices
+        {/* 4b. REPAIRING ALL LEADING MEDICAL EQUIPMENT */}
+        <section id="brands-serviced-section" className="py-16 sm:py-20 bg-slate-50 border-y border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center max-w-2xl mx-auto mb-12">
+              <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
+                Multi-Brand Expertise
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {loading && rentalProducts.length === 0
-                  ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
-                  : rentalProducts.slice(0, 4).map((product) => (
-                      <ProductCard key={product.id} product={product} featuredBadge="Rental Ready" />
-                    ))}
+              <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
+                Repairing All Leading Medical Equipment
+              </h2>
+              <p className="text-sm text-slate-500 mt-3 leading-relaxed">
+                Our certified biomedical engineers are trained on the full range of leading brands and models across all equipment categories.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {shopBrands.map((brand) => (
+                <Link
+                  key={brand}
+                  href={`/shop?brand=${encodeURIComponent(brand)}`}
+                  className="group flex items-center gap-3 p-4 rounded-2xl border border-slate-200 hover:border-teal-500/50 hover:shadow-md bg-white transition-all"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0 group-hover:bg-teal-100 transition-colors">
+                    <Wrench className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-slate-900 group-hover:text-teal-700 transition-colors leading-tight">
+                      {brand}
+                    </div>
+                    <div className="text-[11px] text-slate-500">View equipment &rarr;</div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            <div className="text-center mt-10 space-y-2">
+              <p className="text-sm text-slate-700">
+                <span className="text-teal-700 font-bold">{shopBrands.length} Brands</span> in our catalog
+              </p>
+              <Link
+                href="/shop"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:text-teal-800"
+              >
+                Browse All Equipment <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* 4c. MOST REQUESTED RENTAL DEVICES */}
+        <section id="rental-devices-section" className="py-16 sm:py-20 bg-white border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
+              <div>
+                <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
+                  Flexible Rental Plans
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
+                  Most Requested Rental Devices
+                </h2>
               </div>
+              <Link
+                href="/shop?type=rental"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:text-teal-800 group"
+              >
+                Browse Full Rental Fleet
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {loading && rentalProducts.length === 0
+                ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
+                : rentalProducts.slice(0, 4).map((product) => (
+                    <ProductCard key={product.id} product={product} featuredBadge="Rental Ready" />
+                  ))}
             </div>
           </div>
         </section>
@@ -864,77 +885,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 9. LATEST BLOG / CLINICAL GUIDES */}
-        <section id="blog-preview-section" className="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
-            <div>
-              <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
-                Clinical Care Bulletins
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
-                Latest Patient Care Guides
-              </h2>
-            </div>
-            <Link
-              href="/blog"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:text-teal-800 group"
-            >
-              View All Articles
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {loading && blogPosts.length === 0
-              ? Array.from({ length: 3 }).map((_, i) => <BlogCardSkeleton key={i} />)
-              : blogPosts.map((post) => (
-              <div
-                key={post.id}
-                className="group flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden hover:border-teal-500/50 hover:shadow-lg transition-all"
-              >
-                <Link href={`/blog/${post.slug}`} className="relative aspect-16/10 bg-slate-100 overflow-hidden">
-                  <Image
-                    src={post.featuredImage}
-                    alt={post.title}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    referrerPolicy="no-referrer"
-                  />
-                  <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-slate-900 shadow-xs">
-                    {post.category}
-                  </span>
-                </Link>
-
-                <div className="p-5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <div className="text-[11px] text-slate-500 font-medium mb-1.5">
-                      {post.publishedAt} • {post.readingTime}
-                    </div>
-                    <Link
-                      href={`/blog/${post.slug}`}
-                      className="font-bold text-sm sm:text-base text-slate-900 group-hover:text-teal-700 transition-colors line-clamp-2 mb-2"
-                    >
-                      {post.title}
-                    </Link>
-                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed mb-4">
-                      {post.excerpt}
-                    </p>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-700">{post.author.name}</span>
-                    <Link
-                      href={`/blog/${post.slug}`}
-                      className="font-bold text-teal-700 hover:text-teal-800 flex items-center gap-1"
-                    >
-                      Read Guide <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
 
         {/* 10. CONTACT / EMERGENCY SUPPORT CTA */}
         <section id="contact-cta-section" className="bg-teal-900 text-white py-14">
