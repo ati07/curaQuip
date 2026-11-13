@@ -118,10 +118,11 @@ export default function CallbackPopup() {
           {step === 'form' ? (
             <form onSubmit={handleSubmit} className="space-y-3" noValidate>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="cb-name" className="block text-xs font-bold text-slate-700 mb-1">
                   Full Name <span className="text-rose-500">*</span>
                 </label>
                 <input
+                  id="cb-name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -131,10 +132,11 @@ export default function CallbackPopup() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="cb-mobile" className="block text-xs font-bold text-slate-700 mb-1">
                   Mobile Number <span className="text-rose-500">*</span>
                 </label>
                 <input
+                  id="cb-mobile"
                   type="tel"
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
@@ -144,10 +146,11 @@ export default function CallbackPopup() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="cb-interest" className="block text-xs font-bold text-slate-700 mb-1">
                   Equipment / Interest <span className="text-slate-400 font-normal">(optional)</span>
                 </label>
                 <select
+                  id="cb-interest"
                   value={productInterest}
                   onChange={(e) => setProductInterest(e.target.value)}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 transition bg-white"

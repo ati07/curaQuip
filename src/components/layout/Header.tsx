@@ -220,6 +220,7 @@ export default function Header() {
                                 src={img?.url || 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?auto=format&fit=crop&w=200&q=80'}
                                 alt={item.name}
                                 fill
+                                sizes="48px"
                                 className="object-cover"
                                 referrerPolicy="no-referrer"
                               />
@@ -260,7 +261,7 @@ export default function Header() {
                 href="/wishlist"
                 id="header-wishlist-btn"
                 className="relative p-2.5 rounded-xl text-slate-700 hover:text-rose-600 hover:bg-slate-100 transition-colors"
-                title="Saved Equipment"
+                aria-label={wishlist.length > 0 ? `Wishlist — ${wishlist.length} saved items` : 'Wishlist'}
               >
                 <Heart className="w-5 h-5" />
                 {wishlist.length > 0 && (
@@ -276,7 +277,7 @@ export default function Header() {
                 type="button"
                 onClick={() => setIsCartDrawerOpen(true)}
                 className="relative p-2.5 rounded-xl text-slate-700 hover:text-teal-700 hover:bg-slate-100 transition-colors flex items-center gap-1.5"
-                title="View Shopping Cart"
+                aria-label={cartCount > 0 ? `Shopping cart — ${cartCount} items` : 'Shopping cart'}
               >
                 <ShoppingCart className="w-5 h-5" />
                 {cartCount > 0 && (
@@ -293,6 +294,9 @@ export default function Header() {
                   type="button"
                   onClick={() => setIsAccountMenuOpen(!isAccountMenuOpen)}
                   className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 transition-colors"
+                  aria-label={user ? `Account: ${user.name.split(' ')[0]}` : 'Sign in to your account'}
+                  aria-expanded={isAccountMenuOpen}
+                  aria-haspopup="true"
                 >
                   <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 text-xs font-bold shrink-0">
                     {user?.name ? user.name.charAt(0) : <User className="w-4 h-4" />}
@@ -454,6 +458,7 @@ export default function Header() {
                             src={cat.image}
                             alt={cat.name}
                             fill
+                            sizes="40px"
                             className="object-cover group-hover/item:scale-110 transition-transform"
                             referrerPolicy="no-referrer"
                           />

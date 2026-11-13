@@ -219,10 +219,12 @@ export default function Footer() {
 
             <form onSubmit={handleSubscribe} className="space-y-2 mb-4">
               <div className="relative">
+                <label htmlFor="footer-newsletter-email" className="sr-only">Email address</label>
                 <input
+                  id="footer-newsletter-email"
                   type="email"
                   required
-                  placeholder="Your doctor or email..."
+                  placeholder="Your email address..."
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-hidden focus:border-teal-400"

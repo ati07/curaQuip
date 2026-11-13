@@ -129,16 +129,18 @@ export default function CartDrawer() {
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                            aria-label={`Decrease quantity of ${item.product.name}`}
                             className="px-2 py-0.5 text-xs text-slate-600 hover:bg-slate-100 font-bold"
                           >
                             -
                           </button>
-                          <span className="px-2 py-0.5 text-xs font-semibold text-slate-800">
+                          <span className="px-2 py-0.5 text-xs font-semibold text-slate-800" aria-label={`Quantity: ${item.quantity}`}>
                             {item.quantity}
                           </span>
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                            aria-label={`Increase quantity of ${item.product.name}`}
                             className="px-2 py-0.5 text-xs text-slate-600 hover:bg-slate-100 font-bold"
                           >
                             +

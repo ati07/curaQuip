@@ -59,7 +59,7 @@ export default function ProductCard({ product, featuredBadge }: ProductCardProps
     <>
       <div
         id={`product-card-${product.id}`}
-        className="group relative flex flex-col bg-white rounded-2xl border border-slate-200 hover:border-teal-500/50 hover:shadow-xl hover:shadow-teal-900/5 transition-all duration-300 overflow-hidden"
+        className="group relative flex flex-col bg-white rounded-2xl border border-slate-200 hover:border-teal-500/50 hover:shadow-xl hover:shadow-teal-900/5 transition-[border-color,box-shadow] duration-300 overflow-hidden"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
       >
@@ -242,6 +242,7 @@ export default function ProductCard({ product, featuredBadge }: ProductCardProps
               <Link
                 id={`rent-btn-${product.id}`}
                 href={`/product/${product.slug}`}
+                aria-label={`Rent ${product.name}`}
                 className="py-2 px-2.5 rounded-xl text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition-colors flex items-center justify-center gap-1"
               >
                 Rent Now
@@ -249,6 +250,7 @@ export default function ProductCard({ product, featuredBadge }: ProductCardProps
             ) : (
               <Link
                 href={`/product/${product.slug}`}
+                aria-label={`View details for ${product.name}`}
                 className="py-2 px-2.5 rounded-xl text-xs font-medium border bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 transition-colors flex items-center justify-center text-center"
               >
                 View Details
@@ -260,6 +262,7 @@ export default function ProductCard({ product, featuredBadge }: ProductCardProps
                 id={`buy-btn-${product.id}`}
                 type="button"
                 onClick={() => addToCart(product, 'buy', undefined, 1)}
+                aria-label={`Add ${product.name} to cart`}
                 className="py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition-colors flex items-center justify-center gap-1 shadow-sm"
               >
                 <ShoppingCart className="w-3.5 h-3.5" />
@@ -268,6 +271,7 @@ export default function ProductCard({ product, featuredBadge }: ProductCardProps
             ) : (
               <Link
                 href={`/product/${product.slug}`}
+                aria-label={`View details for ${product.name}`}
                 className="py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white text-center transition-colors flex items-center justify-center"
               >
                 View Details

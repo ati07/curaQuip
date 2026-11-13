@@ -386,13 +386,14 @@ export default function HomePage() {
                 key={cat.id}
                 href={`/category/${cat.slug}`}
                 id={`cat-card-${cat.slug}`}
-                className="group flex flex-col bg-white rounded-2xl border border-slate-200 hover:border-teal-500/50 hover:shadow-lg hover:shadow-teal-900/5 transition-all p-3 sm:p-4 text-center overflow-hidden"
+                className="group flex flex-col bg-white rounded-2xl border border-slate-200 hover:border-teal-500/50 hover:shadow-lg hover:shadow-teal-900/5 transition-[border-color,box-shadow] p-3 sm:p-4 text-center overflow-hidden"
               >
                 <div className="relative aspect-square w-full rounded-xl bg-slate-100 overflow-hidden mb-3">
                   <Image
                     src={cat.image}
                     alt={cat.name}
                     fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 20vw, 120px"
                     className="object-cover group-hover:scale-110 transition-transform duration-500"
                     referrerPolicy="no-referrer"
                   />
