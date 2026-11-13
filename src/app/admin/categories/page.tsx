@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Plus, Edit2, Trash2, X, Save, Loader2, Layers, GripVertical, UploadCloud } from 'lucide-react';
-import type { Category } from '@/types';
+import type { Category, ProductFAQ, SEOMetadata } from '@/types';
 import { CategoryService } from '@/services';
 import { useToast } from '@/context/ToastContext';
 import { ACCEPTED_CONTENT_TYPES, MAX_BYTES, contentTypeForFile, mediaTypeFor } from '@/lib/media';
@@ -25,6 +25,9 @@ const emptyForm = (sortOrder: number): FormState => ({
   sortOrder,
   isActive: true,
   subCategories: [],
+  longDescription: '',
+  faqs: [],
+  seo: { metaTitle: '', metaDescription: '' },
 });
 
 const inputCls =
@@ -40,6 +43,7 @@ export default function AdminCategoriesPage() {
   const [form, setForm] = useState<FormState>(emptyForm(0));
   const [slugTouched, setSlugTouched] = useState(false);
   const [subInput, setSubInput] = useState('');
+  const [newFaq, setNewFaq] = useState({ question: '', answer: '' });
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -58,6 +62,7 @@ export default function AdminCategoriesPage() {
     setEditingId(null);
     setForm(emptyForm(categories.length));
     setSlugTouched(false);
+    setNewFaq({ question: '', answer: '' });
     setModalOpen(true);
   };
 
@@ -66,8 +71,9 @@ export default function AdminCategoriesPage() {
     const { id, productCount, ...rest } = c;
     void id;
     void productCount;
-    setForm(rest);
+    setForm({ ...emptyForm(c.sortOrder), ...rest });
     setSlugTouched(true);
+    setNewFaq({ question: '', answer: '' });
     setModalOpen(true);
   };
 
@@ -405,6 +411,91 @@ export default function AdminCategoriesPage() {
                 />
                 Active (visible on storefront)
               </label>
+
+              {/* Long Description */}
+              <div>
+                <label className={labelCls}>Long Description <span className="text-slate-500 font-normal">(optional — rich category intro for SEO)</span></label>
+                <textarea
+                  rows={3}
+                  className={inputCls}
+                  value={form.longDescription ?? ''}
+                  onChange={(e) => set('longDescription', e.target.value)}
+                  placeholder="Detailed description of this equipment category, its clinical use cases, and who it's for…"
+                />
+              </div>
+
+              {/* SEO */}
+              <div className="pt-2 border-t border-slate-800 space-y-3">
+                <p className="text-xs font-bold text-teal-400">SEO</p>
+                <div>
+                  <label className={labelCls}>Meta Title</label>
+                  <input
+                    className={inputCls}
+                    value={(form.seo as SEOMetadata | undefined)?.metaTitle ?? ''}
+                    onChange={(e) => set('seo', { ...(form.seo ?? { metaTitle: '', metaDescription: '' }), metaTitle: e.target.value })}
+                    placeholder="Defaults to auto-generated title"
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Meta Description</label>
+                  <textarea
+                    rows={2}
+                    className={inputCls}
+                    value={(form.seo as SEOMetadata | undefined)?.metaDescription ?? ''}
+                    onChange={(e) => set('seo', { ...(form.seo ?? { metaTitle: '', metaDescription: '' }), metaDescription: e.target.value })}
+                    placeholder="Defaults to auto-generated description"
+                  />
+                </div>
+              </div>
+
+              {/* FAQs */}
+              <div className="pt-2 border-t border-slate-800 space-y-3">
+                <p className="text-xs font-bold text-teal-400">FAQs <span className="text-slate-500 font-normal">(appear in Google AI Overviews)</span></p>
+                {(form.faqs ?? []).length > 0 && (
+                  <div className="space-y-2">
+                    {(form.faqs ?? []).map((faq) => (
+                      <div key={faq.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-xs font-semibold text-white">{faq.question}</p>
+                          <button
+                            type="button"
+                            onClick={() => set('faqs', (form.faqs ?? []).filter((f) => f.id !== faq.id))}
+                            className="shrink-0 p-1 rounded text-rose-400"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <p className="text-[11px] text-slate-400">{faq.answer}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <input
+                  className={inputCls}
+                  value={newFaq.question}
+                  onChange={(e) => setNewFaq((f) => ({ ...f, question: e.target.value }))}
+                  placeholder="Question"
+                />
+                <textarea
+                  rows={2}
+                  className={inputCls}
+                  value={newFaq.answer}
+                  onChange={(e) => setNewFaq((f) => ({ ...f, answer: e.target.value }))}
+                  placeholder="Answer"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!newFaq.question.trim() || !newFaq.answer.trim()) return;
+                    const faq: ProductFAQ = { id: `faq-${Date.now()}`, question: newFaq.question.trim(), answer: newFaq.answer.trim() };
+                    set('faqs', [...(form.faqs ?? []), faq]);
+                    setNewFaq({ question: '', answer: '' });
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-400 font-bold text-xs"
+                >
+                  + Add FAQ
+                </button>
+              </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
                 <button

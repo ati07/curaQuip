@@ -81,6 +81,14 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const hasBuy = product.purchase?.enabled && product.purchase?.salePrice > 0;
   const hasRental = product.rental?.enabled;
 
+  const specsAsProperties = Array.isArray(product.specifications)
+    ? product.specifications.map((spec) => ({
+        '@type': 'PropertyValue',
+        name: spec.name,
+        value: spec.value,
+      }))
+    : [];
+
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -89,6 +97,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     description: product.shortDescription || product.description,
     sku: product.sku,
     brand: { '@type': 'Brand', name: product.brand },
+    ...(specsAsProperties.length > 0 && { additionalProperty: specsAsProperties }),
     ...(product.rating > 0 && {
       aggregateRating: {
         '@type': 'AggregateRating',
@@ -111,6 +120,18 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     },
   };
 
+  const faqPageJsonLd = product.faqs && product.faqs.length > 0
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: product.faqs.map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+        })),
+      }
+    : null;
+
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -132,6 +153,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
+      {faqPageJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd) }}
+        />
+      )}
       <ProductPageClient product={product} relatedProducts={relatedProducts} />
     </>
   );

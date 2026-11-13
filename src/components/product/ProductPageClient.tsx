@@ -25,13 +25,14 @@ import {
   CalendarCheck,
   Wrench,
   FileText,
-  AlertCircle,
   Clock,
   Sparkles,
   MapPin,
   Play,
   Box,
   Download,
+  HelpCircle,
+  ChevronDown,
 } from 'lucide-react';
 
 interface ProductPageClientProps {
@@ -67,6 +68,7 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
   const [newReviewRating, setNewReviewRating] = useState(5);
   const [newReviewComment, setNewReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [openFaqId, setOpenFaqId] = useState<string | null>(null);
 
   const mediaItems = getProductMedia(product);
   const currentMedia = mediaItems[activeImageIdx] || mediaItems[0];
@@ -842,6 +844,39 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
             )}
           </div>
         </div>
+
+        {/* Product FAQs */}
+        {product.faqs && product.faqs.length > 0 && (
+          <div className="mb-16">
+            <div className="flex items-center gap-2 mb-6">
+              <HelpCircle className="w-5 h-5 text-teal-600" />
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                Frequently Asked Questions
+              </h2>
+            </div>
+            <div className="space-y-3">
+              {product.faqs.map((faq) => (
+                <div key={faq.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqId(openFaqId === faq.id ? null : faq.id)}
+                    className="w-full flex items-center justify-between gap-4 p-5 text-left"
+                  >
+                    <span className="text-sm font-bold text-slate-900">{faq.question}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-teal-600 shrink-0 transition-transform ${openFaqId === faq.id ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                  {openFaqId === faq.id && (
+                    <div className="px-5 pb-5 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-4">
+                      {faq.answer}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Related Products Carousel */}
         {relatedProducts.length > 0 && (

@@ -86,6 +86,12 @@ export interface SEOMetadata {
   ogImage?: string;
 }
 
+export interface ProductFAQ {
+  id: string;
+  question: string;
+  answer: string;
+}
+
 export interface Review {
   id: string;
   userName?: string;
@@ -136,6 +142,7 @@ export interface Product {
   featured?: boolean;
   bestSeller?: boolean;
   noIndex?: boolean;
+  faqs?: ProductFAQ[];
   seo: SEOMetadata;
   createdAt: string;
   updatedAt: string;
@@ -153,6 +160,8 @@ export interface Category {
   isActive: boolean;
   productCount?: number;
   subCategories?: string[];
+  longDescription?: string;
+  faqs?: ProductFAQ[];
   seo?: SEOMetadata;
 }
 

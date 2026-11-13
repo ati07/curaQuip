@@ -7,7 +7,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
 import { Product, Category } from '@/types';
-import { ShieldCheck, ArrowLeft, Sparkles } from 'lucide-react';
+import { ShieldCheck, Sparkles, HelpCircle, ChevronDown } from 'lucide-react';
 
 interface CategoryPageClientProps {
   category: Category;
@@ -17,6 +17,7 @@ interface CategoryPageClientProps {
 export default function CategoryPageClient({ category, products }: CategoryPageClientProps) {
   const [activeSubCategory, setActiveSubCategory] = useState<string>('all');
   const [acquisitionMode, setAcquisitionMode] = useState<'all' | 'rent' | 'buy'>('all');
+  const [openFaqId, setOpenFaqId] = useState<string | null>(null);
 
   const displayedProducts = products.filter((p) => {
     if (activeSubCategory !== 'all' && p.subCategory !== activeSubCategory) return false;
@@ -72,6 +73,15 @@ export default function CategoryPageClient({ category, products }: CategoryPageC
             </div>
           </div>
         </div>
+
+        {/* Long Description (SEO content) */}
+        {category.longDescription && (
+          <div className="mb-10 max-w-3xl">
+            <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+              {category.longDescription}
+            </p>
+          </div>
+        )}
 
         {/* Subcategories Tabs & Mode Switcher */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 mb-8 pb-4 border-b border-slate-200">
@@ -157,6 +167,38 @@ export default function CategoryPageClient({ category, products }: CategoryPageC
             {displayedProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
+          </div>
+        )}
+        {/* Category FAQs */}
+        {category.faqs && category.faqs.length > 0 && (
+          <div className="mt-16">
+            <div className="flex items-center gap-2 mb-6">
+              <HelpCircle className="w-5 h-5 text-teal-600" />
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                Frequently Asked Questions
+              </h2>
+            </div>
+            <div className="space-y-3 max-w-3xl">
+              {category.faqs.map((faq) => (
+                <div key={faq.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqId(openFaqId === faq.id ? null : faq.id)}
+                    className="w-full flex items-center justify-between gap-4 p-5 text-left"
+                  >
+                    <span className="text-sm font-bold text-slate-900">{faq.question}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-teal-600 shrink-0 transition-transform ${openFaqId === faq.id ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                  {openFaqId === faq.id && (
+                    <div className="px-5 pb-5 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-4">
+                      {faq.answer}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </main>

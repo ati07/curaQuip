@@ -13,6 +13,7 @@ import type {
   ProductMediaType,
   ProductDocument,
   ProductSpecification,
+  ProductFAQ,
 } from '@/types';
 import { ProductService, CategoryService } from '@/services';
 import { useToast } from '@/context/ToastContext';
@@ -86,6 +87,8 @@ function emptyProduct(): FormState {
     reviews: [],
     featured: false,
     bestSeller: false,
+    noIndex: false,
+    faqs: [],
     seo: { metaTitle: '', metaDescription: '' },
   };
 }
@@ -112,6 +115,7 @@ export default function ProductForm({ productId }: ProductFormProps) {
 
   const [newSpec, setNewSpec] = useState({ name: '', value: '' });
   const [newFeature, setNewFeature] = useState('');
+  const [newFaq, setNewFaq] = useState({ question: '', answer: '' });
   const [newImageUrl, setNewImageUrl] = useState('');
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -583,6 +587,12 @@ export default function ProductForm({ productId }: ProductFormProps) {
                       {m.type === 'video' ? 'Video' : '3D'}
                     </span>
                   )}
+                  {/* Alt text warning badge */}
+                  {m.type === 'image' && !m.alt && (
+                    <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-md bg-amber-500/90 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">
+                      No alt text
+                    </span>
+                  )}
                 </div>
                 <div className="absolute top-1.5 right-1.5 flex gap-1">
                   <button
@@ -915,23 +925,93 @@ export default function ProductForm({ productId }: ProductFormProps) {
       {/* SEO */}
       <Section title="SEO">
         <div>
-          <label className={labelCls}>Meta Title</label>
+          <label className={labelCls}>Meta Title <span className="text-slate-500 font-normal">(leave blank to auto-generate)</span></label>
           <input
             className={inputCls}
             value={form.seo.metaTitle}
             onChange={(e) => set('seo', { ...form.seo, metaTitle: e.target.value })}
-            placeholder="Defaults to product name"
+            placeholder="e.g. Buy ResMed AirSense 10 | ₹55,000 | Zimedcare"
           />
+          {form.seo.metaTitle && (
+            <p className={`text-[10px] mt-1 ${form.seo.metaTitle.length > 65 ? 'text-amber-400' : 'text-slate-500'}`}>
+              {form.seo.metaTitle.length}/65 chars {form.seo.metaTitle.length > 65 ? '— may be truncated in search results' : ''}
+            </p>
+          )}
         </div>
         <div>
-          <label className={labelCls}>Meta Description</label>
+          <label className={labelCls}>Meta Description <span className="text-slate-500 font-normal">(leave blank to auto-generate)</span></label>
           <textarea
             rows={2}
             className={inputCls}
             value={form.seo.metaDescription}
             onChange={(e) => set('seo', { ...form.seo, metaDescription: e.target.value })}
-            placeholder="Defaults to short description"
+            placeholder="e.g. The ResMed AirSense 10 is an auto-adjusting CPAP with integrated humidifier…"
           />
+          {form.seo.metaDescription && (
+            <p className={`text-[10px] mt-1 ${form.seo.metaDescription.length > 160 ? 'text-amber-400' : 'text-slate-500'}`}>
+              {form.seo.metaDescription.length}/160 chars {form.seo.metaDescription.length > 160 ? '— may be truncated' : ''}
+            </p>
+          )}
+        </div>
+        <label className="flex items-center gap-2 text-xs text-slate-300">
+          <input
+            type="checkbox"
+            checked={form.noIndex ?? false}
+            onChange={(e) => set('noIndex', e.target.checked)}
+            className="accent-teal-500 w-4 h-4"
+          />
+          <span>No-index this product <span className="text-slate-500">(hide from Google — use for draft/thin/duplicate pages)</span></span>
+        </label>
+      </Section>
+
+      {/* Product FAQs */}
+      <Section title="Product FAQs (AEO)">
+        <p className="text-[11px] text-slate-400">FAQs appear in Google AI Overviews and rich results. Add 3–5 high-intent Q&amp;As.</p>
+        {(form.faqs ?? []).length > 0 && (
+          <div className="space-y-2">
+            {(form.faqs ?? []).map((faq) => (
+              <div key={faq.id} className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-semibold text-white leading-snug">{faq.question}</p>
+                  <button
+                    type="button"
+                    onClick={() => set('faqs', (form.faqs ?? []).filter((f) => f.id !== faq.id))}
+                    className="shrink-0 p-1 rounded text-rose-400 hover:bg-slate-800"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">{faq.answer}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="space-y-2 pt-2 border-t border-slate-800">
+          <input
+            className={inputCls}
+            value={newFaq.question}
+            onChange={(e) => setNewFaq((f) => ({ ...f, question: e.target.value }))}
+            placeholder="Question (e.g. How often should I clean this device?)"
+          />
+          <textarea
+            rows={2}
+            className={inputCls}
+            value={newFaq.answer}
+            onChange={(e) => setNewFaq((f) => ({ ...f, answer: e.target.value }))}
+            placeholder="Answer (2–3 sentences, factual and specific)"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              if (!newFaq.question.trim() || !newFaq.answer.trim()) return;
+              const faq: ProductFAQ = { id: `faq-${Date.now()}`, question: newFaq.question.trim(), answer: newFaq.answer.trim() };
+              set('faqs', [...(form.faqs ?? []), faq]);
+              setNewFaq({ question: '', answer: '' });
+            }}
+            className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-400 font-bold text-xs"
+          >
+            + Add FAQ
+          </button>
         </div>
       </Section>
     </form>
