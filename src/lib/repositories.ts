@@ -152,6 +152,11 @@ export const productRepo = {
     return merged;
   },
 
+  async getBySlug(slug: string): Promise<Product | null> {
+    const row = await prisma.product.findUnique({ where: { slug } });
+    return row ? (row.data as unknown as Product) : null;
+  },
+
   async delete(id: string): Promise<boolean> {
     await prisma.product.delete({ where: { id } }).catch(() => null);
     return true;
@@ -218,6 +223,14 @@ export const categoryRepo = {
       },
     });
     return merged;
+  },
+
+  async getBySlug(slug: string): Promise<Category | null> {
+    const row = await prisma.category.findUnique({ where: { slug } });
+    if (!row) return null;
+    const c = row.data as unknown as Category;
+    const products = await prisma.product.findMany({ select: { categoryId: true } });
+    return { ...c, productCount: products.filter((p) => p.categoryId === c.id).length };
   },
 
   async delete(id: string): Promise<boolean> {
@@ -550,6 +563,11 @@ export const blogRepo = {
       data: { slug: merged.slug, status: merged.status, data: json(merged) },
     });
     return merged;
+  },
+
+  async getBySlug(slug: string): Promise<BlogPost | null> {
+    const row = await prisma.blogPost.findUnique({ where: { slug } });
+    return row ? (row.data as unknown as BlogPost) : null;
   },
 
   async delete(id: string): Promise<boolean> {

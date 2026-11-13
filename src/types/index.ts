@@ -135,6 +135,7 @@ export interface Product {
   reviews: Review[];
   featured?: boolean;
   bestSeller?: boolean;
+  noIndex?: boolean;
   seo: SEOMetadata;
   createdAt: string;
   updatedAt: string;
@@ -152,6 +153,7 @@ export interface Category {
   isActive: boolean;
   productCount?: number;
   subCategories?: string[];
+  seo?: SEOMetadata;
 }
 
 export interface CartItem {

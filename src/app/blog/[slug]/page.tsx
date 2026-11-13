@@ -1,77 +1,70 @@
-'use client';
-
-import React, { useState, useEffect } from 'react';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useParams } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
-import { BlogPost } from '@/types';
-import { BlogService } from '@/services';
+import { blogRepo } from '@/lib/repositories';
+import { SITE_URL } from '@/app/sitemap';
 import {
   Calendar,
   Clock,
   ArrowLeft,
-  Share2,
-  Bookmark,
   CheckCircle2,
   Stethoscope,
   PhoneCall,
   Sparkles,
 } from 'lucide-react';
 
-export default function BlogPostDetailPage() {
-  const params = useParams();
-  const slug = params?.slug as string;
+export const revalidate = 3600;
 
-  const [post, setPost] = useState<BlogPost | null>(null);
-  const [relatedPosts, setRelatedPosts] = useState<BlogPost[]>([]);
-  const [loading, setLoading] = useState(true);
+export async function generateStaticParams() {
+  const posts = await blogRepo.getAll();
+  return posts
+    .filter((p) => p.status === 'published' && p.slug)
+    .map((p) => ({ slug: p.slug }));
+}
 
-  useEffect(() => {
-    async function load() {
-      setLoading(true);
-      const all = await BlogService.getAll();
-      const current = all.find((p) => p.slug === slug);
-      if (current) {
-        setPost(current);
-        setRelatedPosts(all.filter((p) => p.id !== current.id).slice(0, 2));
-      }
-      setLoading(false);
-    }
-    load();
-  }, [slug]);
+export async function generateMetadata(
+  { params }: { params: Promise<{ slug: string }> }
+): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await blogRepo.getBySlug(slug);
+  if (!post) return { title: 'Article Not Found | Zimedcare' };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col bg-slate-50">
-        <Header />
-        <main className="flex-1 max-w-4xl mx-auto px-4 py-16 w-full text-center">
-          <div className="h-64 rounded-3xl bg-slate-200 animate-pulse" />
-        </main>
-        <Footer />
-      </div>
-    );
-  }
+  const title = post.seo?.metaTitle || `${post.title} | Zimedcare Medical Guides`;
+  const description = post.seo?.metaDescription || post.excerpt;
+  const canonical = post.seo?.canonicalUrl || `${SITE_URL}/blog/${post.slug}`;
+  const ogImage = post.seo?.ogImage || post.featuredImage || `${SITE_URL}/og-default.png`;
 
-  if (!post) {
-    return (
-      <div className="min-h-screen flex flex-col bg-slate-50">
-        <Header />
-        <main className="flex-1 max-w-4xl mx-auto px-4 py-16 w-full text-center">
-          <h1 className="text-xl font-bold text-slate-900 mb-4">Article Not Found</h1>
-          <p className="text-xs text-slate-600 mb-6">The requested clinical guide could not be located.</p>
-          <Link
-            href="/blog"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold"
-          >
-            <ArrowLeft className="w-4 h-4" /> Back to Guides
-          </Link>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      title,
+      description,
+      type: 'article',
+      url: canonical,
+      images: [{ url: ogImage, alt: post.title }],
+      publishedTime: post.publishedAt,
+      authors: [post.author?.name || 'Zimedcare Medical Team'],
+      tags: post.tags,
+    },
+    twitter: { card: 'summary_large_image', title, description },
+  };
+}
+
+export default async function BlogPostDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+
+  const post = await blogRepo.getBySlug(slug);
+  if (!post || post.status !== 'published') notFound();
+
+  const allPosts = await blogRepo.getAll();
+  const relatedPosts = allPosts
+    .filter((p) => p.id !== post.id && p.status === 'published')
+    .slice(0, 2);
 
   const articleJsonLd = {
     '@context': 'https://schema.org',
@@ -80,12 +73,29 @@ export default function BlogPostDetailPage() {
     description: post.excerpt,
     image: post.featuredImage ? [post.featuredImage] : undefined,
     datePublished: post.publishedAt,
-    author: { '@type': 'Person', name: post.author?.name || 'Zimedcare Medical Team' },
+    dateModified: post.publishedAt,
+    author: {
+      '@type': 'Person',
+      name: post.author?.name || 'Zimedcare Medical Team',
+      jobTitle: post.author?.role || 'Biomedical Advisory',
+    },
     publisher: {
       '@type': 'Organization',
       name: 'Zimedcare Medical',
+      url: SITE_URL,
     },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}/blog/${post.slug}` },
     keywords: post.tags?.join(', '),
+  };
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Medical Guides', item: `${SITE_URL}/blog` },
+      { '@type': 'ListItem', position: 3, name: post.title, item: `${SITE_URL}/blog/${post.slug}` },
+    ],
   };
 
   return (
@@ -95,6 +105,10 @@ export default function BlogPostDetailPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
       <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full">
