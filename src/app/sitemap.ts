@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { productRepo, categoryRepo, blogRepo } from '@/lib/repositories';
+import { CITIES } from '@/data/cities';
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://zimedcare.com').replace(/\/$/, '');
 
@@ -64,5 +65,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
     }));
 
-  return [...staticRoutes, ...productRoutes, ...categoryRoutes, ...blogRoutes];
+  const cityRoutes = CITIES.flatMap((c) => [
+    { url: `${SITE_URL}/location/${c.slug}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 },
+    { url: `${SITE_URL}/location/${c.slug}/rent`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.6 },
+    { url: `${SITE_URL}/location/${c.slug}/repair`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.6 },
+  ]);
+
+  return [...staticRoutes, ...productRoutes, ...categoryRoutes, ...blogRoutes, ...cityRoutes];
 }
