@@ -32,6 +32,9 @@ export const metadata: Metadata = {
       'Modern medical equipment e-commerce, rental, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
     images: ['/logo.png'],
   },
+  verification: {
+    google: 'yqoWO70mrzLqEo0gsRl0a_tTfpGbKxu3edsUIbKQ-9A',
+  },
 };
 
 const organizationJsonLd = {
