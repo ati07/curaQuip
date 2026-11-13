@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { CartItem, Product, RentalDuration } from '@/types';
 import { useToast } from './ToastContext';
 import { useAuth } from './AuthContext';
+import { gaEvent } from '@/lib/analytics';
 
 /**
  * Merge a guest (local) cart into the account's server cart. Union by item id;
@@ -182,6 +183,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           },
         ];
       }
+    });
+
+    gaEvent('add_to_cart', {
+      currency: 'INR',
+      value: unitPrice * quantity,
+      items: [{ item_id: product.id, item_name: product.name, item_brand: product.brand, item_category: product.categoryId, price: unitPrice, quantity }],
     });
 
     const actionText = orderType === 'rent' ? `Rental (${rentalDuration}) added to cart` : 'Added to cart';

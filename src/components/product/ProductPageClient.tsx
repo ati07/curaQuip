@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -12,6 +12,7 @@ import { Product, RentalDuration, ProductReview } from '@/types';
 import { getProductMedia } from '@/lib/media';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
+import { gaEvent } from '@/lib/analytics';
 import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
 import { useSettings } from '@/context/SettingsContext';
@@ -69,6 +70,15 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
   const [newReviewComment, setNewReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
+
+  useEffect(() => {
+    gaEvent('view_item', {
+      currency: 'INR',
+      value: product.purchase.salePrice || product.rental.monthly || 0,
+      items: [{ item_id: product.id, item_name: product.name, item_brand: product.brand, item_category: product.categoryId, price: product.purchase.salePrice || product.rental.monthly || 0 }],
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product.id]);
 
   const mediaItems = getProductMedia(product);
   const currentMedia = mediaItems[activeImageIdx] || mediaItems[0];

@@ -7,6 +7,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { Order } from '@/types';
 import { OrderService } from '@/services';
+import { gaEvent } from '@/lib/analytics';
 import {
   CheckCircle2,
   Printer,
@@ -34,6 +35,19 @@ export default function OrderSuccessPage({ params }: OrderSuccessPageProps) {
       const o = await OrderService.getById(orderId);
       setOrder(o);
       setLoading(false);
+      if (o) {
+        gaEvent('purchase', {
+          transaction_id: o.orderNumber,
+          currency: 'INR',
+          value: o.totalAmount ?? o.total,
+          items: o.items.map((item) => ({
+            item_id: item.productId,
+            item_name: item.productName,
+            price: item.unitPrice,
+            quantity: item.quantity,
+          })),
+        });
+      }
     }
     load();
   }, [orderId]);

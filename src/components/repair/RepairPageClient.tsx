@@ -7,6 +7,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { RepairRequest, RepairPriority, RepairStatus, RepairTrackingInfo } from '@/types';
 import { RepairService } from '@/services';
+import { gaEvent } from '@/lib/analytics';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import {
@@ -102,6 +103,14 @@ function RepairContent() {
       setSubmittedTicket(newReq);
       setTrackedRequest(newReq);
       setSearchTicketQuery(newReq.ticketNumber);
+      gaEvent('repair_booking_submit', {
+        ticket_number: newReq.ticketNumber,
+        equipment_type: equipmentType,
+        service_type: serviceType,
+        city,
+        value: serviceType === 'Doorstep Inspection' ? 499 : 1299,
+        currency: 'INR',
+      });
       showToast(`Repair Ticket Created: ${newReq.ticketNumber}`, 'success');
     } catch {
       showToast('Error creating repair request. Please try again.', 'error');
