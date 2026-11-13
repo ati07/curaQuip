@@ -16,6 +16,7 @@ import {
   Phone,
 } from 'lucide-react';
 import { WORKSHOP_LOCATIONS } from '@/lib/company';
+import { CITIES } from '@/data/cities';
 import { useToast } from '@/context/ToastContext';
 
 export default function Footer() {
@@ -205,6 +206,16 @@ export default function Footer() {
                   Customer Portal &amp; Orders
                 </Link>
               </li>
+              <li className="pt-3 mt-1 border-t border-slate-800/60">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Service Cities</span>
+              </li>
+              {CITIES.map((city) => (
+                <li key={city.slug}>
+                  <Link href={`/location/${city.slug}`} className="hover:text-teal-400 transition-colors">
+                    Medical Equipment in {city.name}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -273,7 +284,12 @@ export default function Footer() {
             {WORKSHOP_LOCATIONS.map((loc) => (
               <div key={loc.city} className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-white">{loc.city}</span>
+                  <Link
+                    href={`/location/${loc.city.toLowerCase()}`}
+                    className="text-sm font-bold text-white hover:text-teal-400 transition-colors"
+                  >
+                    {loc.city}
+                  </Link>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-400 border border-teal-500/20">
                     {loc.badge}
                   </span>
@@ -286,6 +302,20 @@ export default function Footer() {
                 >
                   <Phone className="w-3 h-3" /> {loc.phone}
                 </a>
+                <div className="flex gap-3 pt-1">
+                  <Link
+                    href={`/location/${loc.city.toLowerCase()}/rent`}
+                    className="text-xs text-teal-400/70 hover:text-teal-400 transition-colors"
+                  >
+                    Rent →
+                  </Link>
+                  <Link
+                    href={`/location/${loc.city.toLowerCase()}/repair`}
+                    className="text-xs text-teal-400/70 hover:text-teal-400 transition-colors"
+                  >
+                    Repair →
+                  </Link>
+                </div>
               </div>
             ))}
           </div>
