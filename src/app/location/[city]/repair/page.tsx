@@ -5,7 +5,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
-import { Wrench, MapPin, Phone, Clock, ShieldCheck, ChevronRight, CheckCircle2 } from 'lucide-react';
+import { Wrench, MapPin, Phone, Clock, ShieldCheck } from 'lucide-react';
 
 export const revalidate = 86400;
 
@@ -33,20 +33,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-const SERVICE_TIERS = [
-  {
-    name: 'Doorstep Inspection',
-    price: '₹499',
-    desc: 'Biomedical engineer visits your home, diagnoses the fault, and provides a repair estimate.',
-    features: ['On-site diagnosis', 'Written fault report', 'Repair cost estimate', 'No hidden charges'],
-  },
-  {
-    name: 'Full Repair & Calibration',
-    price: '₹1,299',
-    desc: 'Complete repair, part replacement, and calibration by a certified biomedical engineer.',
-    features: ['Parts + labour included', 'Post-repair calibration', '90-day service warranty', 'OEM spare parts'],
-  },
-];
 
 export default async function CityRepairPage({ params }: Props) {
   const { city: citySlug } = await params;
@@ -73,26 +59,6 @@ export default async function CityRepairPage({ params }: Props) {
     },
     areaServed: { '@type': 'City', name: city.name },
     description: `Certified doorstep repair for all medical equipment brands in ${city.name}. CPAP, BiPAP, oxygen concentrators, hospital beds, patient monitors and more.`,
-    hasOfferCatalog: {
-      '@type': 'OfferCatalog',
-      name: 'Repair Service Tiers',
-      itemListElement: [
-        {
-          '@type': 'Offer',
-          name: 'Doorstep Inspection',
-          price: '499',
-          priceCurrency: 'INR',
-          description: 'On-site diagnosis and fault report.',
-        },
-        {
-          '@type': 'Offer',
-          name: 'Full Repair & Calibration',
-          price: '1299',
-          priceCurrency: 'INR',
-          description: 'Complete repair with 90-day warranty.',
-        },
-      ],
-    },
   };
 
   const breadcrumbJsonLd = {
@@ -151,36 +117,6 @@ export default async function CityRepairPage({ params }: Props) {
                   <Phone className="w-4 h-4" /> {city.phone}
                 </a>
               </div>
-            </div>
-          </section>
-
-          {/* Service tiers */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <h2 className="text-xl font-black text-slate-900 mb-6">Repair Plans in {city.name}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-3xl">
-              {SERVICE_TIERS.map((tier) => (
-                <div key={tier.name} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-                  <div>
-                    <div className="text-base font-black text-slate-900">{tier.name}</div>
-                    <div className="text-2xl font-black text-teal-700 mt-1">{tier.price}</div>
-                    <p className="text-xs text-slate-500 mt-2 leading-relaxed">{tier.desc}</p>
-                  </div>
-                  <ul className="space-y-2">
-                    {tier.features.map((f) => (
-                      <li key={f} className="flex items-center gap-2 text-xs text-slate-700">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href="/repair"
-                    className="block w-full text-center py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-colors"
-                  >
-                    Book {tier.name} <ChevronRight className="inline w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              ))}
             </div>
           </section>
 
