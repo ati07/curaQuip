@@ -362,8 +362,25 @@ export default function AdminRepairsPage() {
                     </span>
                   </td>
 
-                  <td className="py-3.5 px-4 font-bold text-slate-200">
-                    {r.finalCost ? `₹${r.finalCost}` : r.estimatedCost ? `₹${r.estimatedCost} (Est)` : '—'}
+                  <td className="py-3.5 px-4">
+                    <div className="font-bold text-slate-200">
+                      {r.finalCost ? `₹${r.finalCost}` : r.estimatedCost ? `₹${r.estimatedCost} (Est)` : '—'}
+                    </div>
+                    {r.repairPaymentStatus && (
+                      <span
+                        className={`mt-1 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          r.repairPaymentStatus === 'Paid'
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                            : r.repairPaymentStatus === 'Link Sent'
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                            : r.repairPaymentStatus === 'Failed'
+                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                            : 'bg-slate-800 text-slate-400'
+                        }`}
+                      >
+                        {r.repairPaymentStatus}
+                      </span>
+                    )}
                   </td>
 
                   <td className="py-3.5 px-4 text-right">
