@@ -493,6 +493,10 @@ export default function Header() {
                 About Us
               </Link>
 
+              <Link href="/blog" className={navLinkClass(isActive('/blog'))}>
+                Medical Guides
+              </Link>
+
               <Link href="/contact" className={navLinkClass(isActive('/contact'))}>
                 Contact
               </Link>
@@ -597,6 +601,7 @@ export default function Header() {
               )}
               <div className="flex items-center justify-between text-xs text-slate-500 pt-2">
                 <Link href="/about" onClick={() => setIsMobileMenuOpen(false)}>About</Link>
+                <Link href="/blog" onClick={() => setIsMobileMenuOpen(false)}>Medical Guides</Link>
                 <Link href="/faq" onClick={() => setIsMobileMenuOpen(false)}>FAQs</Link>
                 <Link href="/contact" onClick={() => setIsMobileMenuOpen(false)}>Contact</Link>
               </div>
