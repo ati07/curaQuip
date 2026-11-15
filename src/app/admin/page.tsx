@@ -14,28 +14,32 @@ import {
   ArrowUpRight,
   Clock,
   Plus,
+  BookOpen,
 } from 'lucide-react';
 import { Order, RentalRecord, Product } from '@/types';
-import { OrderService, RentalService, ProductService } from '@/services';
+import { OrderService, RentalService, ProductService, BlogService } from '@/services';
 import { BarChart, DonutChart, type BarDatum } from '@/components/admin/Charts';
 
 export default function AdminDashboardPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [rentals, setRentals] = useState<RentalRecord[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [publishedArticles, setPublishedArticles] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const [ord, ren, pro] = await Promise.all([
+      const [ord, ren, pro, posts] = await Promise.all([
         OrderService.getAll(),
         RentalService.getAll(),
         ProductService.getAll(),
+        BlogService.getAll(),
       ]);
       setOrders(ord);
       setRentals(ren);
       setProducts(pro);
+      setPublishedArticles(posts.filter((p) => p.status === 'published').length);
       setLoading(false);
     }
     load();
@@ -368,6 +372,39 @@ export default function AdminDashboardPage() {
               className="block text-center py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-slate-300 transition-colors"
             >
               Reorder or Adjust Stock Levels
+            </Link>
+          </div>
+
+          {/* Blog / SEO Reminder */}
+          <div className="bg-slate-950 border border-teal-800/50 rounded-3xl p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-teal-400" />
+                SEO Content
+              </h2>
+              <span className="text-[11px] font-bold text-teal-400">
+                {publishedArticles} published
+              </span>
+            </div>
+
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Google rewards sites that publish regularly. Aim for <strong className="text-white">1 article every 2 weeks</strong> to build topical authority for medical equipment searches.
+            </p>
+
+            <div className="p-3 rounded-xl bg-teal-900/20 border border-teal-800/40 text-xs text-teal-300 space-y-1">
+              <div className="font-bold text-teal-200">Article ideas:</div>
+              <ul className="space-y-0.5 text-teal-400">
+                <li>• Hospital bed types for home care</li>
+                <li>• Wheelchair selection guide India</li>
+                <li>• Post-surgery home equipment checklist</li>
+              </ul>
+            </div>
+
+            <Link
+              href="/admin/blog/new"
+              className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" /> Write New Article
             </Link>
           </div>
 
