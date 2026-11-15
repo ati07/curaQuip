@@ -81,6 +81,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
       </head>
+      <Script
+        src="https://analytics.ahrefs.com/analytics.js"
+        data-key="TYtZ/ltu7Zbf5Lx+ReyZXw"
+        strategy="afterInteractive"
+      />
       {GA_ID && (
         <>
           <Script
