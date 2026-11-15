@@ -557,7 +557,7 @@ export const blogRepo = {
   async update(id: string, updates: Partial<BlogPost>): Promise<BlogPost | null> {
     const existing = await prisma.blogPost.findUnique({ where: { id } });
     if (!existing) return null;
-    const merged: BlogPost = { ...(existing.data as unknown as BlogPost), ...updates };
+    const merged: BlogPost = { ...(existing.data as unknown as BlogPost), ...updates, updatedAt: today() };
     await prisma.blogPost.update({
       where: { id },
       data: { slug: merged.slug, status: merged.status, data: json(merged) },

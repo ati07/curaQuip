@@ -73,7 +73,7 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
     description: post.excerpt,
     image: post.featuredImage ? [post.featuredImage] : undefined,
     datePublished: post.publishedAt,
-    dateModified: post.publishedAt,
+    dateModified: post.updatedAt ?? post.publishedAt,
     author: {
       '@type': 'Person',
       name: post.author?.name || 'Zimedcare Medical Team',
@@ -145,7 +145,7 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
             <div className="flex items-center gap-4 text-[11px]">
               <span className="flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                {post.publishedAt}
+                {post.updatedAt ? `Updated ${post.updatedAt}` : post.publishedAt}
               </span>
               <span>•</span>
               <span className="flex items-center gap-1">
@@ -187,6 +187,21 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
               consult the treating physician for specific flow-rates, pressure titrations, and device settings.
             </div>
           </div>
+
+          {/* Author Bio */}
+          {post.author.bio && (
+            <div className="mt-8 p-5 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-4">
+              <div className="w-12 h-12 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center font-black text-lg shrink-0">
+                {post.author.name.charAt(0)}
+              </div>
+              <div>
+                <div className="text-[10px] font-bold text-teal-600 uppercase tracking-wider mb-0.5">About the Author</div>
+                <div className="font-bold text-slate-900 text-sm">{post.author.name}</div>
+                <div className="text-xs text-slate-500 font-medium mb-2">{post.author.role}</div>
+                <p className="text-xs text-slate-600 leading-relaxed">{post.author.bio}</p>
+              </div>
+            </div>
+          )}
 
           {/* Tags */}
           <div className="pt-6 border-t border-slate-100 flex items-center gap-2 flex-wrap">

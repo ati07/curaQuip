@@ -336,12 +336,14 @@ export interface BlogPost {
   author: {
     name: string;
     role: string;
+    bio?: string;
     avatar?: string;
   };
   category: string;
   tags: string[];
   readingTime: string;
   publishedAt: string;
+  updatedAt?: string;
   status: 'published' | 'draft';
   seo: SEOMetadata;
 }

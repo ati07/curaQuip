@@ -20,7 +20,7 @@ const empty = (): FormState => ({
   excerpt: '',
   content: '',
   featuredImage: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80',
-  author: { name: 'Zimedcare Care Team', role: 'Clinical Editorial' },
+  author: { name: 'Zimedcare Care Team', role: 'Clinical Editorial', bio: '' },
   category: 'Care Guides',
   tags: [],
   readingTime: '4 min read',
@@ -238,6 +238,16 @@ export default function BlogForm({ postId }: { postId?: string }) {
                 className={inputCls}
                 value={form.author.role}
                 onChange={(e) => set('author', { ...form.author, role: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Bio</label>
+              <textarea
+                rows={3}
+                className={inputCls}
+                placeholder="Short credential bio shown on article page (e.g. 'Certified Biomedical Equipment Technician with 8 years...')"
+                value={form.author.bio ?? ''}
+                onChange={(e) => set('author', { ...form.author, bio: e.target.value })}
               />
             </div>
           </div>
