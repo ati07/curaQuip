@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -15,13 +15,22 @@ import {
   HeartHandshake,
   Phone,
 } from 'lucide-react';
-import { WORKSHOP_LOCATIONS } from '@/lib/company';
+import { COMPANY, WORKSHOP_LOCATIONS } from '@/lib/company';
 import { CITIES } from '@/data/cities';
 import { useToast } from '@/context/ToastContext';
+import { CategoryService } from '@/services';
+import type { Category } from '@/types';
 
 export default function Footer() {
   const [email, setEmail] = useState('');
+  const [categories, setCategories] = useState<Category[]>([]);
   const { showToast } = useToast();
+
+  useEffect(() => {
+    CategoryService.getAll()
+      .then((cats) => setCategories(cats.filter((c) => c.isActive).sort((a, b) => a.sortOrder - b.sortOrder)))
+      .catch(() => {/* silently degrade — links fall back to /shop */});
+  }, []);
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,65 +117,40 @@ export default function Footer() {
             <div className="space-y-2 pt-2 text-xs text-slate-400">
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-teal-400 shrink-0" />
-                <span>Zimedcare Healthcare Complex, Outer Ring Road, Bangalore 560103</span>
+                <span>{WORKSHOP_LOCATIONS[0].address}</span>
               </div>
               <div className="flex items-center gap-2">
                 <PhoneCall className="w-4 h-4 text-teal-400 shrink-0" />
-                <span>24/7 Support &amp; Emergency: +91 7977336546</span>
+                <span>24/7 Support &amp; Emergency: {COMPANY.phone}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-teal-400 shrink-0" />
-                <span>care@zimedcare.com / rentals@zimedcare.com</span>
+                <span>{COMPANY.email}</span>
               </div>
             </div>
           </div>
 
-          {/* Equipment Categories */}
+          {/* Equipment Categories — loaded from DB so links are always valid */}
           <div>
             <div className="text-xs font-bold text-white uppercase tracking-wider mb-4">
               Medical Equipment
             </div>
             <ul className="space-y-2.5 text-xs text-slate-400">
-              <li>
-                <Link href="/category/hospital-beds" className="hover:text-teal-400 transition-colors">
-                  Electric Hospital Beds
-                </Link>
-              </li>
-              <li>
-                <Link href="/category/oxygen-concentrators" className="hover:text-teal-400 transition-colors">
-                  Oxygen Concentrators
-                </Link>
-              </li>
-              <li>
-                <Link href="/category/wheelchairs" className="hover:text-teal-400 transition-colors">
-                  Power &amp; Transit Wheelchairs
-                </Link>
-              </li>
-              <li>
-                <Link href="/category/cpap" className="hover:text-teal-400 transition-colors">
-                  CPAP &amp; BiPAP Machines
-                </Link>
-              </li>
-              <li>
-                <Link href="/category/patient-monitors" className="hover:text-teal-400 transition-colors">
-                  ICU Vital Sign Monitors
-                </Link>
-              </li>
-              <li>
-                <Link href="/category/ventilators" className="hover:text-teal-400 transition-colors">
-                  Turbine ICU Ventilators
-                </Link>
-              </li>
-              <li>
-                <Link href="/category/dvt-pumps" className="hover:text-teal-400 transition-colors">
-                  DVT Compression Pumps
-                </Link>
-              </li>
-              <li>
-                <Link href="/category/mattresses" className="hover:text-teal-400 transition-colors">
-                  Anti-Bedsore Mattresses
-                </Link>
-              </li>
+              {categories.length > 0 ? (
+                categories.slice(0, 8).map((cat) => (
+                  <li key={cat.slug}>
+                    <Link href={`/category/${cat.slug}`} className="hover:text-teal-400 transition-colors">
+                      {cat.name}
+                    </Link>
+                  </li>
+                ))
+              ) : (
+                <li>
+                  <Link href="/shop" className="hover:text-teal-400 transition-colors">
+                    Browse All Equipment →
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 
@@ -325,7 +309,7 @@ export default function Footer() {
         <div className="pt-10 mt-10 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <HeartHandshake className="w-4 h-4 text-teal-500" />
-            <span>&copy; {new Date().getFullYear()} Zimedcare Medical Systems Ltd. All rights reserved.</span>
+            <span>&copy; {new Date().getFullYear()} Zimedcare Medical. All rights reserved.</span>
           </div>
 
           <div className="flex items-center gap-4">
