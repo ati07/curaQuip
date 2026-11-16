@@ -480,7 +480,7 @@ export default function HomePage() {
                 <a
                   href="https://wa.me/917977336546"
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="nofollow noopener noreferrer"
                   className="py-3 px-6 rounded-xl bg-green-700 hover:bg-green-600 text-white font-bold text-sm flex items-center gap-2 transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" /> WhatsApp Tech

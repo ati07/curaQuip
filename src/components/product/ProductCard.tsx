@@ -283,7 +283,7 @@ export default function ProductCard({ product, featuredBadge }: ProductCardProps
           <a
             href={`https://wa.me/917977336546?text=${encodeURIComponent(`Hi Zimedcare, I need help with ${product.name}. Can you assist me?`)}`}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="nofollow noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
             className="mt-2 w-full py-1.5 rounded-xl bg-green-50 hover:bg-green-100 border border-green-200 text-green-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
           >
