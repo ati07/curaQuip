@@ -22,7 +22,7 @@ export async function generateMetadata(
 
   const title =
     category.seo?.metaTitle ||
-    `${category.name} — Buy & Rent Medical Equipment in India | Zimedcare`;
+    `${category.name} — Rent & Buy in India | Zimedcare`;
 
   const description =
     category.seo?.metaDescription ||
@@ -69,6 +69,52 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
     ],
   };
 
+  const itemListJsonLd = products.length > 0
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: `${category.name} — Zimedcare`,
+        url: `${SITE_URL}/category/${category.slug}`,
+        numberOfItems: products.length,
+        itemListElement: products.map((p, i) => {
+          const hasBuy = p.purchase?.enabled && p.purchase?.salePrice > 0;
+          const hasRental = p.rental?.enabled && p.rental?.monthly;
+          const price = hasBuy ? p.purchase.salePrice : hasRental ? p.rental.monthly : null;
+          return {
+            '@type': 'ListItem',
+            position: i + 1,
+            item: {
+              '@type': 'Product',
+              name: p.name,
+              url: `${SITE_URL}/product/${p.slug}`,
+              image: p.images?.[0]?.url,
+              brand: { '@type': 'Brand', name: p.brand },
+              ...(p.sku && { sku: p.sku }),
+              ...(p.rating > 0 && {
+                aggregateRating: {
+                  '@type': 'AggregateRating',
+                  ratingValue: p.rating,
+                  reviewCount: Math.max(1, p.reviews?.length ?? 1),
+                },
+              }),
+              ...(price && {
+                offers: {
+                  '@type': 'Offer',
+                  priceCurrency: 'INR',
+                  price,
+                  availability: p.inventory?.quantity > 0
+                    ? 'https://schema.org/InStock'
+                    : 'https://schema.org/OutOfStock',
+                  url: `${SITE_URL}/product/${p.slug}`,
+                  seller: { '@type': 'Organization', name: 'Zimedcare Medical' },
+                },
+              }),
+            },
+          };
+        }),
+      }
+    : null;
+
   const faqPageJsonLd = category.faqs && category.faqs.length > 0
     ? {
         '@context': 'https://schema.org',
@@ -87,6 +133,12 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
+      {itemListJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
+        />
+      )}
       {faqPageJsonLd && (
         <script
           type="application/ld+json"

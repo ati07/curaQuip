@@ -27,13 +27,13 @@ export async function generateMetadata(
 
   let autoTitle: string;
   if (hasBuy && hasRental) {
-    autoTitle = `${product.name} — Buy or Rent | ${product.brand} | Zimedcare`;
+    autoTitle = `${product.name} — Rent or Buy | Zimedcare`;
   } else if (hasBuy) {
-    autoTitle = `Buy ${product.name} | ${product.brand} | ₹${product.purchase.salePrice.toLocaleString('en-IN')} | Zimedcare`;
+    autoTitle = `Buy ${product.name} ₹${product.purchase.salePrice.toLocaleString('en-IN')} | Zimedcare`;
   } else if (hasRental) {
-    autoTitle = `${product.name} on Rent | ₹${product.rental.monthly?.toLocaleString('en-IN')}/month | ${product.brand} | Zimedcare`;
+    autoTitle = `Rent ${product.name} ₹${product.rental.monthly?.toLocaleString('en-IN')}/mo | Zimedcare`;
   } else {
-    autoTitle = `${product.name} | ${product.brand} | Zimedcare`;
+    autoTitle = `${product.name} | Zimedcare`;
   }
 
   const title = product.seo?.metaTitle || autoTitle;

@@ -18,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/rent',
     '/repair',
     '/blog',
+    '/location',
     '/about',
     '/contact',
     '/faq',
@@ -39,7 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   const productRoutes = products
-    .filter((p) => p.slug && p.status !== 'draft' && p.status !== 'archived')
+    .filter((p) => p.slug && p.status !== 'draft' && p.status !== 'archived' && !p.noIndex)
     .map((p) => ({
       url: `${SITE_URL}/product/${p.slug}`,
       lastModified: p.updatedAt ? new Date(p.updatedAt) : now,
