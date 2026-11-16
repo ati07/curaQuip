@@ -81,19 +81,21 @@ export default function LocationsPage() {
             <h2 className="text-xl font-black text-slate-900 mb-8">Select Your City</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
               {CITIES.map((city) => (
-                <Link
+                <div
                   key={city.slug}
-                  href={`/location/${city.slug}`}
-                  className="group flex flex-col p-5 rounded-2xl border border-slate-200 bg-white hover:border-teal-500/50 hover:shadow-lg transition-[border-color,box-shadow]"
+                  className="flex flex-col p-5 rounded-2xl border border-slate-200 bg-white hover:border-teal-500/50 hover:shadow-lg transition-[border-color,box-shadow]"
                 >
                   <div className="flex items-center gap-2 mb-3">
                     <div className="w-9 h-9 rounded-xl bg-teal-50 flex items-center justify-center shrink-0">
                       <MapPin className="w-4 h-4 text-teal-700" />
                     </div>
                     <div>
-                      <div className="font-bold text-slate-900 group-hover:text-teal-700 transition-colors">
+                      <Link
+                        href={`/location/${city.slug}`}
+                        className="font-bold text-slate-900 hover:text-teal-700 transition-colors"
+                      >
                         {city.name}
-                      </div>
+                      </Link>
                       <div className="text-[11px] text-slate-500">{city.state}</div>
                     </div>
                     <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-700 border border-teal-200">
@@ -106,20 +108,18 @@ export default function LocationsPage() {
                   <div className="flex gap-3">
                     <Link
                       href={`/location/${city.slug}/rent`}
-                      onClick={(e) => e.stopPropagation()}
                       className="flex items-center gap-1 text-xs font-bold text-teal-700 hover:underline"
                     >
                       <Sparkles className="w-3 h-3" /> Rent
                     </Link>
                     <Link
                       href={`/location/${city.slug}/repair`}
-                      onClick={(e) => e.stopPropagation()}
                       className="flex items-center gap-1 text-xs font-bold text-slate-600 hover:underline"
                     >
                       <Wrench className="w-3 h-3" /> Repair
                     </Link>
                   </div>
-                </Link>
+                </div>
               ))}
             </div>
           </section>
