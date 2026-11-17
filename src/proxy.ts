@@ -12,6 +12,7 @@ const PUBLIC_POST = new Set([
   '/api/payments/order',
   '/api/payments/verify',
   '/api/payments/webhook',
+  '/api/callback-requests',
 ]);
 // GET endpoints that expose PII → restricted.
 const ADMIN_GET_PREFIXES = ['/api/customers', '/api/enquiries', '/api/notifications'];
