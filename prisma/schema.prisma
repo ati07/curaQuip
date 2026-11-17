@@ -177,6 +177,18 @@ model RepairPackage {
   @@index([isMockData])
 }
 
+model RepairGallery {
+  id         String  @id
+  brand      String
+  sortOrder  Int     @default(0)
+  isActive   Boolean @default(true)
+  isMockData Boolean @default(false)
+  data       Json
+
+  @@index([brand])
+  @@index([isMockData])
+}
+
 model CallbackRequest {
   id        String   @id
   status    String

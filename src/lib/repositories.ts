@@ -30,6 +30,7 @@ import type {
   AdminNotification,
   CallbackRequest,
   MarqueeItem,
+  RepairGalleryItem,
 } from '@/types';
 import type { Prisma } from '@prisma/client';
 
@@ -1222,5 +1223,45 @@ export const tokenRepo = {
     await prisma.verificationToken.delete({ where: { id: record.id } }).catch(() => {});
     if (record.expiresAt.getTime() < Date.now()) return null;
     return record.userId;
+  },
+};
+
+// ---------------- REPAIR GALLERY ----------------
+export const repairGalleryRepo = {
+  async getAll(): Promise<RepairGalleryItem[]> {
+    const rows = await prisma.repairGallery.findMany({ orderBy: [{ brand: 'asc' }, { sortOrder: 'asc' }] });
+    return rows.map((r) => ({ ...(r.data as unknown as RepairGalleryItem), id: r.id, brand: r.brand, sortOrder: r.sortOrder, isActive: r.isActive }));
+  },
+
+  async getByBrand(brand: string): Promise<RepairGalleryItem[]> {
+    const rows = await prisma.repairGallery.findMany({
+      where: { brand, isActive: true },
+      orderBy: { sortOrder: 'asc' },
+    });
+    return rows.map((r) => ({ ...(r.data as unknown as RepairGalleryItem), id: r.id, brand: r.brand, sortOrder: r.sortOrder, isActive: r.isActive }));
+  },
+
+  async save(input: Omit<RepairGalleryItem, 'id'>, id?: string): Promise<RepairGalleryItem> {
+    if (id) {
+      const existing = await prisma.repairGallery.findUnique({ where: { id } });
+      if (existing) {
+        const merged: RepairGalleryItem = { ...(existing.data as unknown as RepairGalleryItem), ...input, id };
+        await prisma.repairGallery.update({
+          where: { id },
+          data: { brand: merged.brand, isActive: merged.isActive ?? true, sortOrder: merged.sortOrder ?? 0, data: json(merged) },
+        });
+        return merged;
+      }
+    }
+    const item: RepairGalleryItem = { ...(input as RepairGalleryItem), id: `rg-${Date.now()}` };
+    await prisma.repairGallery.create({
+      data: { id: item.id, brand: item.brand, isActive: item.isActive ?? true, sortOrder: item.sortOrder ?? 0, isMockData: false, data: json(item) },
+    });
+    return item;
+  },
+
+  async delete(id: string): Promise<boolean> {
+    await prisma.repairGallery.delete({ where: { id } }).catch(() => null);
+    return true;
   },
 };

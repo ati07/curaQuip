@@ -33,10 +33,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: path === '' ? 1 : 0.7,
   }));
 
-  const [products, categories, posts] = await Promise.all([
+  const [products, categories, posts, brands] = await Promise.all([
     productRepo.getAll(),
     categoryRepo.getAll(),
     blogRepo.getAll(),
+    productRepo.getBrands(),
   ]);
 
   const productRoutes = products
@@ -66,11 +67,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
     }));
 
+  const brandRepairRoutes = brands.map((b) => ({
+    url: `${SITE_URL}/repair/brand/${encodeURIComponent(b)}`,
+    lastModified: now,
+    changeFrequency: 'weekly' as const,
+    priority: 0.75,
+  }));
+
   const cityRoutes = CITIES.flatMap((c) => [
     { url: `${SITE_URL}/location/${c.slug}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 },
     { url: `${SITE_URL}/location/${c.slug}/rent`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.6 },
     { url: `${SITE_URL}/location/${c.slug}/repair`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.6 },
   ]);
 
-  return [...staticRoutes, ...productRoutes, ...categoryRoutes, ...blogRoutes, ...cityRoutes];
+  return [...staticRoutes, ...productRoutes, ...categoryRoutes, ...blogRoutes, ...brandRepairRoutes, ...cityRoutes];
 }

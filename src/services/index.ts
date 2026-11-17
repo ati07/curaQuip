@@ -26,6 +26,7 @@ import {
   RepairTrackingInfo,
   CallbackRequest,
   MarqueeItem,
+  RepairGalleryItem,
 } from '@/types';
 
 async function apiGet<T>(path: string): Promise<T> {
@@ -375,6 +376,26 @@ export const RepairService = {
   // Razorpay also delivers the link to the customer over SMS + email.
   async createPaymentLink(id: string): Promise<{ shortUrl: string; status: string }> {
     return apiSend<{ shortUrl: string; status: string }>(`/api/repairs/${id}/payment-link`, 'POST');
+  },
+};
+
+// ---------------- REPAIR GALLERY SERVICE ----------------
+export const RepairGalleryService = {
+  async getAll(): Promise<RepairGalleryItem[]> {
+    return apiGet<RepairGalleryItem[]>('/api/repair-gallery');
+  },
+
+  async getByBrand(brand: string): Promise<RepairGalleryItem[]> {
+    return apiGet<RepairGalleryItem[]>(`/api/repair-gallery?brand=${encodeURIComponent(brand)}`);
+  },
+
+  async save(item: Omit<RepairGalleryItem, 'id'>, id?: string): Promise<RepairGalleryItem> {
+    return apiSend<RepairGalleryItem>('/api/repair-gallery', 'POST', { item, id });
+  },
+
+  async delete(id: string): Promise<boolean> {
+    const res = await apiSend<{ success: boolean }>('/api/repair-gallery', 'DELETE', { id });
+    return res.success;
   },
 };
 

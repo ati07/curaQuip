@@ -536,3 +536,14 @@ export interface RepairServicePackage {
   features: string[];
   isPopular?: boolean;
 }
+
+export interface RepairGalleryItem {
+  id: string;
+  brand: string;
+  title: string;
+  description?: string;
+  imageUrl: string;
+  altText?: string;
+  sortOrder: number;
+  isActive: boolean;
+}

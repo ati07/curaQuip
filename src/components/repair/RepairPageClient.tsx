@@ -6,7 +6,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { RepairRequest, RepairPriority, RepairStatus, RepairTrackingInfo } from '@/types';
-import { RepairService } from '@/services';
+import { RepairService, ProductService } from '@/services';
 import { gaEvent } from '@/lib/analytics';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -25,6 +25,8 @@ import {
   FileCheck,
   ChevronRight,
   Truck,
+  Zap,
+  MessageCircle,
 } from 'lucide-react';
 
 function RepairContent() {
@@ -59,12 +61,18 @@ function RepairContent() {
   const [trackError, setTrackError] = useState('');
   const [searchingTicket, setSearchingTicket] = useState(false);
 
+  const [brands, setBrands] = useState<string[]>([]);
+
   useEffect(() => {
     async function load() {
       setLoading(true);
       if (preSelectedCategory) setEquipmentType(preSelectedCategory);
-      const defaultReq = await RepairService.getByTicket('REP-2026-4821');
+      const [defaultReq, brandsData] = await Promise.all([
+        RepairService.getByTicket('REP-2026-4821'),
+        ProductService.getBrands(),
+      ]);
       if (defaultReq) setTrackedRequest(defaultReq);
+      setBrands(brandsData);
       setLoading(false);
     }
     load();
@@ -161,7 +169,7 @@ function RepairContent() {
 
       <main className="flex-1">
         {/* HERO */}
-        <section className="relative bg-gradient-to-b from-slate-950 via-slate-900 to-teal-950 text-white py-14 sm:py-20 overflow-hidden">
+        {/* <section className="relative bg-gradient-to-b from-slate-950 via-slate-900 to-teal-950 text-white py-14 sm:py-20 overflow-hidden">
           <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#14b8a6_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
@@ -223,10 +231,103 @@ function RepairContent() {
               </div>
             </div>
           </div>
+        </section> */}
+
+        {/* EMERGENCY REPAIR & RENTAL RESPONSE */}
+        <section className="py-16 sm:py-20 bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-5 bg-[radial-gradient(#14b8a6_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div className="text-center max-w-3xl mx-auto space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 text-xs font-bold">
+                <Zap className="w-3.5 h-3.5" /> 24/7 Emergency Response
+              </div>
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight">
+                Emergency Repair &amp; Rental Response
+              </h2>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto">
+                Medical equipment failure can&apos;t wait. Connect directly with our certified biomedical technicians
+                for immediate diagnosis, doorstep repair, or same-day rental delivery.
+              </p>
+              <a
+                href="tel:+917977336546"
+                className="inline-flex items-center gap-3 py-4 px-8 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-2xl sm:text-3xl transition-all shadow-2xl shadow-teal-500/30"
+              >
+                <PhoneCall className="w-7 h-7" /> +91 79773 36546
+              </a>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                <a
+                  href="#repair-tabs"
+                  className="py-3 px-6 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm flex items-center gap-2 transition-colors shadow-lg"
+                >
+                  <Wrench className="w-4 h-4" /> Book Repair Now <ArrowRight className="w-4 h-4" />
+                </a>
+                <Link
+                  href="/shop?type=rental"
+                  className="py-3 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 font-bold text-sm flex items-center gap-2 transition-colors"
+                >
+                  <Sparkles className="w-4 h-4 text-teal-400" /> Rent Equipment
+                </Link>
+                <a
+                  href="https://wa.me/917977336546"
+                  target="_blank"
+                  rel="nofollow noopener noreferrer"
+                  className="py-3 px-6 rounded-xl bg-green-700 hover:bg-green-600 text-white font-bold text-sm flex items-center gap-2 transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" /> WhatsApp Tech
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* REPAIRING ALL LEADING MEDICAL EQUIPMENT */}
+        <section className="py-16 sm:py-20 bg-slate-50 border-y border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center max-w-2xl mx-auto mb-12">
+              <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
+                Multi-Brand Expertise
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
+                Repairing All Leading Medical Equipment
+              </h2>
+              <p className="text-sm text-slate-500 mt-3 leading-relaxed">
+                Our certified biomedical engineers are trained on the full range of leading brands. Click a brand to
+                explore equipment we service.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {brands.map((b) => (
+                <Link
+                  key={b}
+                  href={`/repair/brand/${encodeURIComponent(b)}`}
+                  className="group flex items-center gap-3 p-4 rounded-2xl border border-slate-200 hover:border-teal-500/50 hover:shadow-md bg-white transition-all"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0 group-hover:bg-teal-100 transition-colors">
+                    <Wrench className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-slate-900 group-hover:text-teal-700 transition-colors leading-tight">
+                      {b}
+                    </div>
+                    <div className="text-[11px] text-slate-500">View equipment &rarr;</div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            {brands.length > 0 && (
+              <div className="text-center mt-10">
+                <p className="text-sm text-slate-700">
+                  <span className="text-teal-700 font-bold">{brands.length} Brands</span> in our catalog
+                </p>
+              </div>
+            )}
+          </div>
         </section>
 
         {/* TABS */}
-        <section className="bg-white border-b border-slate-200 sticky top-16 z-20 shadow-xs">
+        {/* <section id="repair-tabs" className="bg-white border-b border-slate-200 sticky top-16 z-20 shadow-xs">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-2 sm:gap-6 overflow-x-auto py-3 text-xs sm:text-sm font-bold">
               <button
@@ -251,10 +352,10 @@ function RepairContent() {
               </button>
             </div>
           </div>
-        </section>
+        </section> */}
 
         {/* TAB CONTENT */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+        {/* <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
           {activeTab === 'book' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
               <div className="lg:col-span-8 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm">
@@ -309,7 +410,8 @@ function RepairContent() {
                           onChange={(e) => setEquipmentType(e.target.value)}
                           className="w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-xs font-medium focus:border-teal-800 focus:outline-none"
                         >
-                          <option value="Oxygen Concentrator (5L / 10L)">Oxygen Concentrator (5L / 10L)</option>
+                          <option value="Oxygen Concentrator (5L / 10L)">Oxygen Concentrator 5L</option>
+                          <option value="Oxygen Concentrator (5L / 10L)">Oxygen Concentrator 10L</option>
                           <option value="Electric ICU Bed / Hospital Bed">Electric ICU Bed / Hospital Bed</option>
                           <option value="CPAP / BiPAP Machine">CPAP / BiPAP Machine</option>
                           <option value="Electric / Manual Wheelchair">Electric / Manual Wheelchair</option>
@@ -636,7 +738,7 @@ function RepairContent() {
               )}
             </div>
           )}
-        </div>
+        </div> */}
       </main>
 
       <Footer />

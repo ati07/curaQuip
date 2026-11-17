@@ -357,6 +357,103 @@ export default function HomePage() {
             </>
           )}
         </section>
+        
+        {/* 4b. REPAIRING ALL LEADING MEDICAL EQUIPMENT */}
+        <section id="brands-serviced-section" className="py-16 sm:py-20 bg-slate-50 border-y border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center max-w-2xl mx-auto mb-12">
+              <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
+                Multi-Brand Expertise
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
+                Repairing All Leading Medical Equipment
+              </h2>
+              <p className="text-sm text-slate-500 mt-3 leading-relaxed">
+                Our certified biomedical engineers are trained on the full range of leading brands and models across all equipment categories.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {shopBrands.map((brand) => (
+                <Link
+                  key={brand}
+                  href={`/shop?brand=${encodeURIComponent(brand)}`}
+                  className="group flex items-center gap-3 p-4 rounded-2xl border border-slate-200 hover:border-teal-500/50 hover:shadow-md bg-white transition-all"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0 group-hover:bg-teal-100 transition-colors">
+                    <Wrench className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-slate-900 group-hover:text-teal-700 transition-colors leading-tight">
+                      {brand}
+                    </div>
+                    <div className="text-[11px] text-slate-500">View equipment &rarr;</div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            <div className="text-center mt-10 space-y-2">
+              <p className="text-sm text-slate-700">
+                <span className="text-teal-700 font-bold">{shopBrands.length} Brands</span> in our catalog
+              </p>
+              <Link
+                href="/shop"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:text-teal-800"
+              >
+                Browse All Equipment <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        </section>
+        {/* 4. EMERGENCY REPAIR & RENTAL RESPONSE */}
+        <section id="emergency-response-section" className="py-16 sm:py-20 bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-5 bg-[radial-gradient(#14b8a6_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div className="text-center max-w-3xl mx-auto space-y-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 text-xs font-bold">
+                <Zap className="w-3.5 h-3.5" /> 24/7 Emergency Response
+              </div>
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight">
+                Emergency Repair &amp; Rental Response
+              </h2>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto">
+                Medical equipment failure can&apos;t wait. Connect directly with our certified biomedical technicians for immediate diagnosis, doorstep repair, or same-day rental delivery.
+              </p>
+
+              <a
+                href="tel:+917977336546"
+                className="inline-flex items-center gap-3 py-4 px-8 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-2xl sm:text-3xl transition-all shadow-2xl shadow-teal-500/30"
+              >
+                <PhoneCall className="w-7 h-7" /> +91 79773 36546
+              </a>
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                <Link
+                  href="/repair"
+                  className="py-3 px-6 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm flex items-center gap-2 transition-colors shadow-lg"
+                >
+                  <Wrench className="w-4 h-4" /> Book Repair Now <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  href="/shop?type=rental"
+                  className="py-3 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 font-bold text-sm flex items-center gap-2 transition-colors"
+                >
+                  <Sparkles className="w-4 h-4 text-teal-400" /> Rent Equipment
+                </Link>
+                <a
+                  href="https://wa.me/917977336546"
+                  target="_blank"
+                  rel="nofollow noopener noreferrer"
+                  className="py-3 px-6 rounded-xl bg-green-700 hover:bg-green-600 text-white font-bold text-sm flex items-center gap-2 transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" /> WhatsApp Tech
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
 
         {/* 2. SHOP BY CATEGORY */}
         <section id="categories-section" className="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -442,102 +539,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 4. EMERGENCY REPAIR & RENTAL RESPONSE */}
-        <section id="emergency-response-section" className="py-16 sm:py-20 bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white relative overflow-hidden">
-          <div className="absolute inset-0 opacity-5 bg-[radial-gradient(#14b8a6_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <div className="text-center max-w-3xl mx-auto space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 text-xs font-bold">
-                <Zap className="w-3.5 h-3.5" /> 24/7 Emergency Response
-              </div>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight">
-                Emergency Repair &amp; Rental Response
-              </h2>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto">
-                Medical equipment failure can&apos;t wait. Connect directly with our certified biomedical technicians for immediate diagnosis, doorstep repair, or same-day rental delivery.
-              </p>
 
-              <a
-                href="tel:+917977336546"
-                className="inline-flex items-center gap-3 py-4 px-8 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-2xl sm:text-3xl transition-all shadow-2xl shadow-teal-500/30"
-              >
-                <PhoneCall className="w-7 h-7" /> +91 79773 36546
-              </a>
-
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                <Link
-                  href="/repair"
-                  className="py-3 px-6 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm flex items-center gap-2 transition-colors shadow-lg"
-                >
-                  <Wrench className="w-4 h-4" /> Book Repair Now <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  href="/shop?type=rental"
-                  className="py-3 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 font-bold text-sm flex items-center gap-2 transition-colors"
-                >
-                  <Sparkles className="w-4 h-4 text-teal-400" /> Rent Equipment
-                </Link>
-                <a
-                  href="https://wa.me/917977336546"
-                  target="_blank"
-                  rel="nofollow noopener noreferrer"
-                  className="py-3 px-6 rounded-xl bg-green-700 hover:bg-green-600 text-white font-bold text-sm flex items-center gap-2 transition-colors"
-                >
-                  <MessageCircle className="w-4 h-4" /> WhatsApp Tech
-                </a>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 4b. REPAIRING ALL LEADING MEDICAL EQUIPMENT */}
-        <section id="brands-serviced-section" className="py-16 sm:py-20 bg-slate-50 border-y border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center max-w-2xl mx-auto mb-12">
-              <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">
-                Multi-Brand Expertise
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
-                Repairing All Leading Medical Equipment
-              </h2>
-              <p className="text-sm text-slate-500 mt-3 leading-relaxed">
-                Our certified biomedical engineers are trained on the full range of leading brands and models across all equipment categories.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {shopBrands.map((brand) => (
-                <Link
-                  key={brand}
-                  href={`/shop?brand=${encodeURIComponent(brand)}`}
-                  className="group flex items-center gap-3 p-4 rounded-2xl border border-slate-200 hover:border-teal-500/50 hover:shadow-md bg-white transition-all"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0 group-hover:bg-teal-100 transition-colors">
-                    <Wrench className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold text-slate-900 group-hover:text-teal-700 transition-colors leading-tight">
-                      {brand}
-                    </div>
-                    <div className="text-[11px] text-slate-500">View equipment &rarr;</div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-
-            <div className="text-center mt-10 space-y-2">
-              <p className="text-sm text-slate-700">
-                <span className="text-teal-700 font-bold">{shopBrands.length} Brands</span> in our catalog
-              </p>
-              <Link
-                href="/shop"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:text-teal-800"
-              >
-                Browse All Equipment <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-        </section>
 
         {/* 4c. MOST REQUESTED RENTAL DEVICES */}
         <section id="rental-devices-section" className="py-16 sm:py-20 bg-white border-b border-slate-200">
@@ -600,7 +602,7 @@ export default function HomePage() {
         </section>
 
         {/* 5.5 REPAIR & SERVICING SHOWCASE */}
-        <section id="repair-showcase-section" className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* <section id="repair-showcase-section" className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-gradient-to-br from-slate-900 via-slate-950 to-teal-950 rounded-3xl p-8 sm:p-12 text-white border border-slate-800 shadow-2xl relative overflow-hidden">
             <div className="absolute -right-16 -top-16 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -683,7 +685,7 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-        </section>
+        </section> */}
 
         {/* 6. WHY CHOOSE US */}
         <section id="why-choose-us-section" className="py-16 bg-slate-100/70 border-y border-slate-200">

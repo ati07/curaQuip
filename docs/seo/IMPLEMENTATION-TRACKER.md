@@ -1,6 +1,6 @@
 # SEO Implementation Tracker — Zimedcare
 
-**Last Updated:** 2026-11-13  
+**Last Updated:** 2026-11-18  
 **Status Key:** 🔴 Not Started | 🟡 In Progress | 🟢 Complete | ⏭️ Skipped/Deferred
 
 ---
@@ -90,6 +90,10 @@ Commit: `b70116f` — deployed to production 2026-11-13
 | Add `generateMetadata` to /repair | 🟢 Complete | `src/app/repair/page.tsx` | |
 | Add Service JSON-LD to /repair | 🟢 Complete | `src/app/repair/page.tsx` | Includes OfferCatalog with 2 service tiers |
 | Add BreadcrumbList JSON-LD to /repair | 🟢 Complete | `src/app/repair/page.tsx` | |
+| Create `/repair/brand/[brand]` pages | 🟢 Complete | `src/app/repair/brand/[brand]/page.tsx` | Brand-specific repair pages with gallery viewer + repair form |
+| Add `generateStaticParams` to brand repair page | 🟢 Complete | `src/app/repair/brand/[brand]/page.tsx` | Pre-renders all brand pages at build; ISR 1hr |
+| Add Service + BreadcrumbList JSON-LD to brand page | 🟢 Complete | `src/app/repair/brand/[brand]/page.tsx` | Brand-scoped OfferCatalog with 4 service types |
+| Add brand repair pages to sitemap | 🟢 Complete | `src/app/sitemap.ts` | Dynamic from DB; priority 0.75; weekly changefreq |
 | Convert /shop to Server Component shell | 🟢 Complete | `src/app/shop/page.tsx` | Filter/sort in `ShopPageClient.tsx` |
 | Add `generateMetadata` to /shop | 🟢 Complete | `src/app/shop/page.tsx` | Static metadata + canonical |
 | Create /buy landing page | 🟢 Complete | `src/app/buy/page.tsx` | ISR, server-rendered; ItemList JSON-LD |
