@@ -44,7 +44,7 @@ const organizationJsonLd = {
   '@type': 'Organization',
   name: 'Zimedcare Medical',
   url: SITE_URL,
-  logo: `${SITE_URL}/logo.png`,
+  logo: `${SITE_URL}/zi-icon.png`,
   description:
     'Medical equipment sales, rentals, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
   contactPoint: {

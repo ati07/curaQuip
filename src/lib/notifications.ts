@@ -22,7 +22,7 @@ import {
   repairReceiptEmail,
   callbackRequestAdminEmail,
 } from '@/lib/email';
-import { sendAdminWhatsApp } from '@/lib/whatsapp';
+import { sendAdminWhatsApp, sendWhatsAppTemplate } from '@/lib/whatsapp';
 import type { Order, RepairRequest, CallbackRequest, SiteSettings } from '@/types';
 
 /** Read the store's support email without importing the repository layer
@@ -90,15 +90,29 @@ export async function notifyOrderPaid(order: Order): Promise<void> {
     console.error(`[notify] Customer receipt email failed for ${order.orderNumber}:`, err);
   }
 
-  // 3. WhatsApp ping to the admin number (CallMeBot — no-ops when unconfigured).
+  // 3. Admin WhatsApp alert.
   try {
     await sendAdminWhatsApp(
       `💰 Paid order ${order.orderNumber}\n` +
         `₹${Number(total).toLocaleString('en-IN')}\n` +
-        `${order.customerName || order.customerEmail || 'Customer'}`
+        `${order.customerName || order.customerEmail || 'Customer'}`,
     );
   } catch (err) {
     console.error(`[notify] Admin order WhatsApp failed for ${order.orderNumber}:`, err);
+  }
+
+  // 4. Customer WhatsApp — order_confirmation template.
+  //    Template body: Hi {{1}}, your order *{{2}}* is confirmed. Total: ₹{{3}}. View at zimedcare.com/account/orders
+  try {
+    if (order.customerPhone) {
+      await sendWhatsAppTemplate(order.customerPhone, 'order_confirmation', [
+        order.customerName || 'there',
+        order.orderNumber,
+        Number(total).toLocaleString('en-IN'),
+      ]);
+    }
+  } catch (err) {
+    console.error(`[notify] Customer order WhatsApp failed for ${order.orderNumber}:`, err);
   }
 }
 
@@ -153,16 +167,30 @@ export async function notifyRepairBooked(repair: RepairRequest): Promise<void> {
     console.error(`[notify] Customer repair-booking email failed for ${repair.ticketNumber}:`, err);
   }
 
-  // 3. WhatsApp ping to the admin number (CallMeBot — no-ops when unconfigured).
+  // 3. Admin WhatsApp alert.
   try {
     await sendAdminWhatsApp(
       `🔧 New repair request ${repair.ticketNumber}\n` +
         `${repair.equipmentType}${repair.brand ? ` · ${repair.brand}` : ''}\n` +
         `${repair.customerName || repair.customerEmail || 'Customer'}` +
-        `${repair.customerPhone ? ` · ${repair.customerPhone}` : ''}`
+        `${repair.customerPhone ? ` · ${repair.customerPhone}` : ''}`,
     );
   } catch (err) {
     console.error(`[notify] Admin repair-booking WhatsApp failed for ${repair.ticketNumber}:`, err);
+  }
+
+  // 4. Customer WhatsApp — repair_booked template.
+  //    Template body: Hi {{1}}, your repair request *{{2}}* has been received for {{3}}. We'll contact you shortly to schedule. - Zimedcare
+  try {
+    if (repair.customerPhone) {
+      await sendWhatsAppTemplate(repair.customerPhone, 'repair_booked', [
+        repair.customerName || 'there',
+        repair.ticketNumber,
+        repair.equipmentType,
+      ]);
+    }
+  } catch (err) {
+    console.error(`[notify] Customer repair-booking WhatsApp failed for ${repair.ticketNumber}:`, err);
   }
 }
 
@@ -199,11 +227,11 @@ export async function notifyCallbackRequest(cbr: CallbackRequest): Promise<void>
     console.error(`[notify] Admin callback email failed for ${cbr.id}:`, err);
   }
 
-  // 2. WhatsApp ping to the admin number (CallMeBot — no-ops when unconfigured).
+  // 2. Admin WhatsApp alert.
   try {
     await sendAdminWhatsApp(
       `📞 Callback request\n${cbr.name} · ${cbr.mobile}` +
-        (cbr.productInterest ? `\nInterest: ${cbr.productInterest}` : '')
+        (cbr.productInterest ? `\nInterest: ${cbr.productInterest}` : ''),
     );
   } catch (err) {
     console.error(`[notify] Admin callback WhatsApp failed for ${cbr.id}:`, err);
@@ -262,14 +290,28 @@ export async function notifyRepairPaid(repair: RepairRequest): Promise<void> {
     console.error(`[notify] Customer repair receipt failed for ${repair.ticketNumber}:`, err);
   }
 
-  // 3. WhatsApp ping to the admin number (CallMeBot — no-ops when unconfigured).
+  // 3. Admin WhatsApp alert.
   try {
     await sendAdminWhatsApp(
       `💰 Repair paid ${repair.ticketNumber}\n` +
         `₹${Number(amount).toLocaleString('en-IN')}\n` +
-        `${repair.customerName || repair.customerEmail || 'Customer'}`
+        `${repair.customerName || repair.customerEmail || 'Customer'}`,
     );
   } catch (err) {
     console.error(`[notify] Admin repair-paid WhatsApp failed for ${repair.ticketNumber}:`, err);
+  }
+
+  // 4. Customer WhatsApp — repair_paid template.
+  //    Template body: Hi {{1}}, payment of ₹{{2}} confirmed for repair *{{3}}*. Thank you for choosing Zimedcare!
+  try {
+    if (repair.customerPhone) {
+      await sendWhatsAppTemplate(repair.customerPhone, 'repair_paid', [
+        repair.customerName || 'there',
+        Number(amount).toLocaleString('en-IN'),
+        repair.ticketNumber,
+      ]);
+    }
+  } catch (err) {
+    console.error(`[notify] Customer repair-paid WhatsApp failed for ${repair.ticketNumber}:`, err);
   }
 }

@@ -1,41 +1,112 @@
 /**
- * Server-only WhatsApp admin alerts via CallMeBot (https://www.callmebot.com).
+ * Server-only WhatsApp messaging via Meta WhatsApp Business Cloud API.
  *
- * CallMeBot is a free, best-effort relay that can only message numbers which
- * have opted in by sending its bot an activation phrase and receiving a personal
- * API key. That makes it suitable for pinging the store's OWN admin number(s) —
- * never for messaging customers. Plain `fetch`, no SDK, mirroring the Resend and
- * Razorpay helpers.
+ * All messages are sent FROM the registered business number
+ * (WHATSAPP_PHONE_NUMBER_ID) using pre-approved message templates.
+ * Template messages work any time — no 24-hour session window required.
  *
- * Config (both required, else this no-ops like the email dev fallback):
- *   CALLMEBOT_PHONE   the admin WhatsApp number in international format, e.g.
- *                     917977336546 (no +, no spaces).
- *   CALLMEBOT_APIKEY  the key CallMeBot returns after the one-time opt-in.
+ * Required env vars (all server-only, never exposed to the browser):
+ *   WHATSAPP_PHONE_NUMBER_ID  — the numeric ID from Meta App → WhatsApp → API Setup
+ *   WHATSAPP_ACCESS_TOKEN     — permanent System User token from Meta Business Manager
+ *   WHATSAPP_ADMIN_PHONE      — destination for admin alerts, international format,
+ *                               no + or spaces e.g. 919876543210
+ *
+ * When any var is missing this module no-ops and logs a warning, matching the
+ * behaviour of the email/Razorpay helpers in dev.
  */
 import 'server-only';
 
-/**
- * Send a plain-text WhatsApp message to the configured admin number. Resolves
- * silently when unconfigured, and throws on a provider error so the caller's
- * try/catch can log it without the failure escaping.
- */
-export async function sendAdminWhatsApp(text: string): Promise<void> {
-  const phone = process.env.CALLMEBOT_PHONE?.trim();
-  const apiKey = process.env.CALLMEBOT_APIKEY?.trim();
+const GRAPH_API = 'https://graph.facebook.com/v21.0';
 
-  if (!phone || !apiKey) {
-    // Unconfigured — surface the message in the logs instead of sending.
-    console.warn(`[whatsapp] CALLMEBOT_PHONE/CALLMEBOT_APIKEY not set — WhatsApp not sent.\n  ${text}`);
+/** Normalise an Indian mobile number to international format without +.
+ *  Accepts: 9876543210, 09876543210, +919876543210, 919876543210 */
+function normalisePhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('91') && digits.length === 12) return digits;
+  if (digits.startsWith('0') && digits.length === 11) return '91' + digits.slice(1);
+  if (digits.length === 10) return '91' + digits;
+  return digits;
+}
+
+interface TemplateComponent {
+  type: 'body';
+  parameters: { type: 'text'; text: string }[];
+}
+
+/**
+ * Send a WhatsApp template message to any number.
+ *
+ * @param to           Recipient phone — any common Indian format is accepted.
+ * @param templateName Exact name of the approved template in WhatsApp Manager.
+ * @param bodyParams   Ordered list of values for {{1}}, {{2}}, … in the template body.
+ * @param languageCode Template language code, defaults to "en".
+ */
+export async function sendWhatsAppTemplate(
+  to: string,
+  templateName: string,
+  bodyParams: string[],
+  languageCode = 'en',
+): Promise<void> {
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+
+  if (!phoneNumberId || !accessToken) {
+    console.warn(
+      `[whatsapp] WHATSAPP_PHONE_NUMBER_ID/WHATSAPP_ACCESS_TOKEN not set — message not sent.\n  template=${templateName} to=${to}`,
+    );
     return;
   }
 
-  const url =
-    `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}` +
-    `&text=${encodeURIComponent(text)}&apikey=${encodeURIComponent(apiKey)}`;
+  const components: TemplateComponent[] = bodyParams.length
+    ? [
+        {
+          type: 'body',
+          parameters: bodyParams.map((text) => ({ type: 'text', text })),
+        },
+      ]
+    : [];
 
-  const res = await fetch(url);
+  const payload = {
+    messaging_product: 'whatsapp',
+    to: normalisePhone(to),
+    type: 'template',
+    template: {
+      name: templateName,
+      language: { code: languageCode },
+      ...(components.length && { components }),
+    },
+  };
+
+  const res = await fetch(`${GRAPH_API}/${phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
   if (!res.ok) {
-    const detail = await res.text().catch(() => '');
-    throw new Error(`WhatsApp send failed (${res.status}): ${detail}`);
+    const detail = await res.json().catch(() => ({}));
+    throw new Error(
+      `[whatsapp] Template send failed (${res.status}): ${JSON.stringify(detail)}`,
+    );
   }
+}
+
+/**
+ * Send an admin alert to WHATSAPP_ADMIN_PHONE using the `admin_alert` template.
+ *
+ * Template body (create this in WhatsApp Manager):
+ *   Name: admin_alert  |  Category: UTILITY  |  Body: {{1}}
+ */
+export async function sendAdminWhatsApp(text: string): Promise<void> {
+  const adminPhone = process.env.WHATSAPP_ADMIN_PHONE?.trim();
+
+  if (!adminPhone) {
+    console.warn(`[whatsapp] WHATSAPP_ADMIN_PHONE not set — admin alert not sent.\n  ${text}`);
+    return;
+  }
+
+  await sendWhatsAppTemplate(adminPhone, 'admin_alert', [text]);
 }
