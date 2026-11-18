@@ -16,23 +16,23 @@ export const metadata: Metadata = {
   description:
     'Modern medical equipment e-commerce, rental, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
   icons: {
-    icon: '/logo.png',
-    shortcut: '/logo.png',
-    apple: '/logo.png',
+    icon: '/zi-icon.png',
+    shortcut: '/zi-icon.png',
+    apple: '/zi-icon.png',
   },
   openGraph: {
     title: 'Zimedcare Medical - Medical Equipment Sales & Rentals',
     description:
       'Modern medical equipment e-commerce, rental, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
     type: 'website',
-    images: [{ url: '/logo.png', width: 3842, height: 1041, alt: 'Zimedcare Medical' }],
+    images: [{ url: '/zi-icon.png', width: 3842, height: 1041, alt: 'Zimedcare Medical' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Zimedcare Medical - Medical Equipment Sales & Rentals',
     description:
       'Modern medical equipment e-commerce, rental, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
-    images: ['/logo.png'],
+    images: ['/zi-icon.png'],
   },
   verification: {
     google: 'yqoWO70mrzLqEo0gsRl0a_tTfpGbKxu3edsUIbKQ-9A',
