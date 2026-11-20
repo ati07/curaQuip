@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 @keyframes marquee-scroll {
   0%   { transform: translateX(0); }
