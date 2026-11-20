@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { blogRepo } from '@/lib/repositories';
@@ -174,8 +176,8 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
             {post.excerpt}
           </div>
 
-          <div className="prose prose-slate max-w-none text-xs sm:text-sm whitespace-pre-line space-y-4">
-            {post.content}
+          <div className="prose prose-slate prose-headings:text-slate-900 prose-h1:text-2xl prose-h2:text-xl prose-h2:font-bold prose-h3:text-lg prose-p:text-slate-700 prose-strong:text-slate-900 prose-a:text-teal-700 prose-ul:list-disc prose-ol:list-decimal prose-table:text-xs prose-th:bg-slate-100 prose-th:font-bold max-w-none text-xs sm:text-sm">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.content}</ReactMarkdown>
           </div>
 
           {/* Clinical Disclaimer Callout */}
