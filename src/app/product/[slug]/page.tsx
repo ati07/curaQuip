@@ -13,6 +13,13 @@ export async function generateStaticParams() {
     .map((p) => ({ slug: p.slug }));
 }
 
+function truncateAtWord(text: string, max = 130): string {
+  if (text.length <= max) return text;
+  const sub = text.slice(0, max);
+  const lastSpace = sub.lastIndexOf(' ');
+  return (lastSpace > 0 ? sub.slice(0, lastSpace) : sub) + '…';
+}
+
 export async function generateMetadata(
   { params }: { params: Promise<{ slug: string }> }
 ): Promise<Metadata> {
@@ -45,7 +52,7 @@ export async function generateMetadata(
     ? `Rent from ₹${product.rental.monthly?.toLocaleString('en-IN')}/month`
     : '';
   const autoDesc = baseDesc
-    ? `${baseDesc.slice(0, 120).trimEnd()}${baseDesc.length > 120 ? '...' : ''} ${pricePart}. Free delivery across India.`.trim()
+    ? `${truncateAtWord(baseDesc)} ${pricePart}. Free delivery across India.`.trim()
     : `${product.name} by ${product.brand}. ${pricePart}. Free delivery & installation across India.`;
 
   const description = product.seo?.metaDescription || autoDesc;
@@ -89,9 +96,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       }))
     : [];
 
+  const availability = product.inventory.quantity > 0
+    ? 'https://schema.org/InStock'
+    : 'https://schema.org/PreOrder';
+  const priceValidUntil = new Date(Date.now() + 90 * 86400000).toISOString().split('T')[0];
+  const seller = { '@type': 'Organization', name: 'Zimedcare Medical' };
+
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
+    url: `${SITE_URL}/product/${product.slug}`,
     name: product.name,
     image: product.images.map((img) => img.url),
     description: product.shortDescription || product.description,
@@ -105,19 +119,36 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         reviewCount: Math.max(1, product.reviews?.length ?? 1),
       },
     }),
-    offers: {
-      '@type': 'Offer',
-      priceCurrency: 'INR',
-      price: hasBuy
-        ? product.purchase.salePrice
-        : product.rental.monthly || product.rental.daily,
-      availability:
-        product.inventory.quantity > 0
-          ? 'https://schema.org/InStock'
-          : 'https://schema.org/PreOrder',
-      seller: { '@type': 'Organization', name: 'Zimedcare Medical' },
-      ...(hasRental && { priceValidUntil: new Date(Date.now() + 90 * 86400000).toISOString().split('T')[0] }),
-    },
+    offers: hasBuy && hasRental
+      ? [
+          {
+            '@type': 'Offer',
+            name: 'Purchase',
+            priceCurrency: 'INR',
+            price: product.purchase.salePrice,
+            availability,
+            seller,
+          },
+          {
+            '@type': 'Offer',
+            name: 'Monthly Rental',
+            priceCurrency: 'INR',
+            price: product.rental.monthly || product.rental.daily,
+            availability: 'https://schema.org/InStock',
+            priceValidUntil,
+            seller,
+          },
+        ]
+      : {
+          '@type': 'Offer',
+          priceCurrency: 'INR',
+          price: hasBuy
+            ? product.purchase.salePrice
+            : product.rental.monthly || product.rental.daily,
+          availability,
+          seller,
+          ...(hasRental && !hasBuy && { priceValidUntil }),
+        },
   };
 
   const faqPageJsonLd = product.faqs && product.faqs.length > 0
@@ -137,8 +168,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
-      { '@type': 'ListItem', position: 2, name: 'Catalog', item: `${SITE_URL}/shop` },
-      { '@type': 'ListItem', position: 3, name: product.brand, item: `${SITE_URL}/shop?brand=${encodeURIComponent(product.brand)}` },
+      { '@type': 'ListItem', position: 2, name: 'Medical Equipment', item: `${SITE_URL}/shop` },
+      { '@type': 'ListItem', position: 3, name: product.brand, item: `${SITE_URL}/shop` },
       { '@type': 'ListItem', position: 4, name: product.name, item: `${SITE_URL}/product/${product.slug}` },
     ],
   };

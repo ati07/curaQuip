@@ -855,6 +855,52 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
           </div>
         </div>
 
+        {/* Always-visible specifications + features — rendered in HTML for Google */}
+        {(Array.isArray(product.specifications) && product.specifications.length > 0) || product.features.length > 0 ? (
+          <section className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs mb-16">
+            <div className="p-6 sm:p-8">
+              <h2 className="text-xl font-black text-slate-900 mb-6">
+                {product.brand} {product.name} — Specifications &amp; Features
+              </h2>
+
+              {Array.isArray(product.specifications) && product.specifications.length > 0 && (
+                <div className="mb-8">
+                  <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">
+                    Technical Specifications
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-0">
+                    {product.specifications.map((spec) => (
+                      <div
+                        key={spec.id || spec.name}
+                        className="flex items-center justify-between py-2 border-b border-slate-100 text-xs"
+                      >
+                        <span className="font-semibold text-slate-500">{spec.name}</span>
+                        <span className="font-bold text-slate-900 text-right ml-4">{spec.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {product.features.length > 0 && (
+                <div>
+                  <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">
+                    Key Features
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {product.features.map((feat, idx) => (
+                      <div key={idx} className="flex items-start gap-2 text-xs text-slate-700">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0 mt-0.5" />
+                        <span>{feat}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+        ) : null}
+
         {/* Product FAQs */}
         {product.faqs && product.faqs.length > 0 && (
           <div className="mb-16">

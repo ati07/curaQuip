@@ -17,7 +17,7 @@ Last updated: 2026-11-15
 
 ## Remaining steps (priority order)
 
-### 🔴 Priority 1 — Google Business Profile (1 hour, free, HIGHEST ROI)
+### 🟢 Priority 1 — Google Business Profile (1 hour, free, HIGHEST ROI)
 - Go to business.google.com and create a listing for Zimedcare
 - Category: "Medical Equipment Supplier"
 - Phone: +91 7977336546, Email: info@zimedcare.com
