@@ -178,6 +178,21 @@ export default async function RentPage() {
                       <p className="text-xs text-slate-500 mt-1">
                         {s.products.length} model{s.products.length !== 1 ? 's' : ''} · daily, weekly &amp; monthly plans
                       </p>
+                      {s.category.slug === 'oxygen-concentrators' && (
+                        <p className="text-[11px] text-slate-400 mt-1">
+                          O2 concentrator rental · portable oxygen concentrator on rent · home oxygen concentrator · oxygen machine rental
+                        </p>
+                      )}
+                      {s.category.slug === 'hospital-beds' && (
+                        <p className="text-[11px] text-slate-400 mt-1">
+                          hospital bed on rent · patient bed rental · ICU bed on rent
+                        </p>
+                      )}
+                      {s.category.slug === 'wheelchairs' && (
+                        <p className="text-[11px] text-slate-400 mt-1">
+                          wheelchair on rent · wheelchair rental · electric wheelchair on rent
+                        </p>
+                      )}
                     </div>
                     <Link
                       href={`/category/${s.category.slug}`}

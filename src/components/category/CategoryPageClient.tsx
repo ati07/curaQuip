@@ -14,10 +14,81 @@ interface CategoryPageClientProps {
   products: Product[];
 }
 
+interface CategorySeoBlock {
+  mainH2: string;
+  rent: { h3: string; body: string };
+  buy: { h3: string; body: string };
+  repair: { h3: string; body: string };
+}
+
+const CATEGORY_SEO: Record<string, CategorySeoBlock> = {
+  'oxygen-concentrators': {
+    mainH2: 'Oxygen Concentrator & O2 Concentrator — Rent, Buy & Repair in India',
+    rent: {
+      h3: 'Oxygen Concentrator on Rent | O2 Concentrator Rental',
+      body: 'Need an oxygen concentrator on rent? We offer portable oxygen concentrators, home oxygen concentrators, and O2 concentrator machines on daily, weekly, and monthly rental plans. Free doorstep delivery for oxygen machine rental across India.',
+    },
+    buy: {
+      h3: 'Buy Oxygen Concentrator | O2 Concentrator Price in India',
+      body: 'Buy oxygen concentrator and O2 concentrator machines at the best price in India. We stock portable oxygen concentrators, home oxygen concentrator machines, and concentrator oxygen machines from top brands.',
+    },
+    repair: {
+      h3: 'Oxygen Concentrator Repair | O2 Concentrator Service',
+      body: 'Get your oxygen concentrator or O2 concentrator repaired by certified biomedical engineers. We service portable and home oxygen concentrator machines, and all major O2 concentrator brands.',
+    },
+  },
+  'hospital-beds': {
+    mainH2: 'Hospital Bed & Patient Bed — Rent, Buy & Repair in India',
+    rent: {
+      h3: 'Hospital Bed on Rent | Patient Bed Rental',
+      body: 'Get hospital beds and patient beds on rent for home care. We offer ICU beds, electric hospital beds, and attendant-care beds on daily, weekly, and monthly rental plans with free home delivery.',
+    },
+    buy: {
+      h3: 'Buy Hospital Bed | Patient Bed Price in India',
+      body: 'Buy hospital beds and patient beds at the best price in India. Choose from manual, electric, and semi-electric models. Free delivery and professional biomedical installation included.',
+    },
+    repair: {
+      h3: 'Hospital Bed Repair | Patient Bed Service',
+      body: 'Expert hospital bed and patient bed repair service. We fix electric motors, side rails, and height-adjustment mechanisms for all major hospital bed and patient care bed brands.',
+    },
+  },
+  'wheelchairs': {
+    mainH2: 'Wheelchair — Rent, Buy & Repair in India',
+    rent: {
+      h3: 'Wheelchair on Rent | Wheelchair Rental',
+      body: 'Get manual, foldable, or electric wheelchairs on rent. Daily, weekly, and monthly wheelchair rental plans available with free home delivery across India.',
+    },
+    buy: {
+      h3: 'Buy Wheelchair | Wheelchair Price in India',
+      body: 'Buy manual, electric, or lightweight wheelchairs at the best price in India. We stock a wide range of wheelchairs for home care, hospital use, and outdoor mobility.',
+    },
+    repair: {
+      h3: 'Wheelchair Repair | Wheelchair Service',
+      body: 'Expert wheelchair repair for manual, electric, and motorized wheelchairs. We fix wheels, frames, armrests, and footrests for all major wheelchair brands.',
+    },
+  },
+  'cpap-machines': {
+    mainH2: 'CPAP Machine — Rent, Buy & Repair in India',
+    rent: {
+      h3: 'CPAP Machine on Rent | CPAP Rental',
+      body: 'Try a CPAP machine on rent before you buy. We offer CPAP, BiPAP, and Auto-CPAP machines on monthly rental plans with free setup and mask fitting.',
+    },
+    buy: {
+      h3: 'Buy CPAP Machine | CPAP Price in India',
+      body: 'Buy CPAP and BiPAP machines at the best price in India. Resmed, Philips, and DeVilbiss models available. Free delivery and biomedical setup included.',
+    },
+    repair: {
+      h3: 'CPAP Machine Repair | CPAP Service',
+      body: 'Expert CPAP and BiPAP machine repair by certified biomedical engineers. We service all major CPAP machine brands and replace masks, tubing, and filters.',
+    },
+  },
+};
+
 export default function CategoryPageClient({ category, products }: CategoryPageClientProps) {
   const [activeSubCategory, setActiveSubCategory] = useState<string>('all');
   const [acquisitionMode, setAcquisitionMode] = useState<'all' | 'rent' | 'buy'>('all');
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
+  const categorySeo = CATEGORY_SEO[category.slug];
 
   const displayedProducts = products.filter((p) => {
     if (activeSubCategory !== 'all' && p.subCategory !== activeSubCategory) return false;
@@ -169,6 +240,38 @@ export default function CategoryPageClient({ category, products }: CategoryPageC
             ))}
           </div>
         )}
+        {/* Rent · Buy · Repair keyword section — always in HTML for Google */}
+        {categorySeo && (
+          <section className="mt-16 mb-10">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-6">
+              {categorySeo.mainH2}
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-teal-50 rounded-2xl border border-teal-100 p-6">
+                <h3 className="text-sm font-black text-teal-800 mb-2">{categorySeo.rent.h3}</h3>
+                <p className="text-xs text-teal-900/70 leading-relaxed">{categorySeo.rent.body}</p>
+                <Link href="/rent" className="mt-3 inline-block text-xs font-bold text-teal-700 hover:underline">
+                  View rental plans →
+                </Link>
+              </div>
+              <div className="bg-blue-50 rounded-2xl border border-blue-100 p-6">
+                <h3 className="text-sm font-black text-blue-800 mb-2">{categorySeo.buy.h3}</h3>
+                <p className="text-xs text-blue-900/70 leading-relaxed">{categorySeo.buy.body}</p>
+                <Link href="/buy" className="mt-3 inline-block text-xs font-bold text-blue-700 hover:underline">
+                  Browse products to buy →
+                </Link>
+              </div>
+              <div className="bg-orange-50 rounded-2xl border border-orange-100 p-6">
+                <h3 className="text-sm font-black text-orange-800 mb-2">{categorySeo.repair.h3}</h3>
+                <p className="text-xs text-orange-900/70 leading-relaxed">{categorySeo.repair.body}</p>
+                <Link href="/repair" className="mt-3 inline-block text-xs font-bold text-orange-700 hover:underline">
+                  Book repair service →
+                </Link>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Category FAQs */}
         {category.faqs && category.faqs.length > 0 && (
           <div className="mt-16">
