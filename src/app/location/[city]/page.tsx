@@ -4,10 +4,28 @@ import { notFound } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
-import { productRepo } from '@/lib/repositories';
+import { categoryRepo, productRepo } from '@/lib/repositories';
 import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
 import { MapPin, Phone, Wrench, Sparkles, ShoppingBag, Clock, ChevronRight } from 'lucide-react';
+import type { Category, Product } from '@/types';
+
+interface CategoryGroup {
+  category: Category;
+  products: Product[];
+}
+
+function buildCategoryGroups(categories: Category[], products: Product[]): CategoryGroup[] {
+  const published = products.filter((p) => p.status === 'published');
+  return categories
+    .filter((c) => c.isActive)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .map((cat) => ({
+      category: cat,
+      products: published.filter((p) => p.categoryId === cat.id),
+    }))
+    .filter((g) => g.products.length > 0);
+}
 
 export const revalidate = 3600;
 
@@ -40,10 +58,11 @@ export default async function CityPage({ params }: Props) {
   const city = getCityBySlug(citySlug);
   if (!city) notFound();
 
-  const all = await productRepo.getAll();
-  const products = all
-    .filter((p) => p.status === 'published')
-    .slice(0, 8);
+  const [allCategories, allProducts] = await Promise.all([
+    categoryRepo.getAll(),
+    productRepo.getAll(),
+  ]);
+  const categoryGroups = buildCategoryGroups(allCategories, allProducts);
 
   const localBusinessJsonLd = {
     '@context': 'https://schema.org',
@@ -219,25 +238,44 @@ export default async function CityPage({ params }: Props) {
             </div>
           </section>
 
-          {/* Products */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  Available in {city.name}
-                </h2>
-                <p className="text-xs text-slate-500 mt-1">Delivered to your door — same day for most areas</p>
+          {/* Category-grouped sections targeting buy + rent keywords */}
+          {categoryGroups.map((g) => (
+            <section key={g.category.id} className="border-t border-slate-100">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                <div className="flex items-end justify-between mb-5">
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                      Buy or Rent {g.category.name} in {city.name}
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {g.products.length} model{g.products.length !== 1 ? 's' : ''} · free delivery to {city.name}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/category/${g.category.slug}`}
+                    className="text-xs font-bold text-teal-700 hover:underline hidden sm:block shrink-0 ml-4"
+                  >
+                    View all →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                  {g.products.slice(0, 4).map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+                {g.products.length > 4 && (
+                  <div className="mt-4">
+                    <Link
+                      href={`/category/${g.category.slug}`}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:underline"
+                    >
+                      See all {g.products.length} {g.category.name} options →
+                    </Link>
+                  </div>
+                )}
               </div>
-              <Link href="/shop" className="text-xs font-bold text-teal-700 hover:underline hidden sm:block">
-                View all →
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-          </section>
+            </section>
+          ))}
 
           {/* Address + Coverage */}
           <section className="bg-white border-t border-slate-100">
