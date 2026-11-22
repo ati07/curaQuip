@@ -5,7 +5,9 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
+import { categoryRepo, productRepo } from '@/lib/repositories';
 import { Wrench, MapPin, Phone, Clock, ShieldCheck } from 'lucide-react';
+import type { Category, Product } from '@/types';
 
 export const revalidate = 86400;
 
@@ -17,13 +19,50 @@ interface Props {
   params: Promise<{ city: string }>;
 }
 
+interface EquipmentSection {
+  category: Category;
+  brands: string[];
+}
+
+function buildEquipmentSections(categories: Category[], products: Product[]): EquipmentSection[] {
+  const published = products.filter((p) => p.status === 'published');
+  return categories
+    .filter((c) => c.isActive)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .map((cat) => {
+      const catProducts = published.filter((p) => p.categoryId === cat.id);
+      const brands = [...new Set(catProducts.map((p) => p.brand).filter(Boolean))];
+      return { category: cat, brands };
+    })
+    .filter((s) => s.brands.length > 0);
+}
+
+function repairDescription(categoryName: string, city: string, brands: string[]): string {
+  const topBrands = brands.slice(0, 4).join(', ');
+  const extra = brands.length > 4 ? ` and ${brands.length - 4} more brands` : '';
+  const isOxygen = categoryName.toLowerCase().includes('oxygen');
+
+  if (isOxygen) {
+    return `Our certified biomedical engineers repair stationary and portable ${categoryName} in ${city}. Portable Oxygen Concentrator Repair & Services in ${city} are available on priority with same-day response for critical patients. We service ${topBrands}${extra} and handle compressor failure, sieve bed replacement, flow sensor faults, alarm errors, and PCB issues. All repairs come with a service warranty.`;
+  }
+
+  return `Our certified biomedical engineers repair ${categoryName} in ${city}. We service ${topBrands}${extra} and handle all common faults — component replacement, calibration, electrical diagnosis, and performance testing. Doorstep repair available with same-day response for critical equipment.`;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { city: citySlug } = await params;
   const city = getCityBySlug(citySlug);
   if (!city) return {};
 
-  const title = `Medical Equipment Repair in ${city.name} | Doorstep Service | Zimedcare`;
-  const description = `Doorstep repair for oxygen concentrators, CPAP/BiPAP, hospital beds & all medical equipment in ${city.name}. Certified biomedical engineers. Book online or call ${city.phone}.`;
+  const [allCategories, allProducts] = await Promise.all([
+    categoryRepo.getAll(),
+    productRepo.getAll(),
+  ]);
+  const sections = buildEquipmentSections(allCategories, allProducts);
+  const topNames = sections.slice(0, 4).map((s) => s.category.name).join(', ');
+
+  const title = `Medical Equipment Repair in ${city.name} — ${sections.slice(0, 2).map((s) => s.category.name).join(', ')} & More | Zimedcare`;
+  const description = `Medical equipment repair in ${city.name} — ${topNames} and more. Portable oxygen concentrator repair & services, doorstep visits by certified biomedical engineers. Oxygen concentrator repair & machine rentals in ${city.name}. Call ${city.phone}.`;
 
   return {
     title,
@@ -33,11 +72,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-
 export default async function CityRepairPage({ params }: Props) {
   const { city: citySlug } = await params;
   const city = getCityBySlug(citySlug);
   if (!city) notFound();
+
+  const [allCategories, allProducts] = await Promise.all([
+    categoryRepo.getAll(),
+    productRepo.getAll(),
+  ]);
+  const sections = buildEquipmentSections(allCategories, allProducts);
+  const hasOxygen = sections.some((s) => s.category.name.toLowerCase().includes('oxygen'));
 
   const serviceJsonLd = {
     '@context': 'https://schema.org',
@@ -58,7 +103,16 @@ export default async function CityRepairPage({ params }: Props) {
       },
     },
     areaServed: { '@type': 'City', name: city.name },
-    description: `Certified doorstep repair for all medical equipment brands in ${city.name}. CPAP, BiPAP, oxygen concentrators, hospital beds, patient monitors and more.`,
+    description: `Doorstep repair for ${sections.map((s) => s.category.name).join(', ')} in ${city.name}. Certified biomedical engineers. Oxygen concentrator repair & machine rentals available.`,
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: 'Repair Services',
+      itemListElement: sections.map((s, i) => ({
+        '@type': 'Offer',
+        position: i + 1,
+        itemOffered: { '@type': 'Service', name: `${s.category.name} Repair in ${city.name}` },
+      })),
+    },
   };
 
   const breadcrumbJsonLd = {
@@ -100,8 +154,9 @@ export default async function CityRepairPage({ params }: Props) {
                 <span className="text-teal-400">At Your Doorstep</span>
               </h1>
               <p className="mt-4 text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-                Our certified biomedical engineers visit your home in {city.name} to diagnose and repair
-                oxygen concentrators, CPAP/BiPAP, hospital beds, patient monitors, and all medical equipment brands.
+                Our certified biomedical engineers visit your home in {city.name} to repair{' '}
+                {sections.slice(0, 5).map((s) => s.category.name).join(', ')}
+                {sections.length > 5 ? `, and ${sections.length - 5} more equipment types` : ''}.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
@@ -120,22 +175,106 @@ export default async function CityRepairPage({ params }: Props) {
             </div>
           </section>
 
-          {/* Equipment we repair */}
-          <section className="bg-white border-t border-slate-100">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-              <h2 className="text-lg font-black text-slate-900 mb-6">
-                Equipment We Repair in {city.name}
-              </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          {/* Dynamic equipment repair sections */}
+          {sections.length > 0 && (
+            <section className="bg-white border-t border-slate-100">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {sections.map((s) => {
+                    const isOxygen = s.category.name.toLowerCase().includes('oxygen');
+                    return (
+                      <div
+                        key={s.category.id}
+                        className="rounded-2xl border border-slate-100 bg-slate-50 p-6 flex flex-col"
+                      >
+                        <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-2">
+                          {s.category.name} Repair in {city.name}
+                        </h2>
+                        <p className="text-sm text-slate-600 leading-relaxed mb-4 flex-1">
+                          {repairDescription(s.category.name, city.name, s.brands)}
+                        </p>
+                        {s.brands.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 mb-4">
+                            {s.brands.map((brand) => (
+                              <span
+                                key={brand}
+                                className="px-2 py-1 rounded-md bg-white border border-slate-200 text-xs font-semibold text-slate-600"
+                              >
+                                {brand}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-center gap-3">
+                          <Link
+                            href="/repair"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition-colors"
+                          >
+                            <Wrench className="w-3.5 h-3.5" /> Book Repair
+                          </Link>
+                          {isOxygen && (
+                            <Link
+                              href={`/location/${city.slug}/rent`}
+                              className="text-xs font-semibold text-teal-700 hover:text-teal-900 underline underline-offset-2"
+                            >
+                              Need a concentrator while yours is repaired? Rent in {city.name} →
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Cross-sell: O2 Repair + Rentals (only shown when oxygen category exists) */}
+          {hasOxygen && (
+            <section className="bg-teal-900 text-white">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <h2 className="text-xl sm:text-2xl font-black mb-3">
+                  Oxygen Concentrator Repair &amp; Machine Rentals in {city.name}
+                </h2>
+                <p className="text-sm text-teal-200 max-w-2xl mb-6">
+                  While your concentrator is under repair, we can arrange a rental unit so your care is never
+                  interrupted. Rent a 5L or 10L oxygen concentrator in {city.name} from ₹999/month with
+                  same-day delivery.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Link
+                    href="/repair"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 text-sm font-bold transition-colors"
+                  >
+                    <Wrench className="w-4 h-4" /> Book Repair
+                  </Link>
+                  <Link
+                    href={`/location/${city.slug}/rent`}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-bold border border-white/20 transition-colors"
+                  >
+                    Rent a Concentrator in {city.name}
+                  </Link>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Trust signals */}
+          <section className="bg-slate-50 border-t border-slate-100">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {[
-                  'Oxygen Concentrators', 'CPAP Machines', 'BiPAP Machines',
-                  'Hospital Beds', 'Patient Monitors', 'Infusion Pumps',
-                  'Suction Machines', 'Nebulizers', 'Ventilators',
-                  'Air Mattresses', 'Wheelchairs', 'Pulse Oximeters',
-                ].map((eq) => (
-                  <div key={eq} className="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0" />
-                    <span className="text-xs font-semibold text-slate-700">{eq}</span>
+                  { label: 'Doorstep Service', sub: 'We come to you' },
+                  { label: '24-hr Response', sub: 'Emergency same-day' },
+                  { label: 'Certified Engineers', sub: 'Biomedical trained' },
+                  { label: 'All Brands Covered', sub: 'No model exclusions' },
+                ].map((t) => (
+                  <div key={t.label} className="flex items-start gap-3 p-4 rounded-xl bg-white border border-slate-100">
+                    <ShieldCheck className="w-5 h-5 text-teal-600 mt-0.5 shrink-0" />
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">{t.label}</p>
+                      <p className="text-xs text-slate-500">{t.sub}</p>
+                    </div>
                   </div>
                 ))}
               </div>
