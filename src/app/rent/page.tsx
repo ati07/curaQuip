@@ -3,30 +3,58 @@ import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
-import { productRepo } from '@/lib/repositories';
+import { categoryRepo, productRepo } from '@/lib/repositories';
 import { SITE_URL } from '@/app/sitemap';
 import { ShieldCheck, Truck, Sparkles, RotateCcw } from 'lucide-react';
+import type { Category, Product } from '@/types';
 
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title: 'Rent Medical Equipment at Home | From ₹999/Month | Zimedcare',
-  description:
-    'Rent hospital-grade oxygen concentrators, ICU beds, CPAP/BiPAP, wheelchairs & monitors at home. Daily, monthly & long-term plans. Free delivery & setup across India.',
-  alternates: { canonical: `${SITE_URL}/rent` },
-  openGraph: {
-    title: 'Rent Medical Equipment at Home | Zimedcare India',
-    description:
-      'Flexible daily, monthly & long-term rental plans for home medical equipment. 7-stage sterilization, free delivery, certified biomedical setup.',
-    url: `${SITE_URL}/rent`,
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Rent Medical Equipment | Zimedcare',
-    description: 'From ₹999/month. Free delivery & setup. Cancel any time.',
-  },
-};
+interface RentSection {
+  category: Category;
+  products: Product[];
+}
+
+function buildRentSections(categories: Category[], products: Product[]): RentSection[] {
+  const rentable = products.filter((p) => p.status === 'published' && p.rental?.enabled);
+  return categories
+    .filter((c) => c.isActive)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .map((cat) => ({
+      category: cat,
+      products: rentable.filter((p) => p.categoryId === cat.id),
+    }))
+    .filter((s) => s.products.length > 0);
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [allCategories, allProducts] = await Promise.all([
+    categoryRepo.getAll(),
+    productRepo.getAll(),
+  ]);
+  const sections = buildRentSections(allCategories, allProducts);
+  const topNames = sections.slice(0, 3).map((s) => s.category.name).join(', ');
+
+  const title = `Rent ${topNames} & More | From ₹999/Month | Zimedcare`;
+  const description = `Rent ${topNames} and more at home. Daily, weekly & monthly plans. Free doorstep delivery & certified biomedical setup across India.`;
+
+  return {
+    title,
+    description,
+    alternates: { canonical: `${SITE_URL}/rent` },
+    openGraph: {
+      title,
+      description,
+      url: `${SITE_URL}/rent`,
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `Rent Medical Equipment | Zimedcare`,
+      description: 'From ₹999/month. Free delivery & setup. Cancel any time.',
+    },
+  };
+}
 
 const TRUST_BADGES = [
   { icon: ShieldCheck, label: '7-Stage Sterilization', sub: 'Every rental unit' },
@@ -36,23 +64,28 @@ const TRUST_BADGES = [
 ];
 
 export default async function RentPage() {
-  const all = await productRepo.getAll();
-  const products = all.filter(
-    (p) => p.status === 'published' && p.rental?.enabled
-  );
+  const [allCategories, allProducts] = await Promise.all([
+    categoryRepo.getAll(),
+    productRepo.getAll(),
+  ]);
+  const sections = buildRentSections(allCategories, allProducts);
+  const totalProducts = sections.reduce((sum, s) => sum + s.products.length, 0);
 
   const itemListJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: 'Medical Equipment for Rent | Zimedcare',
     url: `${SITE_URL}/rent`,
-    numberOfItems: products.length,
-    itemListElement: products.slice(0, 20).map((p, i) => ({
-      '@type': 'ListItem',
-      position: i + 1,
-      url: `${SITE_URL}/product/${p.slug}`,
-      name: p.name,
-    })),
+    numberOfItems: totalProducts,
+    itemListElement: sections
+      .flatMap((s) => s.products)
+      .slice(0, 20)
+      .map((p, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: `${SITE_URL}/product/${p.slug}`,
+        name: p.name,
+      })),
   };
 
   const breadcrumbJsonLd = {
@@ -87,11 +120,12 @@ export default async function RentPage() {
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight max-w-3xl">
                 Rent Medical Equipment —{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-300 to-emerald-400">
-                  Delivered & Set Up at Home
+                  Delivered &amp; Set Up at Home
                 </span>
               </h1>
               <p className="mt-4 text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-                Hospital-grade oxygen concentrators, ICU beds, CPAP/BiPAP, wheelchairs & monitors available for
+                {sections.slice(0, 5).map((s) => s.category.name).join(', ')}
+                {sections.length > 5 ? ` and ${sections.length - 5} more` : ''} available for
                 daily, monthly or long-term rental. Every unit sterilized and calibrated before delivery.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
@@ -124,38 +158,54 @@ export default async function RentPage() {
             </div>
           </div>
 
-          {/* Products */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  Available for Rent
-                </h2>
-                <p className="text-xs text-slate-500 mt-1">{products.length} products with rental plans</p>
-              </div>
-              <Link
-                href="/shop?type=rent"
-                className="text-xs font-bold text-teal-700 hover:underline hidden sm:block"
-              >
-                Filter & sort →
+          {/* Category-grouped rental sections */}
+          {sections.length === 0 ? (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
+              <p className="text-slate-500 font-medium">No rental products available at the moment.</p>
+              <Link href="/shop" className="mt-3 inline-block text-sm font-bold text-teal-600 hover:underline">
+                Browse all equipment
               </Link>
             </div>
-
-            {products.length === 0 ? (
-              <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center">
-                <p className="text-slate-500 font-medium">No rental products available at the moment.</p>
-                <Link href="/shop" className="mt-3 inline-block text-sm font-bold text-teal-600 hover:underline">
-                  Browse all equipment
-                </Link>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-            )}
-          </div>
+          ) : (
+            sections.map((s) => (
+              <section key={s.category.id} className="border-t border-slate-100">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                  <div className="flex items-end justify-between mb-5">
+                    <div>
+                      <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                        Rent {s.category.name} in India
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {s.products.length} model{s.products.length !== 1 ? 's' : ''} · daily, weekly &amp; monthly plans
+                      </p>
+                    </div>
+                    <Link
+                      href={`/category/${s.category.slug}`}
+                      className="text-xs font-bold text-teal-700 hover:underline hidden sm:block shrink-0 ml-4"
+                    >
+                      View all →
+                    </Link>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {s.products.slice(0, 4).map((product) => (
+                      <ProductCard key={product.id} product={product} />
+                    ))}
+                  </div>
+                  {s.products.length > 4 && (
+                    <div className="mt-4">
+                      <Link
+                        href={`/category/${s.category.slug}`}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:underline"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        See all {s.products.length} {s.category.name} rental options →
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              </section>
+            ))
+          )}
         </main>
 
         <Footer />
