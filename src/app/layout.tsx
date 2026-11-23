@@ -101,6 +101,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           />
         </>
       )}
+      <Script
+        src="https://t.contentsquare.net/uxa/e232993d34961.js"
+        strategy="afterInteractive"
+      />
       <body suppressHydrationWarning className="min-h-screen bg-slate-50 text-slate-900 antialiased font-sans">
         <TopProgressBar />
         <AppProviders>{children}</AppProviders>
