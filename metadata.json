@@ -1,5 +1,5 @@
 {
-  "name": "Zimedcare Medical - Medical Equipment Sales & Rentals",
+  "name": "Zimedcare Medical - Medical Equipment Repair,Sales & Rentals",
   "description": "Modern medical equipment e-commerce, rental, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

@@ -50,6 +50,29 @@ Both tools crawl the internet continuously and build their own private database 
 
 These are keywords competitors likely rank for that Zimedcare should target:
 
+### Ubersuggest keyword
+5.4K - oxygen concentrator rental
+5.4K - oxygen concentrator on rent
+8.1K - portable oxygen concentrator
+5.4K - o2 concentrator rental
+5.4K - rent o2 concentrator
+5.4K - oxygen concentrator to rent
+5.4K - o2 concentrator for rent
+49.5K - oxygen concentrator
+6.6K - hospital bed on rent
+6.6K - patient bed on rent
+5.4K - oxygen machine rental
+8.1K - home oxygen concentrator
+8.1K - portable o2 concentrator
+5.4K - oxygen concentrator machine
+49.5K - o2 concentrator
+22.2K - concentrator oxygen machine
+8.1K - home o2 concentrator
+8.1K - oxygen concentrator prices
+8.1K - home oxygen concentrator machine
+6.6K - wheelchair on rent
+22.2K - o2 concentrator machine
+
 ### Rental keywords (high intent)
 - oxygen concentrator on rent Mumbai
 - oxygen concentrator rental near me

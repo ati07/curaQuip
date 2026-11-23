@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { productRepo, categoryRepo, blogRepo } from '@/lib/repositories';
 import { CITIES } from '@/data/cities';
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://zimedcare.com').replace(/\/$/, '');
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.zimedcare.com').replace(/\/$/, '');
 
 // Rebuild the sitemap from the live catalog at most once an hour so products,
 // categories, and posts added via the admin appear without a redeploy.

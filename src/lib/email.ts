@@ -21,7 +21,7 @@ export function siteUrl(): string {
   // Prefer the explicitly-configured public URL. Fall back to the Vercel-provided
   // production domain so links never point at localhost when NEXT_PUBLIC_SITE_URL
   // is missing in production. Localhost is the last resort (local dev).
-  const explicit = process.env.NEXT_PUBLIC_SITE_URL;
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.zimedcare.com';
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
   const base = explicit || (vercel ? `https://${vercel}` : 'http://localhost:3000');
   return base.replace(/\/$/, '');

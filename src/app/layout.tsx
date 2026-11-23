@@ -5,12 +5,12 @@ import { AppProviders } from '@/context/AppProvider';
 import TopProgressBar from '@/components/layout/TopProgressBar';
 import { GA_ID, GADS_ID } from '@/lib/analytics';
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://zimedcare.com').replace(/\/$/, '');
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.zimedcare.com').replace(/\/$/, '');
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Zimedcare Medical - Medical Equipment Sales & Rentals',
+    default: 'Zimedcare Medical - Medical Equipment Repair,Sales & Rentals',
     template: '%s | Zimedcare Medical',
   },
   description:
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     apple: '/zi-icon.png',
   },
   openGraph: {
-    title: 'Zimedcare Medical - Medical Equipment Sales & Rentals',
+    title: 'Zimedcare Medical - Medical Equipment Repair,Sales & Rentals',
     description:
       'Modern medical equipment e-commerce, rental, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
     type: 'website',
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Zimedcare Medical - Medical Equipment Sales & Rentals',
+    title: 'Zimedcare Medical - Medical Equipment Repair,Sales & Rentals',
     description:
       'Modern medical equipment e-commerce, rental, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
     images: ['/zi-icon.png'],

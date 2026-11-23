@@ -125,7 +125,7 @@ Has dedicated management UIs for: products, categories, blog posts, FAQs, banner
 
 None of the dynamic routes (`/product/[slug]`, `/category/[slug]`, `/blog/[slug]`) export a `generateMetadata` function. This is a fundamental Next.js App Router SEO requirement.
 
-Every product, category, and blog page gets the fallback title: `Zimedcare Medical - Medical Equipment Sales & Rentals`.
+Every product, category, and blog page gets the fallback title: `Zimedcare Medical - Medical Equipment Repair,Sales & Rentals`.
 
 ### 5.2 No Server-Side Rendering for Public Pages
 **Priority: CRITICAL**
