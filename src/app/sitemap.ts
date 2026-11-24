@@ -55,7 +55,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${SITE_URL}/category/${c.slug}`,
       lastModified: now,
       changeFrequency: 'weekly' as const,
-      priority: 0.6,
+      priority: 0.8,
     }));
 
   const blogRoutes = posts
