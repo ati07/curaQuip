@@ -100,6 +100,66 @@ const CATEGORY_SEO: Record<string, CategorySeoBlock> = {
       body: 'Expert CPAP and BiPAP machine repair by certified biomedical engineers. We service all major CPAP machine brands and replace masks, tubing, and filters.',
     },
   },
+  'bipap': {
+    mainH2: 'BiPAP Machine & VPAP — Rent, Buy & Repair in India',
+    rent: {
+      h3: 'BiPAP Machine on Rent | BiPAP Rental',
+      body: 'Get a BiPAP machine on rent for home therapy. We offer BiPAP, Auto BiPAP, and VPAP devices on monthly rental plans with free home setup. All major brands available.',
+    },
+    buy: {
+      h3: 'Buy BiPAP Machine | BiPAP Price in India',
+      body: 'Buy BiPAP machine and VPAP devices at the best price in India. ResMed Lumis, Philips DreamStation, and other top BiPAP machines available. Free delivery and biomedical setup.',
+    },
+    repair: {
+      h3: 'BiPAP Machine Repair | VPAP Service',
+      body: 'Expert BiPAP machine and VPAP repair by certified biomedical engineers. We service ResMed, Philips, and all major BiPAP machine brands across India.',
+    },
+  },
+  'air-bed': {
+    mainH2: 'Air Bed & Anti-Decubitus Mattress — Rent, Buy & Repair in India',
+    rent: {
+      h3: 'Air Bed on Rent | Anti-Decubitus Mattress Rental',
+      body: 'Rent an air bed or anti-decubitus mattress for home care. Ideal for bedridden patients for pressure sore prevention. Daily, weekly, and monthly rental plans with free delivery.',
+    },
+    buy: {
+      h3: 'Buy Air Bed | Anti-Decubitus Mattress Price in India',
+      body: 'Buy air bed and anti-decubitus air mattress at the best price in India. Alternating pressure mattresses for bedridden and paralysis patients. Free delivery pan-India.',
+    },
+    repair: {
+      h3: 'Air Bed Repair | Air Mattress Pump Service',
+      body: 'Expert air bed and air mattress pump repair by certified biomedical engineers. We fix compressors, valves, and cells for all major anti-decubitus mattress brands.',
+    },
+  },
+  'suction-machine': {
+    mainH2: 'Suction Machine — Rent, Buy & Repair in India',
+    rent: {
+      h3: 'Suction Machine on Rent | Suction Machine Rental',
+      body: 'Rent a medical suction machine for home care. Portable and electric suction machines available on daily, weekly, and monthly rental plans with free delivery across India.',
+    },
+    buy: {
+      h3: 'Buy Suction Machine | Suction Machine Price in India',
+      body: 'Buy medical suction machine at the best price in India. Portable suction machines and high-flow electric suction units from top brands. Free delivery & installation.',
+    },
+    repair: {
+      h3: 'Suction Machine Repair | Suction Pump Service',
+      body: 'Expert suction machine repair and pump servicing by certified biomedical engineers. We repair portable and electric suction machines of all major brands across India.',
+    },
+  },
+  'portable-ventilator': {
+    mainH2: 'Portable Ventilator — Rent, Buy & Repair in India',
+    rent: {
+      h3: 'Portable Ventilator on Rent | Home Ventilator Rental',
+      body: 'Rent a portable ventilator for home respiratory care. Travel and home ventilators available on monthly rental plans with free delivery and biomedical setup across India.',
+    },
+    buy: {
+      h3: 'Buy Portable Ventilator | Home Ventilator Price in India',
+      body: 'Buy portable and home ventilators at the best price in India. Certified OEM devices from top brands with free delivery and professional biomedical installation.',
+    },
+    repair: {
+      h3: 'Portable Ventilator Repair | Ventilator AMC Service',
+      body: 'Expert portable ventilator repair and AMC service by certified biomedical engineers. We service home and travel ventilators of all major brands across India.',
+    },
+  },
 };
 
 export default function CategoryPageClient({ category, products }: CategoryPageClientProps) {

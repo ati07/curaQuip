@@ -30,6 +30,22 @@ const SLUG_META: Record<string, { title: string; description: string }> = {
     title: 'CPAP Machine — Rent, Buy & Repair in India | Zimedcare',
     description: 'CPAP & BiPAP machines on rent or buy in India. All major brands. Repair service. Free delivery & biomedical setup.',
   },
+  'bipap': {
+    title: 'BiPAP Machine — Rent, Buy & Repair in India | Zimedcare',
+    description: 'Buy or rent BiPAP machine in India. BiPAP, VPAP & Auto BiPAP devices from ResMed, Philips and more. Repair service by certified engineers. Free delivery & biomedical setup.',
+  },
+  'air-bed': {
+    title: 'Air Bed & Anti-Decubitus Mattress — Rent, Buy & Repair in India | Zimedcare',
+    description: 'Air bed and anti-decubitus mattress on rent or buy in India. Air mattress for bedridden patients, pressure sore prevention. Free delivery & biomedical installation.',
+  },
+  'suction-machine': {
+    title: 'Suction Machine — Rent, Buy & Repair in India | Zimedcare',
+    description: 'Medical suction machine on rent or buy in India. Portable and electric suction machines for home care. Repair service by certified engineers. Free delivery.',
+  },
+  'portable-ventilator': {
+    title: 'Portable Ventilator — Rent, Buy & Repair in India | Zimedcare',
+    description: 'Portable ventilator on rent or buy in India. Home ventilators and travel ventilators from top brands. Repair and AMC service. Free delivery & biomedical installation.',
+  },
 };
 
 export async function generateMetadata(
