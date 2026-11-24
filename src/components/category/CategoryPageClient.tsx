@@ -22,7 +22,7 @@ interface CategorySeoBlock {
 }
 
 const CATEGORY_SEO: Record<string, CategorySeoBlock> = {
-  'oxygen-concentrators': {
+  'oxygen-concentrator': {
     mainH2: 'Oxygen Concentrator & O2 Concentrator — Rent, Buy & Repair in India',
     rent: {
       h3: 'Oxygen Concentrator on Rent | O2 Concentrator Rental',
@@ -37,7 +37,7 @@ const CATEGORY_SEO: Record<string, CategorySeoBlock> = {
       body: 'Get your oxygen concentrator or O2 concentrator repaired by certified biomedical engineers. We service portable and home oxygen concentrator machines, and all major O2 concentrator brands.',
     },
   },
-  'hospital-beds': {
+  'hospital-bed': {
     mainH2: 'Hospital Bed & Patient Bed — Rent, Buy & Repair in India',
     rent: {
       h3: 'Hospital Bed on Rent | Patient Bed Rental',
@@ -52,7 +52,7 @@ const CATEGORY_SEO: Record<string, CategorySeoBlock> = {
       body: 'Expert hospital bed and patient bed repair service. We fix electric motors, side rails, and height-adjustment mechanisms for all major hospital bed and patient care bed brands.',
     },
   },
-  'wheelchairs': {
+  'wheelchair': {
     mainH2: 'Wheelchair — Rent, Buy & Repair in India',
     rent: {
       h3: 'Wheelchair on Rent | Wheelchair Rental',
@@ -67,7 +67,7 @@ const CATEGORY_SEO: Record<string, CategorySeoBlock> = {
       body: 'Expert wheelchair repair for manual, electric, and motorized wheelchairs. We fix wheels, frames, armrests, and footrests for all major wheelchair brands.',
     },
   },
-  'cpap-machines': {
+  'cpap': {
     mainH2: 'CPAP Machine — Rent, Buy & Repair in India',
     rent: {
       h3: 'CPAP Machine on Rent | CPAP Rental',

@@ -25,7 +25,7 @@ export function GET() {
 - [Oxygen Concentrators](${SITE_URL}/category/oxygen-concentrator)
 - [CPAP Machines](${SITE_URL}/category/cpap)
 - [BiPAP / VPAP Machines](${SITE_URL}/category/bipap)
-- [Hospital Beds / ICU Beds](${SITE_URL}/category/hospital-beds)
+- [Hospital Beds / ICU Beds](${SITE_URL}/category/hospital-bed)
 - [Wheelchairs & Mobility](${SITE_URL}/category/wheelchair)
 - [Patient Monitors](${SITE_URL}/category/patient-monitor)
 - [Ventilators](${SITE_URL}/category/ventilator)

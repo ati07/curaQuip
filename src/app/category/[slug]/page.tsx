@@ -14,19 +14,19 @@ export async function generateStaticParams() {
 }
 
 const SLUG_META: Record<string, { title: string; description: string }> = {
-  'oxygen-concentrators': {
+  'oxygen-concentrator': {
     title: 'Oxygen Concentrator & O2 Concentrator — Rent, Buy & Repair | Zimedcare',
     description: 'Oxygen concentrator & O2 concentrator on rent or buy in India. Portable and home oxygen concentrator machine available. Repair service by certified engineers. Free delivery.',
   },
-  'hospital-beds': {
+  'hospital-bed': {
     title: 'Hospital Bed & Patient Bed — Rent, Buy & Repair in India | Zimedcare',
     description: 'Hospital bed and patient bed on rent or buy in India. Electric, manual & ICU beds available. Repair service. Free delivery & biomedical installation.',
   },
-  'wheelchairs': {
+  'wheelchair': {
     title: 'Wheelchair — Rent, Buy & Repair in India | Zimedcare',
     description: 'Wheelchair on rent or buy in India. Manual, electric & foldable wheelchairs. Repair service available. Free doorstep delivery.',
   },
-  'cpap-machines': {
+  'cpap': {
     title: 'CPAP Machine — Rent, Buy & Repair in India | Zimedcare',
     description: 'CPAP & BiPAP machines on rent or buy in India. All major brands. Repair service. Free delivery & biomedical setup.',
   },
