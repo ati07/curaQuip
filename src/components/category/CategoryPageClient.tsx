@@ -21,6 +21,24 @@ interface CategorySeoBlock {
   repair: { h3: string; body: string };
 }
 
+function buildCategorySeo(name: string): CategorySeoBlock {
+  return {
+    mainH2: `${name} — Rent, Buy & Repair in India`,
+    rent: {
+      h3: `${name} on Rent | ${name} Rental`,
+      body: `Get ${name} on rent for home care. Daily, weekly, and monthly rental plans available with free doorstep delivery across India.`,
+    },
+    buy: {
+      h3: `Buy ${name} | ${name} Price in India`,
+      body: `Buy ${name} at the best price in India. Certified OEM products from top brands. Free delivery and professional biomedical installation included.`,
+    },
+    repair: {
+      h3: `${name} Repair | ${name} Service`,
+      body: `Expert ${name} repair and service by certified biomedical engineers. We service all major ${name} brands across India.`,
+    },
+  };
+}
+
 const CATEGORY_SEO: Record<string, CategorySeoBlock> = {
   'oxygen-concentrator': {
     mainH2: 'Oxygen Concentrator & O2 Concentrator — Rent, Buy & Repair in India',
@@ -88,7 +106,7 @@ export default function CategoryPageClient({ category, products }: CategoryPageC
   const [activeSubCategory, setActiveSubCategory] = useState<string>('all');
   const [acquisitionMode, setAcquisitionMode] = useState<'all' | 'rent' | 'buy'>('all');
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
-  const categorySeo = CATEGORY_SEO[category.slug];
+  const categorySeo = CATEGORY_SEO[category.slug] ?? buildCategorySeo(category.name);
 
   const displayedProducts = products.filter((p) => {
     if (activeSubCategory !== 'all' && p.subCategory !== activeSubCategory) return false;

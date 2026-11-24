@@ -44,14 +44,12 @@ export async function generateMetadata(
   const title =
     category.seo?.metaTitle ||
     slugDefaults?.title ||
-    `${category.name} — Rent & Buy in India | Zimedcare`;
+    `${category.name} — Rent, Buy & Repair in India | Zimedcare`;
 
   const description =
     category.seo?.metaDescription ||
     slugDefaults?.description ||
-    `${category.description || `Browse ${category.name} for home care in India.`} ${
-      category.productCount ? `${category.productCount} models available` : ''
-    } Free delivery & biomedical installation. Rent from ₹999/month.`.trim();
+    `${category.name} on rent or buy in India. ${category.description ? category.description + ' ' : ''}Repair service by certified biomedical engineers. Free delivery & biomedical installation.`;
 
   const canonical = category.seo?.canonicalUrl || `${SITE_URL}/category/${category.slug}`;
   const ogImage = category.seo?.ogImage || category.image || `${SITE_URL}/og-default.png`;
