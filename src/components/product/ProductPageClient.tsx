@@ -84,6 +84,8 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
   const currentMedia = mediaItems[activeImageIdx] || mediaItems[0];
   const productDocuments = product.documents ?? [];
   const inWish = isInWishlist(product.id);
+  const canBuy = product.purchase.enabled && (product.purchase.salePrice ?? 0) > 0;
+  const canRent = product.rental.enabled && !!product.rental.monthly;
 
   const durationOptions: { key: RentalDuration; label: string; price?: number }[] = (
     [
@@ -933,6 +935,55 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
             </div>
           </div>
         )}
+
+        {/* Buy · Rent · Repair — always-visible keyword section for Google */}
+        <section className="mb-16">
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-2">
+            Buy, Rent or Repair — {product.brand} {product.name}
+          </h2>
+          <p className="text-xs text-slate-500 mb-6">
+            Outright purchase, flexible rental, or expert repair service — available across India.
+          </p>
+          <div className={`grid grid-cols-1 gap-4 ${canBuy && canRent ? 'md:grid-cols-3' : (canBuy || canRent) ? 'md:grid-cols-2' : 'md:grid-cols-1'}`}>
+            {canBuy && (
+              <div className="bg-blue-50 rounded-2xl border border-blue-100 p-6">
+                <h3 className="text-sm font-black text-blue-800 mb-2">
+                  Buy {product.brand} {product.name} Online in India
+                </h3>
+                <p className="text-xs text-blue-900/70 leading-relaxed">
+                  Buy {product.brand} {product.name} at ₹{product.purchase.salePrice.toLocaleString('en-IN')}. Certified OEM unit with {product.warranty || '1 year'} manufacturer warranty. Free doorstep delivery and professional biomedical installation across India.
+                </p>
+                <a href="#product-add-cart-btn" className="mt-3 inline-block text-xs font-bold text-blue-700 hover:underline">
+                  Add to cart ↑
+                </a>
+              </div>
+            )}
+            {canRent && (
+              <div className="bg-teal-50 rounded-2xl border border-teal-100 p-6">
+                <h3 className="text-sm font-black text-teal-800 mb-2">
+                  Rent {product.brand} {product.name} | {product.name} on Rent
+                </h3>
+                <p className="text-xs text-teal-900/70 leading-relaxed">
+                  Rent {product.brand} {product.name} from ₹{product.rental.monthly?.toLocaleString('en-IN')}/month. Daily, weekly, and monthly rental plans available with free home delivery and biomedical setup. 100% refundable security deposit.
+                </p>
+                <a href="#product-add-cart-btn" className="mt-3 inline-block text-xs font-bold text-teal-700 hover:underline">
+                  View rental plans ↑
+                </a>
+              </div>
+            )}
+            <div className="bg-orange-50 rounded-2xl border border-orange-100 p-6">
+              <h3 className="text-sm font-black text-orange-800 mb-2">
+                {product.brand} {product.name} Repair Service
+              </h3>
+              <p className="text-xs text-orange-900/70 leading-relaxed">
+                Get your {product.brand} {product.name} repaired by certified biomedical engineers. Doorstep pickup, genuine OEM spare parts, and 90-day repair warranty. We service all major {product.brand} models across India.
+              </p>
+              <Link href="/repair" className="mt-3 inline-block text-xs font-bold text-orange-700 hover:underline">
+                Book repair service →
+              </Link>
+            </div>
+          </div>
+        </section>
 
         {/* Related Products Carousel */}
         {relatedProducts.length > 0 && (

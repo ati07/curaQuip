@@ -34,13 +34,13 @@ export async function generateMetadata(
 
   let autoTitle: string;
   if (hasBuy && hasRental) {
-    autoTitle = `${product.name} — Rent or Buy | Zimedcare`;
+    autoTitle = `${product.brand} ${product.name} — Buy, Rent & Repair | Zimedcare`;
   } else if (hasBuy) {
-    autoTitle = `Buy ${product.name} ₹${product.purchase.salePrice.toLocaleString('en-IN')} | Zimedcare`;
+    autoTitle = `Buy ${product.brand} ${product.name} ₹${product.purchase.salePrice.toLocaleString('en-IN')} | Zimedcare`;
   } else if (hasRental) {
-    autoTitle = `Rent ${product.name} ₹${product.rental.monthly?.toLocaleString('en-IN')}/mo | Zimedcare`;
+    autoTitle = `Rent ${product.brand} ${product.name} ₹${product.rental.monthly?.toLocaleString('en-IN')}/mo | Zimedcare`;
   } else {
-    autoTitle = `${product.name} | Zimedcare`;
+    autoTitle = `${product.brand} ${product.name} | Zimedcare`;
   }
 
   const title = product.seo?.metaTitle || autoTitle;
