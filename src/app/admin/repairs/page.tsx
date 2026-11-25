@@ -20,6 +20,7 @@ import {
   ChevronDown,
   X,
   Sparkles,
+  Plus,
 } from 'lucide-react';
 
 const STATUS_LIST: RepairStatus[] = [
@@ -51,6 +52,76 @@ export default function AdminRepairsPage() {
   const [modalFinalCost, setModalFinalCost] = useState<number | ''>('');
   const [saving, setSaving] = useState(false);
   const [plinkBusy, setPlinkBusy] = useState(false);
+
+  // Create ticket modal
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    customerName: '',
+    customerPhone: '',
+    customerEmail: '',
+    address: '',
+    city: '',
+    equipmentType: '',
+    brand: '',
+    modelOrSerial: '',
+    issueDescription: '',
+    priority: 'Standard (24-48 hrs)' as RepairPriority,
+    serviceType: 'Doorstep Inspection' as RepairRequest['serviceType'],
+    assignedTechnician: '',
+    estimatedCost: '' as number | '',
+  });
+
+  const resetCreateForm = () =>
+    setCreateForm({
+      customerName: '',
+      customerPhone: '',
+      customerEmail: '',
+      address: '',
+      city: '',
+      equipmentType: '',
+      brand: '',
+      modelOrSerial: '',
+      issueDescription: '',
+      priority: 'Standard (24-48 hrs)',
+      serviceType: 'Doorstep Inspection',
+      assignedTechnician: '',
+      estimatedCost: '',
+    });
+
+  const handleCreateTicket = async () => {
+    const { customerName, customerPhone, city, equipmentType, brand, issueDescription } = createForm;
+    if (!customerName || !customerPhone || !city || !equipmentType || !brand || !issueDescription) {
+      showToast('Fill in all required fields.', 'error');
+      return;
+    }
+    setCreating(true);
+    try {
+      await RepairService.create({
+        customerName,
+        customerPhone,
+        customerEmail: createForm.customerEmail,
+        address: createForm.address,
+        city,
+        equipmentType,
+        brand,
+        modelOrSerial: createForm.modelOrSerial || undefined,
+        issueDescription,
+        priority: createForm.priority,
+        serviceType: createForm.serviceType,
+        assignedTechnician: createForm.assignedTechnician || undefined,
+        estimatedCost: createForm.estimatedCost ? Number(createForm.estimatedCost) : undefined,
+      });
+      showToast('Ticket created successfully.', 'success');
+      setShowCreateModal(false);
+      resetCreateForm();
+      await loadRepairs();
+    } catch {
+      showToast('Failed to create ticket.', 'error');
+    } finally {
+      setCreating(false);
+    }
+  };
 
   // Real biomedical engineers to offer in the "Assign" picker — console users
   // with an ADMIN/STAFF role. Admins can list them via /api/users; for STAFF
@@ -209,13 +280,23 @@ export default function AdminRepairsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={loadRepairs}
-          className="self-start sm:self-auto py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-colors"
-        >
-          Refresh Log
-        </button>
+        <div className="flex gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            New Ticket
+          </button>
+          <button
+            type="button"
+            onClick={loadRepairs}
+            className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-colors"
+          >
+            Refresh Log
+          </button>
+        </div>
       </div>
 
       {/* Metrics Row */}
@@ -406,6 +487,216 @@ export default function AdminRepairsPage() {
           </table>
         </div>
       </div>
+
+      {/* Create Ticket Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div>
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Plus className="w-5 h-5 text-teal-400" />
+                  Create Repair Ticket
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">Walk-in, phone call, or on-site booking</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setShowCreateModal(false); resetCreateForm(); }}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              {/* Customer Details */}
+              <div className="space-y-3">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Customer</p>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Name <span className="text-rose-400">*</span></label>
+                  <input
+                    type="text"
+                    value={createForm.customerName}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, customerName: e.target.value }))}
+                    placeholder="Patient / customer name"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Phone <span className="text-rose-400">*</span></label>
+                  <input
+                    type="tel"
+                    value={createForm.customerPhone}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, customerPhone: e.target.value }))}
+                    placeholder="+91 XXXXX XXXXX"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Email</label>
+                  <input
+                    type="email"
+                    value={createForm.customerEmail}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, customerEmail: e.target.value }))}
+                    placeholder="optional"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">City <span className="text-rose-400">*</span></label>
+                  <input
+                    type="text"
+                    value={createForm.city}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, city: e.target.value }))}
+                    placeholder="Mumbai, Pune, Lucknow…"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Address</label>
+                  <input
+                    type="text"
+                    value={createForm.address}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, address: e.target.value }))}
+                    placeholder="Street / building (optional)"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Equipment & Issue */}
+              <div className="space-y-3">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Equipment & Issue</p>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Equipment Type <span className="text-rose-400">*</span></label>
+                  <input
+                    type="text"
+                    value={createForm.equipmentType}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, equipmentType: e.target.value }))}
+                    placeholder="Oxygen Concentrator, CPAP…"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Brand <span className="text-rose-400">*</span></label>
+                  <input
+                    type="text"
+                    value={createForm.brand}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, brand: e.target.value }))}
+                    placeholder="Philips, ResMed, Yuwell…"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Model / Serial</label>
+                  <input
+                    type="text"
+                    value={createForm.modelOrSerial}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, modelOrSerial: e.target.value }))}
+                    placeholder="optional"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Priority <span className="text-rose-400">*</span></label>
+                  <select
+                    value={createForm.priority}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, priority: e.target.value as RepairPriority }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  >
+                    <option>Standard (24-48 hrs)</option>
+                    <option>Urgent (Same-Day)</option>
+                    <option>Critical ICU (2 Hours)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Service Type <span className="text-rose-400">*</span></label>
+                  <select
+                    value={createForm.serviceType}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, serviceType: e.target.value as RepairRequest['serviceType'] }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  >
+                    <option>Doorstep Inspection</option>
+                    <option>Depot Overhaul</option>
+                    <option>Annual Maintenance (AMC)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Issue Description — full width */}
+            <div className="text-xs">
+              <label className="block font-bold text-slate-300 mb-1">Issue Description <span className="text-rose-400">*</span></label>
+              <textarea
+                rows={3}
+                value={createForm.issueDescription}
+                onChange={(e) => setCreateForm((f) => ({ ...f, issueDescription: e.target.value }))}
+                placeholder="Describe the fault reported by the customer…"
+                className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+              />
+            </div>
+
+            {/* Optional: Assign & Estimate */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Pre-assign Technician</label>
+                <input
+                  type="text"
+                  list="create-repair-technicians"
+                  value={createForm.assignedTechnician}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, assignedTechnician: e.target.value }))}
+                  placeholder="optional"
+                  className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                />
+                <datalist id="create-repair-technicians">
+                  {technicians.map((tech) => (
+                    <option key={tech} value={tech} />
+                  ))}
+                </datalist>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Estimated Cost (₹)</label>
+                <input
+                  type="number"
+                  value={createForm.estimatedCost}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, estimatedCost: e.target.value ? Number(e.target.value) : '' }))}
+                  placeholder="optional"
+                  className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => { setShowCreateModal(false); resetCreateForm(); }}
+                className="py-2 px-4 rounded-xl text-slate-400 hover:text-white text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={creating}
+                onClick={handleCreateTicket}
+                className="py-2 px-5 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-xs font-bold transition-colors"
+              >
+                {creating ? 'Creating…' : 'Create Ticket'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Edit / Management Modal */}
       {selectedTicket && (
