@@ -10,7 +10,7 @@ import type { Order, RepairRequest, CallbackRequest } from '@/types';
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 
 interface SendEmailInput {
-  to: string;
+  to: string | string[];
   subject: string;
   html: string;
   text?: string;

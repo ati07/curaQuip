@@ -38,6 +38,21 @@ async function supportEmail(): Promise<string | null> {
 }
 
 /**
+ * Returns the full list of admin email recipients: the DB supportEmail (from
+ * Site Settings) plus any addresses in ADMIN_NOTIFY_EMAILS (comma-separated
+ * env var). Duplicates are removed. Returns null when the list is empty.
+ */
+async function adminNotifyEmails(): Promise<string[] | null> {
+  const primary = await supportEmail();
+  const extra = (process.env.ADMIN_NOTIFY_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim())
+    .filter(Boolean);
+  const all = [...new Set([...(primary ? [primary] : []), ...extra])];
+  return all.length > 0 ? all : null;
+}
+
+/**
  * Fire all order-paid notifications. Safe to call from inside markPaid — it is
  * only reached once per order because of the idempotency guard there. Awaited so
  * serverless functions don't get torn down mid-send, but wrapped so a provider
@@ -69,12 +84,12 @@ export async function notifyOrderPaid(order: Order): Promise<void> {
 
   // 1. Admin alert.
   try {
-    const to = await supportEmail();
+    const to = await adminNotifyEmails();
     if (to) {
       const { subject, html, text } = orderPaidAdminEmail(order);
       await sendEmail({ to, subject, html, text });
     } else {
-      console.warn(`[notify] No supportEmail configured — admin order alert skipped for ${order.orderNumber}`);
+      console.warn(`[notify] No admin emails configured — admin order alert skipped for ${order.orderNumber}`);
     }
   } catch (err) {
     console.error(`[notify] Admin order email failed for ${order.orderNumber}:`, err);
@@ -146,12 +161,12 @@ export async function notifyRepairBooked(repair: RepairRequest): Promise<void> {
 
   // 1. Admin alert.
   try {
-    const to = await supportEmail();
+    const to = await adminNotifyEmails();
     if (to) {
       const { subject, html, text } = repairBookedAdminEmail(repair);
       await sendEmail({ to, subject, html, text });
     } else {
-      console.warn(`[notify] No supportEmail configured — admin repair-booking alert skipped for ${repair.ticketNumber}`);
+      console.warn(`[notify] No admin emails configured — admin repair-booking alert skipped for ${repair.ticketNumber}`);
     }
   } catch (err) {
     console.error(`[notify] Admin repair-booking email failed for ${repair.ticketNumber}:`, err);
@@ -214,14 +229,14 @@ export async function notifyCallbackRequest(cbr: CallbackRequest): Promise<void>
     console.error(`[notify] In-app notification failed for callback ${cbr.id}:`, err);
   }
 
-  // 1. Admin email (reads supportEmail from Settings — same as other notify functions).
+  // 1. Admin email.
   try {
-    const to = await supportEmail();
+    const to = await adminNotifyEmails();
     if (to) {
       const { subject, html, text } = callbackRequestAdminEmail(cbr);
       await sendEmail({ to, subject, html, text });
     } else {
-      console.warn(`[notify] No supportEmail configured — callback request alert skipped for ${cbr.id}`);
+      console.warn(`[notify] No admin emails configured — callback request alert skipped for ${cbr.id}`);
     }
   } catch (err) {
     console.error(`[notify] Admin callback email failed for ${cbr.id}:`, err);
@@ -269,12 +284,12 @@ export async function notifyRepairPaid(repair: RepairRequest): Promise<void> {
 
   // 1. Admin alert.
   try {
-    const to = await supportEmail();
+    const to = await adminNotifyEmails();
     if (to) {
       const { subject, html, text } = repairPaidAdminEmail(repair);
       await sendEmail({ to, subject, html, text });
     } else {
-      console.warn(`[notify] No supportEmail configured — admin repair alert skipped for ${repair.ticketNumber}`);
+      console.warn(`[notify] No admin emails configured — admin repair alert skipped for ${repair.ticketNumber}`);
     }
   } catch (err) {
     console.error(`[notify] Admin repair email failed for ${repair.ticketNumber}:`, err);
