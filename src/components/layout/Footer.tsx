@@ -14,6 +14,8 @@ import {
   ArrowRight,
   HeartHandshake,
   Phone,
+  Lock,
+  FileText,
 } from 'lucide-react';
 import { COMPANY, WORKSHOP_LOCATIONS } from '@/lib/company';
 import { CITIES } from '@/data/cities';
@@ -126,6 +128,10 @@ export default function Footer() {
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-teal-400 shrink-0" />
                 <span>{COMPANY.email}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-teal-400 shrink-0" />
+                <span>GSTIN: <span className="font-mono font-semibold text-slate-300">{COMPANY.gstIn}</span></span>
               </div>
             </div>
           </div>
@@ -312,13 +318,22 @@ export default function Footer() {
             <span>&copy; {new Date().getFullYear()} Zimedcare Medical. All rights reserved.</span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> GSTIN: <span className="font-mono">{COMPANY.gstIn}</span>
+            </span>
+            <span>•</span>
             <span className="flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> ISO 13485:2016 Certified
             </span>
             <span>•</span>
             <span className="flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> CDSCO Registered
+            </span>
+            <span>•</span>
+            <span className="flex items-center gap-1">
+              <Lock className="w-3.5 h-3.5 text-blue-400" />
+              <span>Payments secured by <span className="font-semibold text-blue-400">Razorpay</span></span>
             </span>
             <span>•</span>
             <Link href="/admin" className="font-bold text-slate-400 hover:text-white">
