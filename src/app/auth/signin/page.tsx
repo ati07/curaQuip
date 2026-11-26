@@ -85,11 +85,6 @@ function SignInContent() {
     const result = await loginWithOtp(otpPhone.trim(), otpCode.trim());
     setLoading(false);
     if (!result.success) { setErrorMessage(result.error || 'OTP verification failed.'); return; }
-    if (result.newUser) {
-      // No account with this phone — redirect to sign-up with phone pre-filled.
-      window.location.assign(`/auth/signup?phone=${encodeURIComponent(otpPhone.trim())}&verified=1`);
-      return;
-    }
     afterLogin(result.role);
   };
 

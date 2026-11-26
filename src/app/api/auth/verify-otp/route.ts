@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { createSession } from '@/lib/auth';
 import { userRepo, customerRepo } from '@/lib/repositories';
 import type { Role } from '@/lib/jwt';
+import type { Customer } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -82,8 +83,42 @@ export async function POST(req: Request) {
       });
     }
 
-    // No existing user — tell the client to show the registration form.
-    return NextResponse.json({ newUser: true, phone: normPhone });
+    // No existing user — auto-create a minimal Customer account (phone-only).
+    // Always CUSTOMER; never open admin routes for auto-created accounts.
+    const newUserRow = await userRepo.create({
+      phone: normPhone,
+      name: 'Customer',
+      role: 'CUSTOMER',
+    });
+    await prisma.user.update({
+      where: { id: newUserRow.id },
+      data: { phoneVerified: new Date() },
+    });
+    const newCustomer: Customer = {
+      id: `cust-${Date.now()}`,
+      name: 'Customer',
+      email: '',
+      phone: normPhone,
+      totalOrders: 0,
+      activeRentals: 0,
+      totalSpent: 0,
+      addresses: [],
+      status: 'active',
+      createdAt: new Date().toISOString(),
+    };
+    await customerRepo.create(newCustomer);
+    await createSession({
+      sub: newUserRow.id,
+      email: '',
+      name: 'Customer',
+      role: 'CUSTOMER',
+      phone: normPhone,
+    });
+    return NextResponse.json({
+      newUser: false,
+      user: { id: newUserRow.id, name: 'Customer', email: '', phone: normPhone, role: 'CUSTOMER' },
+      profile: newCustomer,
+    });
   } catch (err) {
     console.error('[api/auth/verify-otp]', err);
     return NextResponse.json({ error: 'Verification failed. Please try again.' }, { status: 500 });
