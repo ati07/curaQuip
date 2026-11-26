@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
@@ -50,6 +50,7 @@ function formatBytes(bytes?: number): string {
 
 export default function ProductPageClient({ product, relatedProducts }: ProductPageClientProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { showToast } = useToast();
@@ -70,6 +71,16 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
   const [newReviewComment, setNewReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
+
+  // After sign-in redirect: ?review=1 → open the reviews tab automatically.
+  useEffect(() => {
+    if (searchParams.get('review') === '1') {
+      setActiveTab('reviews');
+      setTimeout(() => {
+        document.getElementById('reviews-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     gaEvent('view_item', {
@@ -133,7 +144,7 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
   const handleAddReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAuthenticated) {
-      router.push(`/auth/signin?redirect=/product/${product.slug}`);
+      router.push(`/auth/signin?redirect=${encodeURIComponent(`/product/${product.slug}?review=1`)}`);
       return;
     }
     if (!newReviewComment.trim()) return;
@@ -748,7 +759,7 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
             )}
 
             {activeTab === 'reviews' && (
-              <div className="space-y-8">
+              <div id="reviews-section" className="space-y-8">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
                   <div>
                     <div className="text-2xl font-black text-slate-900 flex items-center gap-2">
@@ -844,7 +855,7 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center gap-3">
                       <span>Please sign in to share your experience with this product.</span>
                       <Link
-                        href={`/auth/signin?redirect=/product/${product.slug}`}
+                        href={`/auth/signin?redirect=${encodeURIComponent(`/product/${product.slug}?review=1`)}`}
                         className="inline-flex justify-center py-2 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition-colors shrink-0"
                       >
                         Sign in to review
