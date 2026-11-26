@@ -45,9 +45,24 @@ export async function POST(req: Request) {
     await prisma.otpCode.update({ where: { id: otpRow.id }, data: { verified: true } });
 
     // Check if a user with this phone already exists → sign them in.
-    const user = await userRepo.findByPhone(normPhone);
+    // Try User.phone column first (new OTP-registered users), then fall back to
+    // searching the Customer JSON data (existing users who registered before OTP
+    // was added — their phone is stored in Customer.data, not User.phone).
+    let user = await userRepo.findByPhone(normPhone);
+
+    if (!user) {
+      // Existing users may have stored phone in various formats; try the most common.
+      const phoneVariants = [normPhone, `91${normPhone}`, `+91${normPhone}`, `+91 ${normPhone}`];
+      const customerRow = await prisma.customer.findFirst({
+        where: { OR: phoneVariants.map((p) => ({ data: { path: ['phone'], equals: p } })) },
+      });
+      if (customerRow?.email) {
+        user = await userRepo.findByEmail(customerRow.email);
+      }
+    }
+
     if (user && user.isActive) {
-      const profile = user.role === 'CUSTOMER' ? await customerRepo.getByPhone(normPhone) : null;
+      const profile = user.role === 'CUSTOMER' ? await customerRepo.getByPhone(normPhone) ?? await customerRepo.getByEmail(user.email ?? '') : null;
       await createSession({
         sub: user.id,
         email: user.email ?? '',
@@ -55,8 +70,11 @@ export async function POST(req: Request) {
         role: user.role as Role,
         phone: normPhone,
       });
-      // Mark phone as verified on the user record.
-      await prisma.user.update({ where: { id: user.id }, data: { phoneVerified: new Date() } });
+      // Backfill User.phone so future OTP logins hit the fast path.
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { phone: user.phone ?? normPhone, phoneVerified: new Date() },
+      });
       return NextResponse.json({
         newUser: false,
         user: { id: user.id, name: user.name, email: user.email ?? '', phone: normPhone, role: user.role },
