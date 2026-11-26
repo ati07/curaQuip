@@ -9,5 +9,5 @@ export default function AccountOrdersPage() {
     router.replace('/account');
   }, [router]);
 
-  return <div className="min-h-screen bg-slate-50 flex items-center justify-center text-xs text-slate-500">Redirecting to customer account...</div>;
+  return <div className="min-h-screen bg-slate-900 flex items-center justify-center text-xs text-slate-500">Redirecting…</div>;
 }
