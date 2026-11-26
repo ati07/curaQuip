@@ -13,7 +13,7 @@ export async function GET() {
     const session = await getSession();
     if (!session) return ok([]);
     if (session.role === 'ADMIN' || session.role === 'STAFF') return ok(await orderRepo.getAll());
-    return ok(await orderRepo.getByEmail(session.email));
+    return ok(await orderRepo.getByEmail(session.email ?? ''));
   });
 }
 

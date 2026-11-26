@@ -14,14 +14,15 @@ export async function POST(req: Request) {
 
     const user = await userRepo.findByEmail(String(email).trim().toLowerCase());
     // Same generic message whether the email is unknown or the password is wrong.
-    if (!user || !user.isActive || !(await verifyPassword(String(password), user.passwordHash))) {
+    // Also reject if the account has no password (OTP-only user).
+    if (!user || !user.isActive || !user.passwordHash || !(await verifyPassword(String(password), user.passwordHash))) {
       return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
     }
 
-    const profile = user.role === 'CUSTOMER' ? await customerRepo.getByEmail(user.email) : null;
-    const phone = profile?.phone ?? '';
+    const profile = user.role === 'CUSTOMER' ? await customerRepo.getByEmail(user.email ?? '') : null;
+    const phone = profile?.phone ?? user.phone ?? '';
 
-    await createSession({ sub: user.id, email: user.email, name: user.name, role: user.role as Role, phone });
+    await createSession({ sub: user.id, email: user.email ?? '', name: user.name, role: user.role as Role, phone });
 
     return NextResponse.json({
       user: {

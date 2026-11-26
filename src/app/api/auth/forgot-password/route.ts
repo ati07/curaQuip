@@ -38,7 +38,7 @@ export async function POST(req: Request) {
       const link = `${siteUrl()}/auth/reset-password?token=${raw}`;
       const mail = passwordResetEmail(user.name, link);
       try {
-        await sendEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text });
+        if (user.email) await sendEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text });
       } catch (mailErr) {
         console.error('[api/auth/forgot-password] email failed', mailErr);
       }

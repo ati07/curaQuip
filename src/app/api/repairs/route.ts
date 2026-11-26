@@ -14,7 +14,7 @@ export async function GET() {
     const session = await getSession();
     if (!session) return ok([]);
     if (session.role === 'ADMIN' || session.role === 'STAFF') return ok(await repairRepo.getAll());
-    return ok(await repairRepo.getByEmail(session.email));
+    return ok(await repairRepo.getByEmail(session.email ?? ''));
   });
 }
 
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     if (!session) return unauthorized('Sign in to book a repair request');
     const body = await req.json();
     if (session.role !== 'ADMIN' && session.role !== 'STAFF') {
-      body.customerEmail = session.email;
+      body.customerEmail = session.email ?? '';
     }
     return created(await repairRepo.create(body));
   });

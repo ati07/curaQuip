@@ -67,7 +67,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const target = await userRepo.getSafeById(id);
     if (!target || target.role === 'CUSTOMER') return notFound('User not found.');
     try {
-      await sendStaffInvite({ id: target.id, name: target.name, email: target.email, role: target.role });
+      await sendStaffInvite({ id: target.id, name: target.name, email: target.email ?? '', role: target.role });
     } catch (mailErr) {
       console.error('[api/users/:id] resend invite failed', mailErr);
       return NextResponse.json({ error: 'Could not send the invite email.' }, { status: 502 });

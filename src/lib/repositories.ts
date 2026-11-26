@@ -503,18 +503,26 @@ export const customerRepo = {
   },
 
   async getByEmail(email: string): Promise<Customer | null> {
-    const row = await prisma.customer.findUnique({ where: { email: email.toLowerCase() } });
-    return row ? (row.data as unknown as Customer) : null;
+    const rows = await prisma.customer.findMany({ where: { email: email.toLowerCase() }, take: 1 });
+    return rows[0] ? (rows[0].data as unknown as Customer) : null;
+  },
+
+  async getByPhone(phone: string): Promise<Customer | null> {
+    const rows = await prisma.customer.findMany({ where: { phone }, take: 1 });
+    return rows[0] ? (rows[0].data as unknown as Customer) : null;
   },
 
   async create(input: Customer): Promise<Customer> {
+    const emailNorm = input.email?.trim() ? input.email.trim().toLowerCase() : null;
+    const phone = input.phone?.trim() || null;
     await prisma.customer.create({
       data: {
         id: input.id,
-        email: input.email.toLowerCase(),
+        email: emailNorm,
+        phone,
         status: input.status,
         isMockData: false,
-        data: json({ ...input, email: input.email.toLowerCase() }),
+        data: json({ ...input, email: emailNorm ?? input.email }),
         createdAt: new Date(input.createdAt),
       },
     });
@@ -525,9 +533,11 @@ export const customerRepo = {
     const existing = await prisma.customer.findUnique({ where: { id } });
     if (!existing) return null;
     const merged: Customer = { ...(existing.data as unknown as Customer), ...updates };
+    const emailNorm = merged.email?.trim() ? merged.email.trim().toLowerCase() : null;
+    const phone = merged.phone?.trim() || null;
     await prisma.customer.update({
       where: { id },
-      data: { email: merged.email, status: merged.status, data: json(merged) },
+      data: { email: emailNorm, phone, status: merged.status, data: json(merged) },
     });
     return merged;
   },
@@ -1014,7 +1024,7 @@ export const callbackRequestRepo = {
 /** A user record safe to return over the API (no passwordHash). */
 export interface SafeUser {
   id: string;
-  email: string;
+  email: string | null;
   name: string;
   role: 'ADMIN' | 'STAFF' | 'CUSTOMER';
   department: string | null;
@@ -1037,7 +1047,7 @@ const SAFE_USER_SELECT = {
 
 type SafeUserRow = {
   id: string;
-  email: string;
+  email: string | null;
   name: string;
   role: string;
   department: string | null;
@@ -1062,22 +1072,28 @@ export const userRepo = {
     return prisma.user.findUnique({ where: { email: email.toLowerCase() } });
   },
 
+  findByPhone(phone: string) {
+    return prisma.user.findUnique({ where: { phone } });
+  },
+
   findById(id: string) {
     return prisma.user.findUnique({ where: { id } });
   },
 
   create(input: {
-    email: string;
+    email?: string;
+    phone?: string;
     name: string;
-    passwordHash: string;
+    passwordHash?: string;
     role?: 'ADMIN' | 'STAFF' | 'CUSTOMER';
     department?: string | null;
   }) {
     return prisma.user.create({
       data: {
-        email: input.email.toLowerCase(),
+        email: input.email ? input.email.toLowerCase() : null,
+        phone: input.phone ?? null,
         name: input.name,
-        passwordHash: input.passwordHash,
+        passwordHash: input.passwordHash ?? null,
         role: input.role ?? 'CUSTOMER',
         department: input.department ?? null,
         isMockData: false,

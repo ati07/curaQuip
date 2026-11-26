@@ -21,6 +21,8 @@ interface AuthResult {
   error?: string;
   role?: UserRole;
   emailVerified?: boolean;
+  newUser?: boolean;
+  phone?: string;
 }
 
 interface AuthContextType {
@@ -29,9 +31,11 @@ interface AuthContextType {
   role: UserRole;
   loading: boolean;
   login: (email: string, password: string) => Promise<AuthResult>;
+  sendOtp: (phone: string) => Promise<AuthResult>;
+  loginWithOtp: (phone: string, code: string) => Promise<AuthResult>;
   signup: (details: {
     name: string;
-    email: string;
+    email?: string;
     phone: string;
     password: string;
     organization?: string;
@@ -98,10 +102,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [applySession, showToast]
   );
 
+  const sendOtp = useCallback(async (phone: string): Promise<AuthResult> => {
+    try {
+      const res = await fetch('/api/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { success: false, error: data.error || 'Failed to send OTP.' };
+      return { success: true };
+    } catch {
+      return { success: false, error: 'Network error. Please try again.' };
+    }
+  }, []);
+
+  const loginWithOtp = useCallback(
+    async (phone: string, code: string): Promise<AuthResult> => {
+      try {
+        const res = await fetch('/api/auth/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone, code }),
+        });
+        const data = await res.json();
+        if (!res.ok) return { success: false, error: data.error || 'OTP verification failed.' };
+        if (data.newUser) return { success: true, newUser: true, phone };
+        applySession(data.user, data.profile ?? null);
+        showToast(`Welcome back, ${data.user.name}`, 'success');
+        return { success: true, newUser: false, role: data.user.role };
+      } catch {
+        return { success: false, error: 'Network error. Please try again.' };
+      }
+    },
+    [applySession, showToast]
+  );
+
   const signup = useCallback(
     async (details: {
       name: string;
-      email: string;
+      email?: string;
       phone: string;
       password: string;
       organization?: string;
@@ -194,6 +234,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         role: user?.role || 'CUSTOMER',
         loading,
         login,
+        sendOtp,
+        loginWithOtp,
         signup,
         logout,
         resendVerification,

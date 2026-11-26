@@ -12,7 +12,7 @@ export type Role = 'ADMIN' | 'STAFF' | 'CUSTOMER';
 
 export interface SessionPayload {
   sub: string; // user id
-  email: string;
+  email?: string;
   name: string;
   role: Role;
   phone?: string;

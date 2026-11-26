@@ -30,6 +30,9 @@ export async function POST() {
     if (user.emailVerified) {
       return NextResponse.json({ success: true, alreadyVerified: true });
     }
+    if (!user.email) {
+      return NextResponse.json({ error: 'No email address on this account.' }, { status: 400 });
+    }
 
     // Invalidate any previous verification links, then issue a fresh one.
     await tokenRepo.deleteForUser(user.id, 'EMAIL_VERIFY');

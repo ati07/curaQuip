@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     // an admin can resend from the Users page.
     let invited = true;
     try {
-      await sendStaffInvite({ id: user.id, name: user.name, email: user.email, role: user.role });
+      await sendStaffInvite({ id: user.id, name: user.name, email: user.email ?? '', role: user.role });
     } catch (mailErr) {
       invited = false;
       console.error('[api/users] invite email failed', mailErr);

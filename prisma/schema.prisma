@@ -85,12 +85,15 @@ model Rental {
 
 model Customer {
   id         String   @id
-  email      String   @unique
+  email      String?
+  phone      String?
   status     String   @default("active")
   isMockData Boolean  @default(false)
   data       Json
   createdAt  DateTime @default(now())
 
+  @@index([email])
+  @@index([phone])
   @@index([isMockData])
 }
 
@@ -224,18 +227,22 @@ model Notification {
 // Auth users (Phase 2b). Real columns because auth queries filter on them.
 model User {
   id            String    @id @default(cuid())
-  email         String    @unique
-  passwordHash  String
+  email         String?   @unique
+  passwordHash  String?
+  phone         String?   @unique
   name          String
   role          String    @default("CUSTOMER")
   department    String?
   isActive      Boolean   @default(true)
-  emailVerified DateTime? // null until the email-verification link is used
+  emailVerified DateTime?
+  phoneVerified DateTime?
   isMockData    Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
   tokens VerificationToken[]
+
+  @@index([phone])
 }
 
 // Per-user shopping cart and wishlist, persisted so they follow the account
@@ -252,6 +259,20 @@ model Wishlist {
   userId    String   @id
   data      Json
   updatedAt DateTime @updatedAt
+}
+
+// Short-lived OTP codes for phone verification (sign-up) and OTP sign-in.
+// Multiple rows can exist per phone; old codes are deleted on each new request.
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String
+  code      String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([phone])
 }
 
 // One-time tokens for email verification and password reset. Only the SHA-256

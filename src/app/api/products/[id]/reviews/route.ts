@@ -28,7 +28,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!comment) return badRequest('Review comment is required.');
     if (comment.length > 2000) return badRequest('Review is too long (max 2000 characters).');
 
-    const author = session.name?.trim() || session.email;
+    const author = session.name?.trim() || session.email || session.phone || 'Customer';
     const updated = await productRepo.addReview(id, {
       author,
       rating: Math.round(rating),

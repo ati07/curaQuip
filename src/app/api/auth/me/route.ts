@@ -12,7 +12,9 @@ export async function GET() {
 
   const [account, profile] = await Promise.all([
     userRepo.findById(session.sub),
-    session.role === 'CUSTOMER' ? customerRepo.getByEmail(session.email) : Promise.resolve(null),
+    session.role === 'CUSTOMER'
+      ? (session.email ? customerRepo.getByEmail(session.email) : customerRepo.getByPhone(session.phone ?? ''))
+      : Promise.resolve(null),
   ]);
 
   // Session cookie is still valid but the account was deleted/deactivated.
