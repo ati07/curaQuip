@@ -24,9 +24,10 @@ import {
   FileText,
   LogOut,
   ExternalLink,
+  User,
 } from 'lucide-react';
 
-type Tab = 'overview' | 'orders' | 'rentals' | 'repairs' | 'addresses';
+type Tab = 'overview' | 'orders' | 'rentals' | 'repairs' | 'addresses' | 'profile';
 
 const NAV_ITEMS: { tab: Tab; label: string; icon: React.ElementType }[] = [
   { tab: 'overview', label: 'Dashboard', icon: LayoutDashboard },
@@ -34,6 +35,7 @@ const NAV_ITEMS: { tab: Tab; label: string; icon: React.ElementType }[] = [
   { tab: 'rentals', label: 'Active Rentals', icon: Sparkles },
   { tab: 'repairs', label: 'Repair Tickets', icon: Wrench },
   { tab: 'addresses', label: 'Saved Addresses', icon: MapPin },
+  { tab: 'profile', label: 'My Profile', icon: User },
 ];
 
 const PAGE_TITLE: Record<Tab, string> = {
@@ -42,10 +44,11 @@ const PAGE_TITLE: Record<Tab, string> = {
   rentals: 'Active Rentals',
   repairs: 'Repair Tickets',
   addresses: 'Saved Addresses',
+  profile: 'My Profile',
 };
 
 export default function AccountPage() {
-  const { user, customerProfile, isAdmin, logout, resendVerification } = useAuth();
+  const { user, customerProfile, isAdmin, logout, resendVerification, updateProfile } = useAuth();
   const { showToast } = useToast();
 
   const [resending, setResending] = useState(false);
@@ -62,6 +65,24 @@ export default function AccountPage() {
 
   const [extendingRental, setExtendingRental] = useState<RentalRecord | null>(null);
   const [monthsToAdd, setMonthsToAdd] = useState(1);
+
+  // Profile edit form state — synced when user object changes
+  const [profileName, setProfileName] = useState(user?.name || '');
+  const [profileEmail, setProfileEmail] = useState(user?.email || '');
+  const [profilePhone, setProfilePhone] = useState(user?.phone || '');
+  const [prevUserId, setPrevUserId] = useState(user?.id);
+  if (user && prevUserId !== user.id) {
+    setPrevUserId(user.id);
+    setProfileName(user.name || '');
+    setProfileEmail(user.email || '');
+    setProfilePhone(user.phone || '');
+  }
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateProfile({ name: profileName, email: profileEmail, phone: profilePhone });
+    showToast('Profile updated successfully!', 'success');
+  };
 
   useEffect(() => {
     async function load() {
@@ -771,6 +792,83 @@ export default function AccountPage() {
                     </p>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {/* ── Profile ─────────────────────────────────────────── */}
+          {activeTab === 'profile' && (
+            <div className="space-y-6 max-w-xl">
+              <div>
+                <h1 className="text-2xl font-black text-white">My Profile</h1>
+                <p className="text-xs text-slate-400 mt-1">Update your name, email and contact details</p>
+              </div>
+
+              {/* Avatar card */}
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 flex items-center gap-5">
+                <div className="w-16 h-16 rounded-2xl bg-teal-600 text-white font-black text-2xl flex items-center justify-center shrink-0 shadow-lg shadow-teal-900/40">
+                  {(profileName || displayName).charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <div className="text-base font-black text-white">{profileName || displayName}</div>
+                  <div className="text-xs text-slate-400 mt-0.5">{profilePhone || profileEmail || 'No contact on file'}</div>
+                  {user?.emailVerified && (
+                    <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[10px] font-bold bg-teal-500/10 text-teal-400 border border-teal-500/20">
+                      <CheckCircle2 className="w-3 h-3" /> Email verified
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Edit form */}
+              <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6">
+                <form onSubmit={handleSaveProfile} className="space-y-5">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1.5">Full Name <span className="text-rose-400">*</span></label>
+                    <input
+                      type="text"
+                      required
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                      placeholder="Your full name"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-900 border border-slate-700 focus:border-teal-500 focus:outline-none text-white placeholder-slate-500 transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                      Email Address
+                      <span className="ml-1.5 text-slate-500 font-normal">(optional)</span>
+                    </label>
+                    <input
+                      type="email"
+                      value={profileEmail}
+                      onChange={(e) => setProfileEmail(e.target.value)}
+                      placeholder="you@email.com"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-900 border border-slate-700 focus:border-teal-500 focus:outline-none text-white placeholder-slate-500 transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-300 mb-1.5">Mobile Number</label>
+                    <input
+                      type="tel"
+                      value={profilePhone}
+                      onChange={(e) => setProfilePhone(e.target.value)}
+                      placeholder="10-digit mobile number"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-900 border border-slate-700 focus:border-teal-500 focus:outline-none text-white placeholder-slate-500 transition-colors"
+                    />
+                  </div>
+
+                  <div className="pt-2">
+                    <button
+                      type="submit"
+                      className="py-2.5 px-6 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs transition-colors"
+                    >
+                      Save Changes
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
           )}
