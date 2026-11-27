@@ -47,6 +47,7 @@ export default function AdminRepairsPage() {
   const [selectedTicket, setSelectedTicket] = useState<RepairRequest | null>(null);
   const [modalStatus, setModalStatus] = useState<RepairStatus>('Requested');
   const [modalTech, setModalTech] = useState('');
+  const [modalTechPhone, setModalTechPhone] = useState('');
   const [modalNotes, setModalNotes] = useState('');
   const [modalEstCost, setModalEstCost] = useState<number | ''>('');
   const [modalFinalCost, setModalFinalCost] = useState<number | ''>('');
@@ -70,6 +71,7 @@ export default function AdminRepairsPage() {
     serviceType: 'Doorstep Inspection' as RepairRequest['serviceType'],
     assignedTechnician: '',
     estimatedCost: '' as number | '',
+    contactDate: new Date().toISOString().split('T')[0],
   });
 
   const resetCreateForm = () =>
@@ -87,7 +89,26 @@ export default function AdminRepairsPage() {
       serviceType: 'Doorstep Inspection',
       assignedTechnician: '',
       estimatedCost: '',
+      contactDate: new Date().toISOString().split('T')[0],
     });
+
+  // Edit basic info modal
+  const [editTicket, setEditTicket] = useState<RepairRequest | null>(null);
+  const [editForm, setEditForm] = useState({
+    customerName: '',
+    customerPhone: '',
+    customerEmail: '',
+    address: '',
+    city: '',
+    equipmentType: '',
+    brand: '',
+    modelOrSerial: '',
+    issueDescription: '',
+    priority: 'Standard (24-48 hrs)' as RepairPriority,
+    serviceType: 'Doorstep Inspection' as RepairRequest['serviceType'],
+    contactDate: '',
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const handleCreateTicket = async () => {
     const { customerName, customerPhone, city, equipmentType, brand, issueDescription } = createForm;
@@ -111,6 +132,7 @@ export default function AdminRepairsPage() {
         serviceType: createForm.serviceType,
         assignedTechnician: createForm.assignedTechnician || undefined,
         estimatedCost: createForm.estimatedCost ? Number(createForm.estimatedCost) : undefined,
+        contactDate: createForm.contactDate || undefined,
       });
       showToast('Ticket created successfully.', 'success');
       setShowCreateModal(false);
@@ -168,13 +190,60 @@ export default function AdminRepairsPage() {
     };
   }, []);
 
-  const openEditModal = (ticket: RepairRequest) => {
+  const openManageModal = (ticket: RepairRequest) => {
     setSelectedTicket(ticket);
     setModalStatus(ticket.status);
     setModalTech(ticket.assignedTechnician || '');
+    setModalTechPhone(ticket.assignedTechnicianPhone || '');
     setModalNotes(ticket.diagnosticNotes || '');
     setModalEstCost(ticket.estimatedCost || '');
     setModalFinalCost(ticket.finalCost || '');
+  };
+
+  const openEditInfo = (ticket: RepairRequest) => {
+    setEditTicket(ticket);
+    setEditForm({
+      customerName: ticket.customerName,
+      customerPhone: ticket.customerPhone,
+      customerEmail: ticket.customerEmail || '',
+      address: ticket.address || '',
+      city: ticket.city,
+      equipmentType: ticket.equipmentType,
+      brand: ticket.brand,
+      modelOrSerial: ticket.modelOrSerial || '',
+      issueDescription: ticket.issueDescription,
+      priority: ticket.priority,
+      serviceType: ticket.serviceType,
+      contactDate: ticket.contactDate || new Date().toISOString().split('T')[0],
+    });
+  };
+
+  const handleSaveEditInfo = async () => {
+    if (!editTicket) return;
+    setSavingEdit(true);
+    try {
+      await RepairService.update(editTicket.id, {
+        customerName: editForm.customerName,
+        customerPhone: editForm.customerPhone,
+        customerEmail: editForm.customerEmail || undefined,
+        address: editForm.address || undefined,
+        city: editForm.city,
+        equipmentType: editForm.equipmentType,
+        brand: editForm.brand,
+        modelOrSerial: editForm.modelOrSerial || undefined,
+        issueDescription: editForm.issueDescription,
+        priority: editForm.priority,
+        serviceType: editForm.serviceType,
+        contactDate: editForm.contactDate || undefined,
+      });
+      showToast(`Updated ticket ${editTicket.ticketNumber}`, 'success');
+      setEditTicket(null);
+      await loadRepairs();
+    } catch {
+      showToast('Failed to update ticket.', 'error');
+    } finally {
+      setSavingEdit(false);
+    }
   };
 
   const handleSaveTicket = async () => {
@@ -184,6 +253,7 @@ export default function AdminRepairsPage() {
       await RepairService.update(selectedTicket.id, {
         status: modalStatus,
         assignedTechnician: modalTech || undefined,
+        assignedTechnicianPhone: modalTechPhone || undefined,
         diagnosticNotes: modalNotes || undefined,
         estimatedCost: modalEstCost ? Number(modalEstCost) : undefined,
         finalCost: modalFinalCost ? Number(modalFinalCost) : undefined,
@@ -374,7 +444,9 @@ export default function AdminRepairsPage() {
               <tr>
                 <th className="py-3 px-4">Ticket / Equipment</th>
                 <th className="py-3 px-4">Customer & City</th>
-                <th className="py-3 px-4">Priority / Type</th>
+                <th className="py-3 px-4">Contact Date</th>
+                <th className="py-3 px-4">Service Type</th>
+                <th className="py-3 px-4">Priority</th>
                 <th className="py-3 px-4">Assigned Tech</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4">Cost</th>
@@ -402,6 +474,18 @@ export default function AdminRepairsPage() {
                     <div className="text-slate-500 text-[11px]">{r.city}</div>
                   </td>
 
+                  <td className="py-3.5 px-4 whitespace-nowrap">
+                    <div className="text-slate-300 font-medium">
+                      {r.contactDate
+                        ? new Date(r.contactDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+                        : new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </div>
+                  </td>
+
+                  <td className="py-3.5 px-4">
+                    <div className="text-slate-300 font-medium text-[11px]">{r.serviceType}</div>
+                  </td>
+
                   <td className="py-3.5 px-4">
                     <span
                       className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -414,7 +498,6 @@ export default function AdminRepairsPage() {
                     >
                       {r.priority}
                     </span>
-                    <div className="text-[11px] text-slate-400 mt-1">{r.serviceType}</div>
                   </td>
 
                   <td className="py-3.5 px-4">
@@ -465,20 +548,29 @@ export default function AdminRepairsPage() {
                   </td>
 
                   <td className="py-3.5 px-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(r)}
-                      className="py-1.5 px-3 rounded-lg bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 font-bold text-xs border border-teal-500/30 transition-colors"
-                    >
-                      Manage
-                    </button>
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditInfo(r)}
+                        className="py-1.5 px-3 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-xs border border-slate-600 transition-colors"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openManageModal(r)}
+                        className="py-1.5 px-3 rounded-lg bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 font-bold text-xs border border-teal-500/30 transition-colors"
+                      >
+                        Manage
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
 
               {filteredRepairs.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-500">
+                  <td colSpan={9} className="py-8 text-center text-slate-500">
                     No repair tickets match the selected filters.
                   </td>
                 </tr>
@@ -628,6 +720,7 @@ export default function AdminRepairsPage() {
                     className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
                   >
                     <option>Doorstep Inspection</option>
+                    <option>Repair</option>
                     <option>Depot Overhaul</option>
                     <option>Annual Maintenance (AMC)</option>
                   </select>
@@ -675,6 +768,15 @@ export default function AdminRepairsPage() {
                   className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
                 />
               </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Contact Date <span className="text-rose-400">*</span></label>
+                <input
+                  type="date"
+                  value={createForm.contactDate}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, contactDate: e.target.value }))}
+                  className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                />
+              </div>
             </div>
 
             <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
@@ -692,6 +794,114 @@ export default function AdminRepairsPage() {
                 className="py-2 px-5 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-xs font-bold transition-colors"
               >
                 {creating ? 'Creating…' : 'Create Ticket'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Basic Info Modal */}
+      {editTicket && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div>
+                <h3 className="text-lg font-bold text-white">Edit Ticket #{editTicket.ticketNumber}</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Update customer details, equipment, service type or contact date</p>
+              </div>
+              <button type="button" onClick={() => setEditTicket(null)} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="space-y-3">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Customer</p>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Name</label>
+                  <input type="text" value={editForm.customerName} onChange={(e) => setEditForm((f) => ({ ...f, customerName: e.target.value }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Phone</label>
+                  <input type="tel" value={editForm.customerPhone} onChange={(e) => setEditForm((f) => ({ ...f, customerPhone: e.target.value }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Email</label>
+                  <input type="email" value={editForm.customerEmail} onChange={(e) => setEditForm((f) => ({ ...f, customerEmail: e.target.value }))}
+                    placeholder="optional"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">City</label>
+                  <input type="text" value={editForm.city} onChange={(e) => setEditForm((f) => ({ ...f, city: e.target.value }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Address</label>
+                  <input type="text" value={editForm.address} onChange={(e) => setEditForm((f) => ({ ...f, address: e.target.value }))}
+                    placeholder="optional"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Contact Date</label>
+                  <input type="date" value={editForm.contactDate} onChange={(e) => setEditForm((f) => ({ ...f, contactDate: e.target.value }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Equipment & Service</p>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Equipment Type</label>
+                  <input type="text" value={editForm.equipmentType} onChange={(e) => setEditForm((f) => ({ ...f, equipmentType: e.target.value }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Brand</label>
+                  <input type="text" value={editForm.brand} onChange={(e) => setEditForm((f) => ({ ...f, brand: e.target.value }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Model / Serial</label>
+                  <input type="text" value={editForm.modelOrSerial} onChange={(e) => setEditForm((f) => ({ ...f, modelOrSerial: e.target.value }))}
+                    placeholder="optional"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Priority</label>
+                  <select value={editForm.priority} onChange={(e) => setEditForm((f) => ({ ...f, priority: e.target.value as RepairPriority }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
+                    <option>Standard (24-48 hrs)</option>
+                    <option>Urgent (Same-Day)</option>
+                    <option>Critical ICU (2 Hours)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Service Type</label>
+                  <select value={editForm.serviceType} onChange={(e) => setEditForm((f) => ({ ...f, serviceType: e.target.value as RepairRequest['serviceType'] }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
+                    <option>Doorstep Inspection</option>
+                    <option>Repair</option>
+                    <option>Depot Overhaul</option>
+                    <option>Annual Maintenance (AMC)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="text-xs">
+              <label className="block font-bold text-slate-300 mb-1">Issue Description</label>
+              <textarea rows={3} value={editForm.issueDescription} onChange={(e) => setEditForm((f) => ({ ...f, issueDescription: e.target.value }))}
+                className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+            </div>
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
+              <button type="button" onClick={() => setEditTicket(null)} className="py-2 px-4 rounded-xl text-slate-400 hover:text-white text-xs font-bold">Cancel</button>
+              <button type="button" disabled={savingEdit} onClick={handleSaveEditInfo}
+                className="py-2 px-5 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-40 text-slate-950 text-xs font-bold transition-colors">
+                {savingEdit ? 'Saving…' : 'Save Changes'}
               </button>
             </div>
           </div>
@@ -791,21 +1001,33 @@ export default function AdminRepairsPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-300 mb-1">Assigned Biomedical Engineer</label>
-                <input
-                  type="text"
-                  list="repair-technicians"
-                  value={modalTech}
-                  onChange={(e) => setModalTech(e.target.value)}
-                  placeholder="Assign an engineer"
-                  className="w-full py-2 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
-                />
-                <datalist id="repair-technicians">
-                  {technicians.map((tech) => (
-                    <option key={tech} value={tech} />
-                  ))}
-                </datalist>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Assigned Biomedical Engineer</label>
+                  <input
+                    type="text"
+                    list="repair-technicians"
+                    value={modalTech}
+                    onChange={(e) => setModalTech(e.target.value)}
+                    placeholder="Assign an engineer"
+                    className="w-full py-2 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  />
+                  <datalist id="repair-technicians">
+                    {technicians.map((tech) => (
+                      <option key={tech} value={tech} />
+                    ))}
+                  </datalist>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Engineer Phone</label>
+                  <input
+                    type="tel"
+                    value={modalTechPhone}
+                    onChange={(e) => setModalTechPhone(e.target.value)}
+                    placeholder="+91 XXXXX XXXXX"
+                    className="w-full py-2 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div>

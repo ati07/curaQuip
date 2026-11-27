@@ -474,8 +474,10 @@ export interface RepairRequest {
   modelOrSerial?: string;
   issueDescription: string;
   priority: RepairPriority;
-  serviceType: 'Doorstep Inspection' | 'Depot Overhaul' | 'Annual Maintenance (AMC)';
+  serviceType: 'Doorstep Inspection' | 'Depot Overhaul' | 'Annual Maintenance (AMC)' | 'Repair';
+  contactDate?: string;
   assignedTechnician?: string;
+  assignedTechnicianPhone?: string;
   diagnosticNotes?: string;
   estimatedCost?: number;
   finalCost?: number;
