@@ -236,7 +236,6 @@ function RepairForm({ brand: initialBrand }: { brand: string }) {
         issueDescription,
         priority,
         serviceType: 'Doorstep Inspection',
-        estimatedCost: 499,
       });
       setSubmittedTicket(newReq);
       gaEvent('repair_booking_submit', {
@@ -244,8 +243,6 @@ function RepairForm({ brand: initialBrand }: { brand: string }) {
         equipment_type: equipmentType,
         service_type: 'Doorstep Inspection',
         city,
-        value: 499,
-        currency: 'INR',
       });
       showToast(`Repair Ticket Created: ${newReq.ticketNumber}`, 'success');
     } catch {

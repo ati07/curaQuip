@@ -501,6 +501,10 @@ export default function Header() {
                 Contact
               </Link>
 
+              <Link href="/repair/track" className={navLinkClass(isActive('/repair/track'))}>
+                Track Repair
+              </Link>
+
               {/* Emergency helpline pinned to the far right of the nav row */}
               {settings?.emergencyPhone && (
                 <a
@@ -604,6 +608,7 @@ export default function Header() {
                 <Link href="/blog" onClick={() => setIsMobileMenuOpen(false)}>Medical Guides</Link>
                 <Link href="/faq" onClick={() => setIsMobileMenuOpen(false)}>FAQs</Link>
                 <Link href="/contact" onClick={() => setIsMobileMenuOpen(false)}>Contact</Link>
+                <Link href="/repair/track" onClick={() => setIsMobileMenuOpen(false)}>Track Repair</Link>
               </div>
             </div>
           </div>

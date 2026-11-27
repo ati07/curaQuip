@@ -107,6 +107,8 @@ export default function AdminRepairsPage() {
     priority: 'Standard (24-48 hrs)' as RepairPriority,
     serviceType: 'Doorstep Inspection' as RepairRequest['serviceType'],
     contactDate: '',
+    estimatedCost: '' as number | '',
+    finalCost: '' as number | '',
   });
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -215,6 +217,8 @@ export default function AdminRepairsPage() {
       priority: ticket.priority,
       serviceType: ticket.serviceType,
       contactDate: ticket.contactDate || new Date().toISOString().split('T')[0],
+      estimatedCost: ticket.estimatedCost ?? '',
+      finalCost: ticket.finalCost ?? '',
     });
   };
 
@@ -235,6 +239,8 @@ export default function AdminRepairsPage() {
         priority: editForm.priority,
         serviceType: editForm.serviceType,
         contactDate: editForm.contactDate || undefined,
+        estimatedCost: editForm.estimatedCost !== '' ? Number(editForm.estimatedCost) : undefined,
+        finalCost: editForm.finalCost !== '' ? Number(editForm.finalCost) : undefined,
       });
       showToast(`Updated ticket ${editTicket.ticketNumber}`, 'success');
       setEditTicket(null);
@@ -255,8 +261,8 @@ export default function AdminRepairsPage() {
         assignedTechnician: modalTech || undefined,
         assignedTechnicianPhone: modalTechPhone || undefined,
         diagnosticNotes: modalNotes || undefined,
-        estimatedCost: modalEstCost ? Number(modalEstCost) : undefined,
-        finalCost: modalFinalCost ? Number(modalFinalCost) : undefined,
+        estimatedCost: modalEstCost !== '' ? Number(modalEstCost) : undefined,
+        finalCost: modalFinalCost !== '' ? Number(modalFinalCost) : undefined,
       });
 
       showToast(`Updated ticket ${selectedTicket.ticketNumber}`, 'success');
@@ -285,8 +291,8 @@ export default function AdminRepairsPage() {
         status: modalStatus,
         assignedTechnician: modalTech || undefined,
         diagnosticNotes: modalNotes || undefined,
-        estimatedCost: modalEstCost ? Number(modalEstCost) : undefined,
-        finalCost: modalFinalCost ? Number(modalFinalCost) : undefined,
+        estimatedCost: modalEstCost !== '' ? Number(modalEstCost) : undefined,
+        finalCost: modalFinalCost !== '' ? Number(modalFinalCost) : undefined,
       });
       const { shortUrl } = await RepairService.createPaymentLink(selectedTicket.id);
       showToast('Payment link created and sent to the customer.', 'success');
@@ -895,6 +901,23 @@ export default function AdminRepairsPage() {
               <label className="block font-bold text-slate-300 mb-1">Issue Description</label>
               <textarea rows={3} value={editForm.issueDescription} onChange={(e) => setEditForm((f) => ({ ...f, issueDescription: e.target.value }))}
                 className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Estimated Cost (₹)</label>
+                <input type="number" value={editForm.estimatedCost}
+                  onChange={(e) => setEditForm((f) => ({ ...f, estimatedCost: e.target.value !== '' ? Number(e.target.value) : '' }))}
+                  placeholder="optional"
+                  className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Final Cost (₹)</label>
+                <input type="number" value={editForm.finalCost}
+                  onChange={(e) => setEditForm((f) => ({ ...f, finalCost: e.target.value !== '' ? Number(e.target.value) : '' }))}
+                  placeholder="optional"
+                  className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+              </div>
             </div>
 
             <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">

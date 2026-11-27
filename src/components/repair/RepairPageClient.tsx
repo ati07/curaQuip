@@ -106,7 +106,6 @@ function RepairContent() {
         issueDescription,
         priority,
         serviceType,
-        estimatedCost: serviceType === 'Doorstep Inspection' ? 499 : 1299,
       });
       setSubmittedTicket(newReq);
       setTrackedRequest(newReq);
@@ -116,8 +115,6 @@ function RepairContent() {
         equipment_type: equipmentType,
         service_type: serviceType,
         city,
-        value: serviceType === 'Doorstep Inspection' ? 499 : 1299,
-        currency: 'INR',
       });
       showToast(`Repair Ticket Created: ${newReq.ticketNumber}`, 'success');
     } catch {
