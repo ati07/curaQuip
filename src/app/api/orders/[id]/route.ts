@@ -11,3 +11,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return updated ?? notFound('Order not found');
   });
 }
+
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return handle(async () => {
+    await orderRepo.delete(id);
+    return { deleted: true };
+  });
+}

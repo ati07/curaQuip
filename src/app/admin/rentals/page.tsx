@@ -14,6 +14,7 @@ import {
   Search,
   Plus,
   X,
+  Trash2,
 } from 'lucide-react';
 import { RentalRecord, RentalStatus, RentalDuration } from '@/types';
 import { RentalService } from '@/services';
@@ -25,6 +26,9 @@ export default function AdminRentalsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Extension modal
   const [extendingRental, setExtendingRental] = useState<RentalRecord | null>(null);
@@ -129,6 +133,20 @@ export default function AdminRentalsPage() {
     if (updated) {
       setRentals((prev) => prev.map((r) => (r.id === rentalId ? updated : r)));
       showToast(`Rental status updated to ${status}`, 'success');
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setDeleting(true);
+    try {
+      await RentalService.delete(id);
+      setRentals((prev) => prev.filter((r) => r.id !== id));
+      showToast('Rental deleted.', 'success');
+    } catch {
+      showToast('Failed to delete rental.', 'error');
+    } finally {
+      setDeleting(false);
+      setConfirmDeleteId(null);
     }
   };
 
@@ -286,6 +304,34 @@ export default function AdminRentalsPage() {
                     >
                       <Printer className="w-3.5 h-3.5" />
                     </button>
+                    {confirmDeleteId === rental.id ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={deleting}
+                          onClick={() => handleDelete(rental.id)}
+                          className="py-1 px-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold text-[11px] border border-rose-500/30 transition-colors disabled:opacity-40"
+                        >
+                          {deleting ? '…' : 'Yes'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="py-1 px-2 rounded-lg bg-slate-800 text-slate-400 font-bold text-[11px] border border-slate-700 transition-colors"
+                        >
+                          No
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(rental.id)}
+                        className="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-500/15 text-slate-500 hover:text-rose-400 border border-slate-800 hover:border-rose-500/30 transition-colors"
+                        title="Delete rental"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

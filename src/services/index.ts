@@ -160,6 +160,11 @@ export const OrderService = {
   async updateStatus(id: string, status: Order['status'], note?: string): Promise<Order | null> {
     return apiSend<Order | null>(`/api/orders/${id}`, 'PATCH', { status, note });
   },
+
+  async delete(id: string): Promise<boolean> {
+    await apiSend<{ deleted: boolean }>(`/api/orders/${id}`, 'DELETE');
+    return true;
+  },
 };
 
 // ---------------- PAYMENTS SERVICE (Razorpay) ----------------
@@ -215,6 +220,11 @@ export const RentalService = {
 
   async extendRental(id: string, monthsToAdd: number): Promise<RentalRecord | null> {
     return apiSend<RentalRecord | null>(`/api/rentals/${id}`, 'PATCH', { extendMonths: monthsToAdd });
+  },
+
+  async delete(id: string): Promise<boolean> {
+    await apiSend<{ deleted: boolean }>(`/api/rentals/${id}`, 'DELETE');
+    return true;
   },
 };
 
@@ -376,6 +386,11 @@ export const RepairService = {
   // Razorpay also delivers the link to the customer over SMS + email.
   async createPaymentLink(id: string): Promise<{ shortUrl: string; status: string }> {
     return apiSend<{ shortUrl: string; status: string }>(`/api/repairs/${id}/payment-link`, 'POST');
+  },
+
+  async delete(id: string): Promise<boolean> {
+    await apiSend<{ deleted: boolean }>(`/api/repairs/${id}`, 'DELETE');
+    return true;
   },
 };
 

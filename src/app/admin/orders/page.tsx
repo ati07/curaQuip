@@ -10,6 +10,7 @@ import {
   Eye,
   X,
   FileText,
+  Trash2,
 } from 'lucide-react';
 import { Order, OrderStatus } from '@/types';
 import { OrderService } from '@/services';
@@ -24,6 +25,8 @@ export default function AdminOrdersPage() {
 
   // Selected Order for detail view modal
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -34,6 +37,21 @@ export default function AdminOrdersPage() {
     }
     load();
   }, []);
+
+  const handleDelete = async (id: string) => {
+    setDeleting(true);
+    try {
+      await OrderService.delete(id);
+      setOrders((prev) => prev.filter((o) => o.id !== id));
+      if (selectedOrder?.id === id) setSelectedOrder(null);
+      showToast('Order deleted.', 'success');
+    } catch {
+      showToast('Failed to delete order.', 'error');
+    } finally {
+      setDeleting(false);
+      setConfirmDeleteId(null);
+    }
+  };
 
   const handleUpdateOrderStatus = async (orderId: string, status: OrderStatus) => {
     const updated = await OrderService.updateStatus(orderId, status);
@@ -170,14 +188,44 @@ export default function AdminOrdersPage() {
                   </select>
                 </td>
                 <td className="p-4 text-right">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedOrder(order)}
-                    className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-teal-400 transition-colors"
-                    title="View full order details"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrder(order)}
+                      className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-teal-400 transition-colors"
+                      title="View full order details"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                    {confirmDeleteId === order.id ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={deleting}
+                          onClick={() => handleDelete(order.id)}
+                          className="py-1.5 px-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold text-xs border border-rose-500/30 transition-colors disabled:opacity-40"
+                        >
+                          {deleting ? '…' : 'Yes'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="py-1.5 px-2 rounded-lg bg-slate-800 text-slate-400 font-bold text-xs border border-slate-700 transition-colors"
+                        >
+                          No
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(order.id)}
+                        className="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-500/15 text-slate-500 hover:text-rose-400 border border-slate-800 hover:border-rose-500/30 transition-colors"
+                        title="Delete order"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

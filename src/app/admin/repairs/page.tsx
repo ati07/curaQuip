@@ -21,6 +21,7 @@ import {
   X,
   Sparkles,
   Plus,
+  Trash2,
 } from 'lucide-react';
 
 const STATUS_LIST: RepairStatus[] = [
@@ -53,6 +54,8 @@ export default function AdminRepairsPage() {
   const [modalFinalCost, setModalFinalCost] = useState<number | ''>('');
   const [saving, setSaving] = useState(false);
   const [plinkBusy, setPlinkBusy] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Create ticket modal
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -249,6 +252,20 @@ export default function AdminRepairsPage() {
       showToast('Failed to update ticket.', 'error');
     } finally {
       setSavingEdit(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setDeleting(true);
+    try {
+      await RepairService.delete(id);
+      setRepairs((prev) => prev.filter((r) => r.id !== id));
+      showToast('Ticket deleted.', 'success');
+    } catch {
+      showToast('Failed to delete ticket.', 'error');
+    } finally {
+      setDeleting(false);
+      setConfirmDeleteId(null);
     }
   };
 
@@ -569,6 +586,34 @@ export default function AdminRepairsPage() {
                       >
                         Manage
                       </button>
+                      {confirmDeleteId === r.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={deleting}
+                            onClick={() => handleDelete(r.id)}
+                            className="py-1.5 px-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold text-xs border border-rose-500/30 transition-colors disabled:opacity-40"
+                          >
+                            {deleting ? '…' : 'Yes'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="py-1.5 px-2 rounded-lg bg-slate-800 text-slate-400 font-bold text-xs border border-slate-700 transition-colors"
+                          >
+                            No
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(r.id)}
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/15 text-slate-500 hover:text-rose-400 border border-slate-700 hover:border-rose-500/30 transition-colors"
+                          title="Delete ticket"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

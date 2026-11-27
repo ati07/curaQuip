@@ -416,6 +416,11 @@ export const orderRepo = {
     const match = rows.find((r) => (r.data as unknown as Order).razorpayOrderId === razorpayOrderId);
     return match ? (match.data as unknown as Order) : null;
   },
+
+  async delete(id: string): Promise<boolean> {
+    await prisma.order.delete({ where: { id } }).catch(() => null);
+    return true;
+  },
 };
 
 // ---------------- RENTALS ----------------
@@ -487,6 +492,11 @@ export const rentalRepo = {
     r.status = 'Active';
     await prisma.rental.update({ where: { id }, data: { status: r.status, data: json(r) } });
     return r;
+  },
+
+  async delete(id: string): Promise<boolean> {
+    await prisma.rental.delete({ where: { id } }).catch(() => null);
+    return true;
   },
 };
 
@@ -986,6 +996,11 @@ export const repairRepo = {
     if (!existing) return null;
     if (existing.repairPaymentStatus === 'Paid') return existing;
     return this.update(id, { repairPaymentStatus: 'Failed' });
+  },
+
+  async delete(id: string): Promise<boolean> {
+    await prisma.repairRequest.delete({ where: { id } }).catch(() => null);
+    return true;
   },
 };
 
