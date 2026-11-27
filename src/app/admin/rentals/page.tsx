@@ -12,8 +12,10 @@ import {
   DollarSign,
   Printer,
   Search,
+  Plus,
+  X,
 } from 'lucide-react';
-import { RentalRecord, RentalStatus } from '@/types';
+import { RentalRecord, RentalStatus, RentalDuration } from '@/types';
 import { RentalService } from '@/services';
 import { useToast } from '@/context/ToastContext';
 
@@ -27,6 +29,90 @@ export default function AdminRentalsPage() {
   // Extension modal
   const [extendingRental, setExtendingRental] = useState<RentalRecord | null>(null);
   const [monthsToAdd, setMonthsToAdd] = useState(1);
+
+  // Create rental modal
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const today = new Date().toISOString().split('T')[0];
+  const nextMonth = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const [createForm, setCreateForm] = useState({
+    customerName: '',
+    customerPhone: '',
+    customerEmail: '',
+    patientPhone: '',
+    deliveryAddress: '',
+    productName: '',
+    startDate: today,
+    endDate: nextMonth,
+    duration: 'monthly' as RentalDuration,
+    monthlyAmount: '' as number | '',
+    securityDeposit: '' as number | '',
+    status: 'Booked' as RentalStatus,
+    notes: '',
+  });
+
+  const resetCreateForm = () =>
+    setCreateForm({
+      customerName: '',
+      customerPhone: '',
+      customerEmail: '',
+      patientPhone: '',
+      deliveryAddress: '',
+      productName: '',
+      startDate: today,
+      endDate: nextMonth,
+      duration: 'monthly',
+      monthlyAmount: '',
+      securityDeposit: '',
+      status: 'Booked',
+      notes: '',
+    });
+
+  const handleCreateRental = async () => {
+    const { customerName, customerPhone, customerEmail, deliveryAddress, productName, startDate, endDate, monthlyAmount, securityDeposit } = createForm;
+    if (!customerName || !customerPhone || !deliveryAddress || !productName || !startDate || !endDate || !monthlyAmount) {
+      showToast('Fill in all required fields.', 'error');
+      return;
+    }
+    setCreating(true);
+    try {
+      const monthly = Number(monthlyAmount);
+      const deposit = Number(securityDeposit) || Math.round(monthly * 0.5);
+      const ms = new Date(endDate).getTime() - new Date(startDate).getTime();
+      const months = Math.max(1, Math.round(ms / (30 * 24 * 60 * 60 * 1000)));
+      const ts = Date.now();
+      await RentalService.create({
+        orderId: `manual-${ts}`,
+        customerId: `cust-manual-${ts}`,
+        customerName,
+        customerPhone,
+        customerEmail: customerEmail || '',
+        patientPhone: createForm.patientPhone || undefined,
+        productId: `prod-manual-${ts}`,
+        productName,
+        productImage: '',
+        startDate,
+        endDate,
+        duration: createForm.duration,
+        monthlyAmount: monthly,
+        totalAmount: monthly * months,
+        securityDeposit: deposit,
+        depositRefundStatus: 'Held in Escrow',
+        status: createForm.status,
+        deliveryAddress,
+        notes: createForm.notes || undefined,
+      });
+      showToast('Rental created successfully.', 'success');
+      setShowCreateModal(false);
+      resetCreateForm();
+      const data = await RentalService.getAll();
+      setRentals(data);
+    } catch {
+      showToast('Failed to create rental.', 'error');
+    } finally {
+      setCreating(false);
+    }
+  };
 
   useEffect(() => {
     async function load() {
@@ -83,6 +169,14 @@ export default function AdminRentalsPage() {
             Track active medical device leases, tenure renewals, security deposit balances, and return pickups.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowCreateModal(true)}
+          className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors self-start sm:self-auto"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          New Rental
+        </button>
       </div>
 
       {/* Filter and Search Bar */}
@@ -199,6 +293,164 @@ export default function AdminRentalsPage() {
           </tbody>
         </table>
       </div>
+
+      {/* Create Rental Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div>
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Plus className="w-5 h-5 text-teal-400" /> Create Rental
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">Walk-in, phone call, or offline booking</p>
+              </div>
+              <button type="button" onClick={() => { setShowCreateModal(false); resetCreateForm(); }}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              {/* Customer */}
+              <div className="space-y-3">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Customer</p>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Name <span className="text-rose-400">*</span></label>
+                  <input type="text" value={createForm.customerName}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, customerName: e.target.value }))}
+                    placeholder="Patient / customer name"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Phone <span className="text-rose-400">*</span></label>
+                  <input type="tel" value={createForm.customerPhone}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, customerPhone: e.target.value }))}
+                    placeholder="+91 XXXXX XXXXX"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Email</label>
+                  <input type="email" value={createForm.customerEmail}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, customerEmail: e.target.value }))}
+                    placeholder="optional"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Patient Phone</label>
+                  <input type="tel" value={createForm.patientPhone}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, patientPhone: e.target.value }))}
+                    placeholder="If different from above"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Delivery Address <span className="text-rose-400">*</span></label>
+                  <input type="text" value={createForm.deliveryAddress}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, deliveryAddress: e.target.value }))}
+                    placeholder="Full address with city"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+              </div>
+
+              {/* Equipment & Period */}
+              <div className="space-y-3">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Equipment & Period</p>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Equipment / Product Name <span className="text-rose-400">*</span></label>
+                  <input type="text" value={createForm.productName}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, productName: e.target.value }))}
+                    placeholder="e.g. Philips Respironics EverFlo 5L"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">Start Date <span className="text-rose-400">*</span></label>
+                    <input type="date" value={createForm.startDate}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, startDate: e.target.value }))}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">End Date <span className="text-rose-400">*</span></label>
+                    <input type="date" value={createForm.endDate}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, endDate: e.target.value }))}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Duration Type</label>
+                  <select value={createForm.duration}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, duration: e.target.value as RentalDuration }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
+                    <option value="monthly">Monthly</option>
+                    <option value="threeMonths">3 Months</option>
+                    <option value="sixMonths">6 Months</option>
+                    <option value="yearly">Yearly</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="daily">Daily</option>
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">Monthly Amount (₹) <span className="text-rose-400">*</span></label>
+                    <input type="number" value={createForm.monthlyAmount}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, monthlyAmount: e.target.value ? Number(e.target.value) : '' }))}
+                      placeholder="e.g. 3000"
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">Security Deposit (₹)</label>
+                    <input type="number" value={createForm.securityDeposit}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, securityDeposit: e.target.value ? Number(e.target.value) : '' }))}
+                      placeholder="Defaults to 50%"
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Initial Status</label>
+                  <select value={createForm.status}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, status: e.target.value as RentalStatus }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
+                    <option value="Booked">Booked</option>
+                    <option value="Dispatched">Dispatched</option>
+                    <option value="Active">Active</option>
+                    <option value="Upcoming">Upcoming</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="text-xs">
+              <label className="block font-bold text-slate-300 mb-1">Notes</label>
+              <textarea rows={2} value={createForm.notes}
+                onChange={(e) => setCreateForm((f) => ({ ...f, notes: e.target.value }))}
+                placeholder="Any special instructions or remarks (optional)"
+                className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+            </div>
+
+            {createForm.monthlyAmount && createForm.startDate && createForm.endDate && (
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs flex justify-between font-bold text-white">
+                <span className="text-slate-400">Estimated Total:</span>
+                <span className="text-teal-400">
+                  ₹{(Number(createForm.monthlyAmount) *
+                    Math.max(1, Math.round((new Date(createForm.endDate).getTime() - new Date(createForm.startDate).getTime()) / (30 * 24 * 60 * 60 * 1000)))
+                  ).toLocaleString('en-IN')}
+                </span>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
+              <button type="button" onClick={() => { setShowCreateModal(false); resetCreateForm(); }}
+                className="py-2 px-4 rounded-xl text-slate-400 hover:text-white text-xs font-bold">
+                Cancel
+              </button>
+              <button type="button" disabled={creating} onClick={handleCreateRental}
+                className="py-2 px-5 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-40 text-slate-950 text-xs font-bold transition-colors">
+                {creating ? 'Creating…' : 'Create Rental'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Rental Extension Modal */}
       {extendingRental && (
