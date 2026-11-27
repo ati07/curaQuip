@@ -331,6 +331,18 @@ export const orderRepo = {
     return order;
   },
 
+  async update(id: string, updates: Partial<Order>): Promise<Order | null> {
+    const existing = await prisma.order.findUnique({ where: { id } });
+    if (!existing) return null;
+    const merged: Order = {
+      ...(existing.data as unknown as Order),
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+    await prisma.order.update({ where: { id }, data: { status: merged.status, data: json(merged) } });
+    return merged;
+  },
+
   /** Attach a created Razorpay order id to our order (before checkout). */
   async attachRazorpayOrder(id: string, razorpayOrderId: string): Promise<Order | null> {
     const existing = await prisma.order.findUnique({ where: { id } });
@@ -492,6 +504,17 @@ export const rentalRepo = {
     r.status = 'Active';
     await prisma.rental.update({ where: { id }, data: { status: r.status, data: json(r) } });
     return r;
+  },
+
+  async update(id: string, updates: Partial<RentalRecord>): Promise<RentalRecord | null> {
+    const existing = await prisma.rental.findUnique({ where: { id } });
+    if (!existing) return null;
+    const merged: RentalRecord = {
+      ...(existing.data as unknown as RentalRecord),
+      ...updates,
+    };
+    await prisma.rental.update({ where: { id }, data: { status: merged.status, data: json(merged) } });
+    return merged;
   },
 
   async delete(id: string): Promise<boolean> {

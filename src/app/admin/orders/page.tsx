@@ -11,6 +11,7 @@ import {
   X,
   FileText,
   Trash2,
+  Pencil,
 } from 'lucide-react';
 import { Order, OrderStatus } from '@/types';
 import { OrderService } from '@/services';
@@ -28,6 +29,14 @@ export default function AdminOrdersPage() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const [editOrder, setEditOrder] = useState<Order | null>(null);
+  const [editForm, setEditForm] = useState({
+    customerName: '', customerPhone: '', customerEmail: '',
+    addressLine1: '', city: '', state: '', postalCode: '', landmark: '',
+    notes: '',
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
+
   useEffect(() => {
     async function load() {
       setLoading(true);
@@ -37,6 +46,52 @@ export default function AdminOrdersPage() {
     }
     load();
   }, []);
+
+  const openEditOrder = (order: Order) => {
+    setEditOrder(order);
+    setEditForm({
+      customerName: order.customerName,
+      customerPhone: order.customerPhone,
+      customerEmail: order.customerEmail,
+      addressLine1: order.shippingAddress.addressLine1,
+      city: order.shippingAddress.city,
+      state: order.shippingAddress.state,
+      postalCode: order.shippingAddress.postalCode,
+      landmark: order.shippingAddress.landmark || '',
+      notes: order.notes || '',
+    });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editOrder) return;
+    setSavingEdit(true);
+    try {
+      const updated = await OrderService.update(editOrder.id, {
+        customerName: editForm.customerName,
+        customerPhone: editForm.customerPhone,
+        customerEmail: editForm.customerEmail,
+        shippingAddress: {
+          ...editOrder.shippingAddress,
+          addressLine1: editForm.addressLine1,
+          city: editForm.city,
+          state: editForm.state,
+          postalCode: editForm.postalCode,
+          landmark: editForm.landmark || undefined,
+        },
+        notes: editForm.notes || undefined,
+      });
+      if (updated) {
+        setOrders((prev) => prev.map((o) => (o.id === editOrder.id ? updated : o)));
+        if (selectedOrder?.id === editOrder.id) setSelectedOrder(updated);
+      }
+      showToast(`Order ${editOrder.orderNumber} updated.`, 'success');
+      setEditOrder(null);
+    } catch {
+      showToast('Failed to update order.', 'error');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const handleDelete = async (id: string) => {
     setDeleting(true);
@@ -197,6 +252,14 @@ export default function AdminOrdersPage() {
                     >
                       <Eye className="w-4 h-4" />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditOrder(order)}
+                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors border border-slate-700"
+                      title="Edit order"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
                     {confirmDeleteId === order.id ? (
                       <div className="flex items-center gap-1">
                         <button
@@ -232,6 +295,93 @@ export default function AdminOrdersPage() {
           </tbody>
         </table>
       </div>
+
+      {/* Edit Order Modal */}
+      {editOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-xl w-full text-white space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div>
+                <h3 className="text-base font-bold text-white">Edit Order #{editOrder.orderNumber}</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Update customer or delivery details</p>
+              </div>
+              <button type="button" onClick={() => setEditOrder(null)} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="space-y-3">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Customer</p>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Name</label>
+                  <input type="text" value={editForm.customerName} onChange={(e) => setEditForm((f) => ({ ...f, customerName: e.target.value }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Phone</label>
+                  <input type="tel" value={editForm.customerPhone} onChange={(e) => setEditForm((f) => ({ ...f, customerPhone: e.target.value }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Email</label>
+                  <input type="email" value={editForm.customerEmail} onChange={(e) => setEditForm((f) => ({ ...f, customerEmail: e.target.value }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Delivery Address</p>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Address Line</label>
+                  <input type="text" value={editForm.addressLine1} onChange={(e) => setEditForm((f) => ({ ...f, addressLine1: e.target.value }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">City</label>
+                    <input type="text" value={editForm.city} onChange={(e) => setEditForm((f) => ({ ...f, city: e.target.value }))}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">State</label>
+                    <input type="text" value={editForm.state} onChange={(e) => setEditForm((f) => ({ ...f, state: e.target.value }))}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">PIN Code</label>
+                    <input type="text" value={editForm.postalCode} onChange={(e) => setEditForm((f) => ({ ...f, postalCode: e.target.value }))}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">Landmark</label>
+                    <input type="text" value={editForm.landmark} onChange={(e) => setEditForm((f) => ({ ...f, landmark: e.target.value }))}
+                      placeholder="optional"
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="text-xs">
+              <label className="block font-bold text-slate-300 mb-1">Notes / Delivery Instructions</label>
+              <textarea rows={2} value={editForm.notes} onChange={(e) => setEditForm((f) => ({ ...f, notes: e.target.value }))}
+                placeholder="optional"
+                className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+            </div>
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
+              <button type="button" onClick={() => setEditOrder(null)} className="py-2 px-4 rounded-xl text-slate-400 hover:text-white text-xs font-bold">Cancel</button>
+              <button type="button" disabled={savingEdit} onClick={handleSaveEdit}
+                className="py-2 px-5 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-40 text-slate-950 text-xs font-bold transition-colors">
+                {savingEdit ? 'Saving…' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Order Details Modal */}
       {selectedOrder && (

@@ -6,8 +6,10 @@ export const dynamic = 'force-dynamic';
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return handle(async () => {
-    const { status, note } = await req.json();
-    const updated = await orderRepo.updateStatus(id, status, note);
+    const body = await req.json();
+    const updated = body._generalUpdate
+      ? await orderRepo.update(id, body.updates)
+      : await orderRepo.updateStatus(id, body.status, body.note);
     return updated ?? notFound('Order not found');
   });
 }

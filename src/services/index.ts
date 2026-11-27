@@ -161,6 +161,10 @@ export const OrderService = {
     return apiSend<Order | null>(`/api/orders/${id}`, 'PATCH', { status, note });
   },
 
+  async update(id: string, updates: Partial<Order>): Promise<Order | null> {
+    return apiSend<Order | null>(`/api/orders/${id}`, 'PATCH', { _generalUpdate: true, updates });
+  },
+
   async delete(id: string): Promise<boolean> {
     await apiSend<{ deleted: boolean }>(`/api/orders/${id}`, 'DELETE');
     return true;
@@ -220,6 +224,10 @@ export const RentalService = {
 
   async extendRental(id: string, monthsToAdd: number): Promise<RentalRecord | null> {
     return apiSend<RentalRecord | null>(`/api/rentals/${id}`, 'PATCH', { extendMonths: monthsToAdd });
+  },
+
+  async update(id: string, updates: Partial<RentalRecord>): Promise<RentalRecord | null> {
+    return apiSend<RentalRecord | null>(`/api/rentals/${id}`, 'PATCH', { _generalUpdate: true, updates });
   },
 
   async delete(id: string): Promise<boolean> {

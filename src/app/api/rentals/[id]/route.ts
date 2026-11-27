@@ -11,6 +11,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const updated =
       typeof body.extendMonths === 'number'
         ? await rentalRepo.extendRental(id, body.extendMonths)
+        : body._generalUpdate
+        ? await rentalRepo.update(id, body.updates)
         : await rentalRepo.updateStatus(id, body.status);
     return updated ?? notFound('Rental not found');
   });
