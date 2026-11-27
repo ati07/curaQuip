@@ -701,7 +701,7 @@ export default function AdminRepairsPage() {
       {/* Edit / Management Modal */}
       {selectedTicket && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl text-slate-100">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div>
                 <h3 className="text-lg font-bold text-white">
@@ -728,38 +728,84 @@ export default function AdminRepairsPage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-300 mb-1">Service Status</label>
-                  <select
-                    value={modalStatus}
-                    onChange={(e) => setModalStatus(e.target.value as RepairStatus)}
-                    className="w-full py-2 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+              {/* Clickable progress stepper — replaces the status dropdown */}
+              <div>
+                <label className="block font-bold text-slate-300 mb-2.5">Service Stage</label>
+                <div className="grid grid-cols-6 gap-1 mb-3">
+                  {(['Requested', 'Technician Assigned', 'In Diagnostic', 'In Repair', 'Calibrated & Tested', 'Completed'] as const).map((step, idx) => {
+                    const pipeline = ['Requested', 'Technician Assigned', 'In Diagnostic', 'In Repair', 'Calibrated & Tested', 'Completed'];
+                    const currentIdx = modalStatus === 'Awaiting Approval' ? 2 : pipeline.indexOf(modalStatus as string);
+                    const isDone = idx < currentIdx;
+                    const isCurrent = modalStatus === step;
+                    return (
+                      <button
+                        key={step}
+                        type="button"
+                        title={step}
+                        onClick={() => setModalStatus(step)}
+                        className={`flex flex-col items-center gap-1.5 p-1.5 rounded-xl transition-all ${
+                          isCurrent ? 'bg-teal-500/10 ring-1 ring-teal-500/30' : 'hover:bg-slate-800/80'
+                        }`}
+                      >
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-[11px] flex-shrink-0 ${
+                          isCurrent
+                            ? 'bg-teal-500 text-slate-950 ring-4 ring-teal-500/20'
+                            : isDone
+                            ? 'bg-teal-500/20 text-teal-400'
+                            : 'bg-slate-800 text-slate-500'
+                        }`}>
+                          {isDone ? <CheckCircle2 className="w-3.5 h-3.5" /> : idx + 1}
+                        </div>
+                        <span className={`text-[9px] font-semibold leading-tight text-center ${
+                          isCurrent ? 'text-teal-400' : isDone ? 'text-slate-400' : 'text-slate-600'
+                        }`}>
+                          {step}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalStatus('Awaiting Approval')}
+                    className={`flex-1 py-1.5 px-2 rounded-lg text-[10px] font-bold transition-colors border ${
+                      modalStatus === 'Awaiting Approval'
+                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                        : 'bg-slate-900 text-slate-500 border-slate-800 hover:border-amber-500/30 hover:text-amber-400'
+                    }`}
                   >
-                    {STATUS_LIST.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
+                    Awaiting Approval
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalStatus('Cancelled')}
+                    className={`flex-1 py-1.5 px-2 rounded-lg text-[10px] font-bold transition-colors border ${
+                      modalStatus === 'Cancelled'
+                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+                        : 'bg-slate-900 text-slate-500 border-slate-800 hover:border-rose-500/30 hover:text-rose-400'
+                    }`}
+                  >
+                    Cancelled
+                  </button>
                 </div>
+              </div>
 
-                <div>
-                  <label className="block font-bold text-slate-300 mb-1">Assigned Biomedical Engineer</label>
-                  <input
-                    type="text"
-                    list="repair-technicians"
-                    value={modalTech}
-                    onChange={(e) => setModalTech(e.target.value)}
-                    placeholder="Assign an engineer"
-                    className="w-full py-2 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
-                  />
-                  <datalist id="repair-technicians">
-                    {technicians.map((tech) => (
-                      <option key={tech} value={tech} />
-                    ))}
-                  </datalist>
-                </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Assigned Biomedical Engineer</label>
+                <input
+                  type="text"
+                  list="repair-technicians"
+                  value={modalTech}
+                  onChange={(e) => setModalTech(e.target.value)}
+                  placeholder="Assign an engineer"
+                  className="w-full py-2 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                />
+                <datalist id="repair-technicians">
+                  {technicians.map((tech) => (
+                    <option key={tech} value={tech} />
+                  ))}
+                </datalist>
               </div>
 
               <div>

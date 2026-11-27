@@ -675,6 +675,38 @@ export default function AccountPage() {
                       </span>
                     </div>
 
+                    {/* Progress stepper */}
+                    {ticket.status !== 'Cancelled' && (
+                      <div className="overflow-x-auto pb-1">
+                        <div className="grid grid-cols-6 gap-1 min-w-[420px] text-center">
+                          {(['Requested', 'Technician Assigned', 'In Diagnostic', 'In Repair', 'Calibrated & Tested', 'Completed'] as const).map((step, idx) => {
+                            const steps = ['Requested', 'Technician Assigned', 'In Diagnostic', 'In Repair', 'Calibrated & Tested', 'Completed'];
+                            const currentIdx = ticket.status === 'Awaiting Approval' ? 2 : steps.indexOf(ticket.status);
+                            const isDone = idx < currentIdx;
+                            const isCurrent = idx === currentIdx;
+                            return (
+                              <div key={step} className="flex flex-col items-center gap-1.5">
+                                <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-[11px] flex-shrink-0 ${
+                                  isCurrent
+                                    ? 'bg-teal-500 text-slate-950 ring-4 ring-teal-500/20'
+                                    : isDone
+                                    ? 'bg-teal-500/20 text-teal-400'
+                                    : 'bg-slate-800 text-slate-600'
+                                }`}>
+                                  {isDone ? <CheckCircle2 className="w-3.5 h-3.5" /> : idx + 1}
+                                </div>
+                                <span className={`text-[9px] font-semibold leading-tight ${
+                                  isCurrent ? 'text-teal-400' : isDone ? 'text-slate-400' : 'text-slate-600'
+                                }`}>
+                                  {step}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                       <div className="p-3 bg-slate-800/60 rounded-xl space-y-1 border border-slate-700/40">
                         <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Equipment</div>
@@ -736,7 +768,7 @@ export default function AccountPage() {
                         </a>
                       )}
                       <Link
-                        href={`/repair?tab=track&ticket=${ticket.ticketNumber}`}
+                        href={`/repair/track?ticket=${ticket.ticketNumber}`}
                         className="text-xs font-bold text-teal-400 hover:text-teal-300 flex items-center gap-1"
                       >
                         Track Live Progress <ArrowRight className="w-3.5 h-3.5" />
