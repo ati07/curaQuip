@@ -3,6 +3,7 @@ import Script from 'next/script';
 import './globals.css';
 import { AppProviders } from '@/context/AppProvider';
 import TopProgressBar from '@/components/layout/TopProgressBar';
+import WhatsAppButton from '@/components/layout/WhatsAppButton';
 import { GA_ID, GADS_ID } from '@/lib/analytics';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.zimedcare.com').replace(/\/$/, '');
@@ -108,6 +109,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body suppressHydrationWarning className="min-h-screen bg-slate-50 text-slate-900 antialiased font-sans">
         <TopProgressBar />
         <AppProviders>{children}</AppProviders>
+        <WhatsAppButton />
       </body>
     </html>
   );
