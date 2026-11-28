@@ -7,7 +7,6 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
 import { Product, Category } from '@/types';
-import { ProductService, CategoryService } from '@/services';
 import {
   Filter,
   SlidersHorizontal,
@@ -20,16 +19,20 @@ import {
   Wrench,
 } from 'lucide-react';
 
-function ShopContent() {
+interface ShopContentProps {
+  initialProducts: Product[];
+  initialCategories: Category[];
+}
+
+function ShopContent({ initialProducts, initialCategories }: ShopContentProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const initialType = searchParams.get('type');
   const initialCategory = searchParams.get('category');
   const initialBrand = searchParams.get('brand');
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [products] = useState<Product[]>(initialProducts);
+  const [categories] = useState<Category[]>(initialCategories);
 
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'all');
   const [orderTypeFilter, setOrderTypeFilter] = useState<'all' | 'rent' | 'buy'>(
@@ -50,17 +53,6 @@ function ShopContent() {
   useEffect(() => {
     if (initialType === 'repair') router.replace('/repair');
   }, [initialType, router]);
-
-  useEffect(() => {
-    async function load() {
-      setLoading(true);
-      const [prods, cats] = await Promise.all([ProductService.getAll(), CategoryService.getAll()]);
-      setProducts(prods);
-      setCategories(cats);
-      setLoading(false);
-    }
-    load();
-  }, []);
 
   const allBrands = useMemo(() => {
     const set = new Set<string>();
@@ -312,11 +304,7 @@ function ShopContent() {
               </div>
             )}
 
-            {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 py-12">
-                {[...Array(6)].map((_, i) => <div key={i} className="h-80 rounded-2xl bg-slate-200 animate-pulse" />)}
-              </div>
-            ) : filteredProducts.length === 0 ? (
+            {filteredProducts.length === 0 ? (
               <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center my-8">
                 <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mx-auto mb-4">
                   <Search className="w-8 h-8" />
@@ -397,10 +385,15 @@ function ShopContent() {
   );
 }
 
-export default function ShopPageClient() {
+interface ShopPageClientProps {
+  initialProducts: Product[];
+  initialCategories: Category[];
+}
+
+export default function ShopPageClient({ initialProducts, initialCategories }: ShopPageClientProps) {
   return (
     <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
-      <ShopContent />
+      <ShopContent initialProducts={initialProducts} initialCategories={initialCategories} />
     </Suspense>
   );
 }

@@ -254,6 +254,14 @@ export const orderRepo = {
     return all.filter((o) => o.customerEmail?.trim().toLowerCase() === target);
   },
 
+  /** Orders by phone — fallback for OTP-only accounts that have no email. */
+  async getByPhone(phone: string): Promise<Order[]> {
+    const target = phone.replace(/\D/g, '').slice(-10);
+    if (!target) return [];
+    const all = await this.getAll();
+    return all.filter((o) => (o.customerPhone ?? '').replace(/\D/g, '').slice(-10) === target);
+  },
+
   async getById(id: string): Promise<Order | null> {
     const row = await prisma.order.findUnique({ where: { id } });
     return row ? (row.data as unknown as Order) : null;
@@ -447,6 +455,14 @@ export const rentalRepo = {
     const target = email.trim().toLowerCase();
     const all = await this.getAll();
     return all.filter((r) => r.customerEmail?.trim().toLowerCase() === target);
+  },
+
+  /** Rentals by phone — fallback for OTP-only accounts that have no email. */
+  async getByPhone(phone: string): Promise<RentalRecord[]> {
+    const target = phone.replace(/\D/g, '').slice(-10);
+    if (!target) return [];
+    const all = await this.getAll();
+    return all.filter((r) => (r.customerPhone ?? '').replace(/\D/g, '').slice(-10) === target);
   },
 
   async getById(id: string): Promise<RentalRecord | null> {
@@ -863,6 +879,14 @@ export const repairRepo = {
     const target = email.trim().toLowerCase();
     const all = await this.getAll();
     return all.filter((r) => r.customerEmail?.trim().toLowerCase() === target);
+  },
+
+  /** Repair requests by phone — fallback for OTP-only accounts that have no email. */
+  async getByPhone(phone: string): Promise<RepairRequest[]> {
+    const target = phone.replace(/\D/g, '').slice(-10);
+    if (!target) return [];
+    const all = await this.getAll();
+    return all.filter((r) => (r.customerPhone ?? '').replace(/\D/g, '').slice(-10) === target);
   },
 
   /** Public, PII-trimmed lookup for the storefront ticket tracker. */

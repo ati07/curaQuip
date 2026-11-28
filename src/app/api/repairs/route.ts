@@ -14,7 +14,11 @@ export async function GET() {
     const session = await getSession();
     if (!session) return ok([]);
     if (session.role === 'ADMIN' || session.role === 'STAFF') return ok(await repairRepo.getAll());
-    return ok(await repairRepo.getByEmail(session.email ?? ''));
+    // Never query by empty string — that would match walk-in records with no email.
+    const { email, phone } = session;
+    if (email) return ok(await repairRepo.getByEmail(email));
+    if (phone) return ok(await repairRepo.getByPhone(phone));
+    return ok([]);
   });
 }
 

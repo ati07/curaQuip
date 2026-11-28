@@ -83,9 +83,9 @@ Category pages now also have ItemList JSON-LD listing all products with price + 
   - "pulse oximeter India buying guide"
   - "post-surgery home equipment checklist"
   - "hospital bed types for home care"
-  - Common Oxygen Concentrator Problems and How to Identify Them
+  - Common Oxygen Concentrator Problems and How to Identify Them: done
   - How Often Should You Service an Oxygen Concentrator?
-  - Oxygen Concentrator Repair vs Replacement: Which Is Better?
+  - Oxygen Concentrator Repair vs Replacement: Which Is Better?: done
   - Why Is My Oxygen Concentrator Not Producing Enough Oxygen?
   - How to Maintain an Oxygen Concentrator at Home
 - **Why:** Topical authority — Google ranks sites that consistently publish relevant content.

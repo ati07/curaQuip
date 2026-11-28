@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { SITE_URL } from '@/app/sitemap';
 import ShopPageClient from '@/components/shop/ShopPageClient';
+import { productRepo, categoryRepo } from '@/lib/repositories';
+
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'Medical Equipment for Rent & Sale | Zimedcare',
@@ -21,6 +24,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ShopPage() {
-  return <ShopPageClient />;
+export default async function ShopPage() {
+  const [products, categories] = await Promise.all([
+    productRepo.getAll(),
+    categoryRepo.getAll(),
+  ]);
+  return <ShopPageClient initialProducts={products} initialCategories={categories} />;
 }
