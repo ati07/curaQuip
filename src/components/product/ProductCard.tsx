@@ -194,16 +194,18 @@ export default function ProductCard({ product, featuredBadge }: ProductCardProps
           </Link>
 
           {/* Rating */}
-          <div className="flex items-center gap-1.5 mb-3 text-xs">
-            <div className="flex items-center text-amber-500">
-              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-              <span className="ml-1 font-semibold text-slate-700">{product.rating.toFixed(1)}</span>
+          {product.reviewsCount > 0 && (
+            <div className="flex items-center gap-1.5 mb-3 text-xs">
+              <div className="flex items-center text-amber-500">
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                <span className="ml-1 font-semibold text-slate-700">{product.rating.toFixed(1)}</span>
+              </div>
+              <span className="text-slate-500">({product.reviewsCount} reviews)</span>
+              <span className="inline-flex items-center text-emerald-700 font-medium ml-auto text-[11px] gap-0.5">
+                <CheckCircle className="w-3 h-3 text-emerald-600" /> Verified
+              </span>
             </div>
-            <span className="text-slate-500">({product.reviewsCount} reviews)</span>
-            <span className="inline-flex items-center text-emerald-700 font-medium ml-auto text-[11px] gap-0.5">
-              <CheckCircle className="w-3 h-3 text-emerald-600" /> Verified
-            </span>
-          </div>
+          )}
 
           {/* Pricing Block */}
           <div className="mt-auto pt-3 border-t border-slate-100 flex flex-col gap-1 mb-4">
