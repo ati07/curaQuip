@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { productRepo } from '@/lib/repositories';
+import { productRepo, categoryRepo } from '@/lib/repositories';
 import { SITE_URL } from '@/app/sitemap';
 import ProductPageClient from '@/components/product/ProductPageClient';
 
@@ -80,10 +80,14 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const product = await productRepo.getBySlug(slug);
   if (!product || product.status === 'archived') notFound();
 
-  const allProducts = await productRepo.getAll();
+  const [allProducts, allCategories] = await Promise.all([
+    productRepo.getAll(),
+    categoryRepo.getAll(),
+  ]);
   const relatedProducts = allProducts
     .filter((p) => p.categoryId === product.categoryId && p.id !== product.id && p.status === 'published')
     .slice(0, 4);
+  const productCategory = allCategories.find((c) => c.id === product.categoryId);
 
   const hasBuy = product.purchase?.enabled && product.purchase?.salePrice > 0;
   const hasRental = product.rental?.enabled;
@@ -169,8 +173,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
       { '@type': 'ListItem', position: 2, name: 'Medical Equipment', item: `${SITE_URL}/shop` },
-      { '@type': 'ListItem', position: 3, name: product.brand, item: `${SITE_URL}/shop` },
-      { '@type': 'ListItem', position: 4, name: product.name, item: `${SITE_URL}/product/${product.slug}` },
+      ...(productCategory ? [{ '@type': 'ListItem', position: 3, name: productCategory.name, item: `${SITE_URL}/category/${productCategory.slug}` }] : []),
+      { '@type': 'ListItem', position: productCategory ? 4 : 3, name: product.name, item: `${SITE_URL}/product/${product.slug}` },
     ],
   };
 

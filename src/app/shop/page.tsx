@@ -29,5 +29,37 @@ export default async function ShopPage() {
     productRepo.getAll(),
     categoryRepo.getAll(),
   ]);
-  return <ShopPageClient initialProducts={products} initialCategories={categories} />;
+
+  const published = products.filter((p) => p.status === 'published' && !p.noIndex);
+
+  const itemListJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Medical Equipment — Rent, Buy & Repair | Zimedcare',
+    url: `${SITE_URL}/shop`,
+    numberOfItems: published.length,
+    itemListElement: published.slice(0, 20).map((p, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      url: `${SITE_URL}/product/${p.slug}`,
+      name: p.name,
+    })),
+  };
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Medical Equipment', item: `${SITE_URL}/shop` },
+    ],
+  };
+
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      <ShopPageClient initialProducts={products} initialCategories={categories} />
+    </>
+  );
 }

@@ -7,7 +7,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
 import { Product, Category } from '@/types';
-import { ShieldCheck, Sparkles, HelpCircle, ChevronDown } from 'lucide-react';
+import { ShieldCheck, Sparkles, HelpCircle, ChevronDown, Wrench, MapPin } from 'lucide-react';
 
 interface CategoryPageClientProps {
   category: Category;
@@ -349,6 +349,50 @@ export default function CategoryPageClient({ category, products }: CategoryPageC
             </div>
           </section>
         )}
+
+        {/* City × Category internal links */}
+        <section className="mt-16 mb-10">
+          <div className="flex items-center gap-2 mb-5">
+            <MapPin className="w-5 h-5 text-teal-600" />
+            <h2 className="text-xl font-black text-slate-900">
+              {category.name} Services by City
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {[
+              { slug: 'mumbai', name: 'Mumbai', area: 'Mira-Bhayandar · Thane · Navi Mumbai' },
+              { slug: 'pune', name: 'Pune', area: 'Mangalwar Peth · Shivajinagar · Kothrud' },
+              { slug: 'lucknow', name: 'Lucknow', area: 'Chinhat · Gomti Nagar · Hazratganj' },
+            ].map((city) => (
+              <div key={city.slug} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                <div className="font-black text-slate-900 text-sm">{city.name}</div>
+                <p className="text-xs text-slate-500">{city.area}</p>
+                <div className="flex flex-col gap-2 pt-1">
+                  <Link
+                    href={`/location/${city.slug}/rent/${category.slug}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:underline"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    Rent {category.name} in {city.name}
+                  </Link>
+                  <Link
+                    href={`/location/${city.slug}/repair/${category.slug}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-700 hover:underline"
+                  >
+                    <Wrench className="w-3 h-3" />
+                    Repair {category.name} in {city.name}
+                  </Link>
+                  <Link
+                    href={`/location/${city.slug}/buy`}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:underline"
+                  >
+                    Buy {category.name} in {city.name} →
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* Category FAQs */}
         {category.faqs && category.faqs.length > 0 && (
