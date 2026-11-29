@@ -7,7 +7,7 @@ import ProductCard from '@/components/product/ProductCard';
 import { categoryRepo, productRepo } from '@/lib/repositories';
 import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
-import { MapPin, Phone, Wrench, Sparkles, ShoppingBag, Clock, ChevronRight } from 'lucide-react';
+import { MapPin, Phone, Wrench, Sparkles, ShoppingBag, Clock, ChevronRight, MessageCircle } from 'lucide-react';
 import type { Category, Product } from '@/types';
 
 interface CategoryGroup {
@@ -172,6 +172,14 @@ export default async function CityPage({ params }: Props) {
                 >
                   <Wrench className="w-4 h-4" /> Book Repair in {city.name}
                 </Link>
+                <a
+                  href={`https://wa.me/917977336546?text=${encodeURIComponent(`Hi, I need medical equipment in ${city.name}.`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white text-xs font-bold transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" /> WhatsApp Us
+                </a>
               </div>
             </div>
           </section>
@@ -218,7 +226,7 @@ export default async function CityPage({ params }: Props) {
                 </Link>
 
                 <Link
-                  href="/shop?type=buy"
+                  href={`/location/${city.slug}/buy`}
                   className="group flex flex-col p-5 rounded-2xl border border-slate-200 hover:border-teal-500/50 hover:shadow-lg transition-[border-color,box-shadow] bg-white"
                 >
                   <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center mb-3">

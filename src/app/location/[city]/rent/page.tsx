@@ -7,7 +7,7 @@ import ProductCard from '@/components/product/ProductCard';
 import { categoryRepo, productRepo } from '@/lib/repositories';
 import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
-import { Sparkles, ShieldCheck, Truck, PhoneCall, RotateCcw, ChevronRight } from 'lucide-react';
+import { Sparkles, ShieldCheck, Truck, PhoneCall, RotateCcw, ChevronRight, MessageCircle } from 'lucide-react';
 import type { Category, Product } from '@/types';
 
 export const revalidate = 3600;
@@ -78,6 +78,9 @@ export default async function CityRentPage({ params }: Props) {
   ]);
   const sections = buildRentSections(allCategories, allProducts);
   const totalProducts = sections.reduce((sum, s) => sum + s.products.length, 0);
+  const rentFaqs = city.rentFaqs ?? [];
+  const waMessage = encodeURIComponent(`Hi, I want to rent medical equipment in ${city.name}.`);
+  const waUrl = `https://wa.me/917977336546?text=${waMessage}`;
 
   const serviceJsonLd = {
     '@context': 'https://schema.org',
@@ -137,11 +140,22 @@ export default async function CityRentPage({ params }: Props) {
     ],
   };
 
+  const faqJsonLd = rentFaqs.length > 0 ? {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: rentFaqs.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: { '@type': 'Answer', text: f.answer },
+    })),
+  } : null;
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      {faqJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />}
 
       <div className="min-h-screen flex flex-col bg-slate-50">
         <Header />
@@ -167,9 +181,23 @@ export default async function CityRentPage({ params }: Props) {
                 Daily, weekly &amp; monthly plans with free biomedical installation.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
+                <a
+                  href={`tel:${city.phone}`}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors"
+                >
+                  <PhoneCall className="w-4 h-4" /> Call to Rent
+                </a>
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white text-xs font-bold transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" /> WhatsApp Us
+                </a>
                 <Link
                   href={`/location/${city.slug}/repair`}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-colors"
                 >
                   Need repair instead? <ChevronRight className="w-3.5 h-3.5" />
                 </Link>
@@ -240,6 +268,28 @@ export default async function CityRentPage({ params }: Props) {
               </div>
             </section>
           ))}
+
+          {/* FAQs */}
+          {rentFaqs.length > 0 && (
+            <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+              <h2 className="text-xl font-black text-slate-900 mb-6">
+                Medical Equipment Rental FAQs — {city.name}
+              </h2>
+              <div className="space-y-3">
+                {rentFaqs.map((faq, i) => (
+                  <details key={i} className="group bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                    <summary className="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none font-semibold text-sm text-slate-900 hover:text-teal-700 transition-colors">
+                      {faq.question}
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-open:rotate-90 transition-transform shrink-0" />
+                    </summary>
+                    <div className="px-5 pb-5 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
+                      {faq.answer}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* How it works */}
           <section className="bg-white border-t border-slate-100">

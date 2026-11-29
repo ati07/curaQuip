@@ -18,6 +18,9 @@ export interface CityConfig {
   popularEquipment: string[];
   coverageAreas: string[];
   faqs: CityFAQ[];
+  repairFaqs?: CityFAQ[];
+  rentFaqs?: CityFAQ[];
+  buyFaqs?: CityFAQ[];
 }
 
 export const CITIES: CityConfig[] = [
@@ -53,6 +56,60 @@ export const CITIES: CityConfig[] = [
         answer: 'You can book a doorstep repair in Mumbai through our website or by calling +91 7977336546. Our biomedical engineers cover all Mumbai localities and typically schedule inspection within 24 hours.',
       },
     ],
+    repairFaqs: [
+      {
+        question: 'How much does oxygen concentrator repair cost in Mumbai?',
+        answer: 'Oxygen concentrator repair in Mumbai starts from ₹499 for a doorstep inspection. Full repair including sieve bed replacement costs ₹1,500–₹4,500 depending on the fault. All repairs carry a service warranty.',
+      },
+      {
+        question: 'How quickly can you repair my medical equipment in Mumbai?',
+        answer: 'Our Mira-Bhayandar engineers can reach most Mumbai pin codes within 2–4 hours of booking. Same-day repair is available for critical oxygen concentrator faults; most other repairs are completed within 24–48 hours.',
+      },
+      {
+        question: 'Which CPAP and BiPAP brands do you repair in Mumbai?',
+        answer: 'We repair all major CPAP and BiPAP brands in Mumbai including ResMed, Philips Respironics, BMC, DeVilbiss, and Fisher & Paykel — covering motor faults, humidifier issues, pressure calibration, and PCB failures.',
+      },
+      {
+        question: 'Can you repair a hospital bed at my home in Mumbai?',
+        answer: 'Yes, our engineers repair electric and manual hospital beds at your home across Mumbai — including Thane, Navi Mumbai, and Mira Road. We handle motor replacement, remote control faults, side rail repairs, and frame adjustments.',
+      },
+    ],
+    rentFaqs: [
+      {
+        question: 'What is the monthly rental price for an oxygen concentrator in Mumbai?',
+        answer: 'Oxygen concentrator rental in Mumbai starts from ₹999/month for a 5L unit and ₹1,499/month for a 10L unit. All rentals include free home delivery, biomedical setup, and 24/7 support. Security deposit is fully refundable on return.',
+      },
+      {
+        question: 'Can I get a hospital bed on rent in Mumbai for one month?',
+        answer: 'Yes, Zimedcare offers monthly hospital bed rental in Mumbai from ₹1,500/month for a manual bed and from ₹3,000/month for a motorised ICU bed. Free delivery, assembly, and caregiver training are included across all Mumbai areas.',
+      },
+      {
+        question: 'Do you deliver rental medical equipment to Thane and Navi Mumbai?',
+        answer: 'Yes, Zimedcare delivers rental equipment across Greater Mumbai including Thane, Navi Mumbai, Mira Road, Bhayandar, Vasai, and Virar. Same-day delivery is available for most areas. Call +91 7977336546 to confirm availability.',
+      },
+      {
+        question: 'What documents are needed to rent medical equipment in Mumbai?',
+        answer: 'You need a valid photo ID (Aadhaar, PAN, or passport) and a prescription for clinical equipment like oxygen concentrators. No lengthy paperwork — we complete the process during delivery.',
+      },
+    ],
+    buyFaqs: [
+      {
+        question: 'Where can I buy an oxygen concentrator in Mumbai?',
+        answer: 'Zimedcare sells certified oxygen concentrators in Mumbai with free home delivery and biomedical installation. Models from Philips, DeVilbiss, Inogen, Nidek, and Longfian are available. Call +91 7977336546 or order online.',
+      },
+      {
+        question: 'Can I buy a hospital bed with home delivery in Mumbai?',
+        answer: 'Yes, Zimedcare delivers hospital beds across Mumbai — including Andheri, Bandra, Borivali, Thane, and Navi Mumbai. Free professional assembly and caregiver training are included with every purchase.',
+      },
+      {
+        question: 'Do you offer EMI for buying medical equipment in Mumbai?',
+        answer: 'Yes, EMI is available on most orders above ₹5,000 through Razorpay — via leading banks and credit card networks. Select your plan at checkout.',
+      },
+      {
+        question: 'What warranty comes with medical equipment bought from Zimedcare in Mumbai?',
+        answer: 'All equipment sold by Zimedcare carries manufacturer warranty — typically 1 to 3 years depending on the brand and model. Post-warranty AMC support is also available through our Mira-Bhayandar workshop.',
+      },
+    ],
   },
   {
     slug: 'pune',
@@ -84,6 +141,60 @@ export const CITIES: CityConfig[] = [
       {
         question: 'How quickly can Zimedcare repair my CPAP machine in Pune?',
         answer: 'Our Pune biomedical engineers typically schedule doorstep repair within 24 hours. For urgent cases, same-day inspection is available. Book via the website or call +91 7977336546.',
+      },
+    ],
+    repairFaqs: [
+      {
+        question: 'How much does medical equipment repair cost in Pune?',
+        answer: 'Repair in Pune starts from ₹499 for a doorstep inspection. Oxygen concentrator repair and sieve bed replacement ranges from ₹1,500 to ₹4,500. CPAP/BiPAP motor and PCB repair is ₹1,299 onwards. All repairs come with a service warranty.',
+      },
+      {
+        question: 'How quickly can you repair my oxygen concentrator in Pune?',
+        answer: 'Our Pune biomedical engineers respond within 24 hours. Same-day inspection is available for critical oxygen concentrator faults. We cover Hinjewadi, Wakad, Viman Nagar, Kothrud, and Pimpri-Chinchwad.',
+      },
+      {
+        question: 'Do you repair BiPAP machines at home in Pune?',
+        answer: 'Yes, Zimedcare repairs all BiPAP and CPAP machines at your home in Pune. We service ResMed, Philips Respironics, and BMC devices — covering motor faults, pressure calibration, humidifier issues, and PCB repairs.',
+      },
+      {
+        question: 'Can I get an air bed or anti-decubitus mattress repaired in Pune?',
+        answer: 'Yes, Zimedcare repairs air mattresses and anti-decubitus systems in Pune. We handle pump motor failures, cell replacements, controller faults, and tube or valve repairs. Call +91 7977336546 to book a doorstep visit.',
+      },
+    ],
+    rentFaqs: [
+      {
+        question: 'What is the monthly rental price for a BiPAP machine in Pune?',
+        answer: 'BiPAP machine rental in Pune starts from ₹1,999/month. CPAP machines are available from ₹1,299/month. Free mask fitting, device setup, and 24/7 support are included. Deposit is fully refundable on return.',
+      },
+      {
+        question: 'Can I rent an oxygen concentrator in Pune for a week?',
+        answer: 'Yes, Zimedcare offers weekly oxygen concentrator rentals in Pune. A 5L concentrator is available on weekly plans with free delivery, installation, and biomedical support. Contact us at +91 7977336546 for weekly pricing.',
+      },
+      {
+        question: 'Do you deliver rental equipment in Hinjewadi and IT Park areas of Pune?',
+        answer: 'Yes, Zimedcare delivers medical equipment on rent across all major Pune localities including Hinjewadi, Wakad, Baner, Aundh, Viman Nagar, and Kharadi. Same-day delivery is available for most pin codes.',
+      },
+      {
+        question: 'What is the security deposit for renting medical equipment in Pune?',
+        answer: 'Refundable security deposit varies by equipment — typically ₹2,000 to ₹10,000 depending on the value and rental duration. The deposit is 100% refunded when equipment is returned in good condition.',
+      },
+    ],
+    buyFaqs: [
+      {
+        question: 'Where can I buy a CPAP machine in Pune?',
+        answer: 'Zimedcare sells certified CPAP and BiPAP machines in Pune with home delivery. We carry ResMed, Philips Respironics, BMC, and DeVilbiss devices. Order online at zimedcare.com or call +91 7977336546 for expert guidance.',
+      },
+      {
+        question: 'Can I buy a wheelchair with home delivery in Pune?',
+        answer: 'Yes, Zimedcare delivers manual and motorised wheelchairs across Pune — including Shivajinagar, Kothrud, Hadapsar, and Pimpri-Chinchwad. Free delivery and setup demonstration are included with every purchase.',
+      },
+      {
+        question: 'Do you sell oxygen concentrators with warranty in Pune?',
+        answer: 'Yes, all oxygen concentrators sold by Zimedcare carry manufacturer warranty of 1–3 years. Models include Philips Everflow, DeVilbiss 5L, Nidek Nuvo Lite, and Inogen One. Free home delivery to all Pune areas.',
+      },
+      {
+        question: 'What payment options are available for buying medical equipment in Pune?',
+        answer: 'Zimedcare accepts UPI, credit/debit cards, net banking, and Razorpay payment links with EMI options. EMI is available on most orders above ₹5,000 through leading banks and credit card networks.',
       },
     ],
   },
@@ -265,7 +376,7 @@ export const CITIES: CityConfig[] = [
     badge: 'Branch',
     geo: { lat: 26.8467, lng: 80.9462 },
     popularEquipment: ['Oxygen Concentrators', 'Hospital Beds', 'BiPAP / CPAP', 'Air Beds'],
-    coverageAreas: ['Gomti Nagar', 'Hazratganj', 'Aliganj', 'Indira Nagar', 'Alambagh', 'Chinhat', 'Vikas Nagar', 'Mahanagar'],
+    coverageAreas: ['Gomti Nagar', 'Hazratganj', 'Aliganj', 'Indira Nagar', 'Alambagh', 'Chinhat', 'Vikas Nagar', 'Mahanagar', 'Rajajipuram', 'Charbagh'],
     faqs: [
       {
         question: 'Does Zimedcare provide medical equipment in Lucknow?',
@@ -282,6 +393,60 @@ export const CITIES: CityConfig[] = [
       {
         question: 'How do I book a medical equipment repair in Lucknow?',
         answer: 'Book via our website at zimedcare.com/repair or call +91 7977336546. Our Lucknow biomedical team at Chinhat covers doorstep repair for all medical equipment brands.',
+      },
+    ],
+    repairFaqs: [
+      {
+        question: 'Is medical equipment repair available at home in Lucknow?',
+        answer: 'Yes, Zimedcare offers doorstep repair for all medical equipment in Lucknow from our Chinhat service branch. We cover Gomti Nagar, Hazratganj, Aliganj, Indira Nagar, Alambagh, and surrounding areas. Inspection is booked within 24 hours.',
+      },
+      {
+        question: 'How much does oxygen concentrator repair cost in Lucknow?',
+        answer: 'Oxygen concentrator repair in Lucknow starts from ₹499 for a doorstep inspection. Sieve bed replacement and compressor repair ranges from ₹1,500 to ₹4,000. We service Philips, Nidek, Longfian, and other major brands.',
+      },
+      {
+        question: 'Can you repair a hospital bed at my home in Lucknow?',
+        answer: 'Yes, Zimedcare repairs manual and motorised hospital beds at your home in Lucknow — including motor replacement, remote control repair, side rail adjustment, and height mechanism fixes. Call +91 7977336546 to book.',
+      },
+      {
+        question: 'Which medical equipment brands do you service in Lucknow?',
+        answer: 'Zimedcare services Philips, ResMed, BMC, Nidek, Longfian, Drive Medical, and other brands in Lucknow. We handle oxygen concentrators, CPAP/BiPAP, hospital beds, air beds, suction machines, and more.',
+      },
+    ],
+    rentFaqs: [
+      {
+        question: 'What is the rental price for an oxygen concentrator in Lucknow?',
+        answer: 'Oxygen concentrator rental in Lucknow starts from ₹999/month for a 5L unit and ₹1,499/month for a 10L unit. Free delivery and setup from our Chinhat branch. Available for post-surgery, COPD, and home care.',
+      },
+      {
+        question: 'Can I rent a hospital bed in Lucknow for a month?',
+        answer: 'Yes, Zimedcare offers monthly hospital bed rentals in Lucknow with free delivery, assembly, and caregiver instructions from our Chinhat service branch. Manual beds from ₹1,500/month, motorised ICU beds from ₹3,500/month.',
+      },
+      {
+        question: 'Do you deliver rental equipment in Gomti Nagar and Indira Nagar, Lucknow?',
+        answer: 'Yes, Zimedcare delivers across Lucknow including Gomti Nagar, Indira Nagar, Hazratganj, Aliganj, Alambagh, Chinhat, Vikas Nagar, and Mahanagar. Call +91 7977336546 to confirm same-day availability.',
+      },
+      {
+        question: 'Is a prescription required to rent medical equipment in Lucknow?',
+        answer: 'A prescription is recommended for clinical equipment like oxygen concentrators, BiPAP, and suction machines. For general home care equipment such as hospital beds and wheelchairs, no prescription is required.',
+      },
+    ],
+    buyFaqs: [
+      {
+        question: 'Where can I buy an oxygen concentrator in Lucknow?',
+        answer: 'Zimedcare sells certified oxygen concentrators in Lucknow with free doorstep delivery from our Chinhat branch. We carry Philips, Nidek, and Longfian models. Order online at zimedcare.com or call +91 7977336546.',
+      },
+      {
+        question: 'Can I buy a hospital bed with free delivery in Lucknow?',
+        answer: 'Yes, Zimedcare delivers hospital beds across Lucknow including Gomti Nagar, Hazratganj, Indira Nagar, and Alambagh. Free professional assembly and caregiver training are included with every purchase.',
+      },
+      {
+        question: 'Do you sell CPAP machines in Lucknow?',
+        answer: 'Yes, Zimedcare sells CPAP and BiPAP machines in Lucknow from brands like ResMed, Philips Respironics, and BMC. Each device comes with manufacturer warranty, free home delivery, and setup assistance.',
+      },
+      {
+        question: 'What is the return policy for medical equipment bought in Lucknow?',
+        answer: 'Zimedcare offers a 7-day return window for purchased equipment in original condition. Defective equipment can be returned anytime within warranty. For support, call +91 7977336546 or visit our Chinhat service center.',
       },
     ],
   },

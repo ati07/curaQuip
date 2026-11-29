@@ -6,7 +6,7 @@ import Footer from '@/components/layout/Footer';
 import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
 import { categoryRepo, productRepo } from '@/lib/repositories';
-import { Wrench, MapPin, Phone, Clock, ShieldCheck } from 'lucide-react';
+import { Wrench, MapPin, Phone, Clock, ShieldCheck, ChevronRight, MessageCircle } from 'lucide-react';
 import type { Category, Product } from '@/types';
 
 export const revalidate = 86400;
@@ -84,6 +84,10 @@ export default async function CityRepairPage({ params }: Props) {
   const sections = buildEquipmentSections(allCategories, allProducts);
   const hasOxygen = sections.some((s) => s.category.name.toLowerCase().includes('oxygen'));
 
+  const repairFaqs = city.repairFaqs ?? [];
+  const waMessage = encodeURIComponent(`Hi, I need medical equipment repair in ${city.name}.`);
+  const waUrl = `https://wa.me/917977336546?text=${waMessage}`;
+
   const serviceJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Service',
@@ -126,10 +130,21 @@ export default async function CityRepairPage({ params }: Props) {
     ],
   };
 
+  const faqJsonLd = repairFaqs.length > 0 ? {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: repairFaqs.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: { '@type': 'Answer', text: f.answer },
+    })),
+  } : null;
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      {faqJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />}
 
       <div className="min-h-screen flex flex-col bg-slate-50">
         <Header />
@@ -170,6 +185,14 @@ export default async function CityRepairPage({ params }: Props) {
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-bold border border-white/20 transition-colors"
                 >
                   <Phone className="w-4 h-4" /> {city.phone}
+                </a>
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white text-sm font-bold transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" /> WhatsApp Us
                 </a>
               </div>
             </div>
@@ -280,6 +303,28 @@ export default async function CityRepairPage({ params }: Props) {
               </div>
             </div>
           </section>
+
+          {/* FAQs */}
+          {repairFaqs.length > 0 && (
+            <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+              <h2 className="text-xl font-black text-slate-900 mb-6">
+                Medical Equipment Repair FAQs — {city.name}
+              </h2>
+              <div className="space-y-3">
+                {repairFaqs.map((faq, i) => (
+                  <details key={i} className="group bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                    <summary className="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none font-semibold text-sm text-slate-900 hover:text-teal-700 transition-colors">
+                      {faq.question}
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-open:rotate-90 transition-transform shrink-0" />
+                    </summary>
+                    <div className="px-5 pb-5 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
+                      {faq.answer}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Address */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
