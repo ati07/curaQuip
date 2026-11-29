@@ -1,6 +1,13 @@
-'use client';
-
+import type { Metadata } from 'next';
+import { SITE_URL } from '@/app/sitemap';
 import PolicyPage from '@/components/legal/PolicyPage';
+
+export const metadata: Metadata = {
+  title: 'Privacy Policy | Zimedcare',
+  description: 'Zimedcare privacy policy — how we collect, protect and use your personal data when you rent, buy or repair medical equipment with us.',
+  alternates: { canonical: `${SITE_URL}/privacy` },
+  robots: { index: true, follow: true },
+};
 
 export default function PrivacyPage() {
   return (

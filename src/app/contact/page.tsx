@@ -21,6 +21,37 @@ export const metadata: Metadata = {
   },
 };
 
+const contactPageJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  name: 'Contact Zimedcare Medical',
+  url: `${SITE_URL}/contact`,
+  description: 'Contact page for medical equipment rental, repair and purchase enquiries.',
+  mainEntity: {
+    '@type': 'Organization',
+    name: 'Zimedcare Medical (Madina Medical Services)',
+    url: SITE_URL,
+    telephone: '+917977336546',
+    email: 'info@zimedcare.com',
+    contactPoint: [
+      {
+        '@type': 'ContactPoint',
+        telephone: '+917977336546',
+        contactType: 'customer service',
+        areaServed: 'IN',
+        availableLanguage: ['English', 'Hindi'],
+        contactOption: 'TollFree',
+        hoursAvailable: { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], opens: '09:00', closes: '21:00' },
+      },
+    ],
+  },
+};
+
 export default function ContactPage() {
-  return <ContactPageClient />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(contactPageJsonLd) }} />
+      <ContactPageClient />
+    </>
+  );
 }

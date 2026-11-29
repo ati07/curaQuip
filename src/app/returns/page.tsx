@@ -1,6 +1,13 @@
-'use client';
-
+import type { Metadata } from 'next';
+import { SITE_URL } from '@/app/sitemap';
 import PolicyPage from '@/components/legal/PolicyPage';
+
+export const metadata: Metadata = {
+  title: 'Returns & Refund Policy | Zimedcare',
+  description: 'Zimedcare returns policy — hassle-free returns, exchange and security-deposit refund process for medical equipment purchases and rentals.',
+  alternates: { canonical: `${SITE_URL}/returns` },
+  robots: { index: true, follow: true },
+};
 
 export default function ReturnsPage() {
   return (

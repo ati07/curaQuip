@@ -1,6 +1,13 @@
-'use client';
-
+import type { Metadata } from 'next';
+import { SITE_URL } from '@/app/sitemap';
 import PolicyPage from '@/components/legal/PolicyPage';
+
+export const metadata: Metadata = {
+  title: 'Terms of Service | Zimedcare',
+  description: 'Terms and conditions for using Zimedcare — medical equipment rental agreements, purchase terms, and service policies.',
+  alternates: { canonical: `${SITE_URL}/terms` },
+  robots: { index: true, follow: true },
+};
 
 export default function TermsPage() {
   return (

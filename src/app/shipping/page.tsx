@@ -1,6 +1,13 @@
-'use client';
-
+import type { Metadata } from 'next';
+import { SITE_URL } from '@/app/sitemap';
 import PolicyPage from '@/components/legal/PolicyPage';
+
+export const metadata: Metadata = {
+  title: 'Delivery & Installation Policy | Zimedcare',
+  description: 'Zimedcare delivery policy — how medical equipment is dispatched, delivered, installed and tracked. Same-day delivery available in Mumbai, Pune & Lucknow.',
+  alternates: { canonical: `${SITE_URL}/shipping` },
+  robots: { index: true, follow: true },
+};
 
 export default function ShippingPage() {
   return (

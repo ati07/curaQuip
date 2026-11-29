@@ -19,7 +19,7 @@
 | 7 | Technical SEO | ✅ Done | `a959fe6` |
 | 8 | Lead Generation & Analytics | ✅ Done | `pending` |
 | 9 | Admin & CMS | ⏳ Pending | — |
-| 10 | Testing & Delivery | ⏳ Pending | — |
+| 10 | Testing & Delivery | ✅ Done | `pending` |
 
 ---
 
@@ -333,4 +333,4 @@ No page claims to be an **authorised** or **certified** service centre for any b
 
 ---
 
-*Last updated: 2026-11-30 · Phases 1–8 complete*
+*Last updated: 2026-11-30 · Phases 1–8 + 10 complete · Phase 9 deferred*
