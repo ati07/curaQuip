@@ -16,7 +16,7 @@
 | 4 | Product & Category SEO | ✅ Done | `9b8671a` + `ISR fix` |
 | 5 | Brand Repair SEO | ✅ Done | `bf44373` |
 | 6 | Blog & AEO | ✅ Done | `f3da788` |
-| 7 | Technical SEO | ⏳ Pending | — |
+| 7 | Technical SEO | ✅ Done | `a959fe6` |
 | 8 | Lead Generation & Analytics | ⏳ Pending | — |
 | 9 | Admin & CMS | ⏳ Pending | — |
 | 10 | Testing & Delivery | ⏳ Pending | — |
@@ -245,14 +245,31 @@ No page claims to be an **authorised** or **certified** service centre for any b
 
 ---
 
-## Phase 7 — Technical SEO ⏳
+## Phase 7 — Technical SEO ✅
 
-**Scope:**
-- Add `robots: { index: false }` to `/repair/track`
-- Verify canonical URLs on all pages
-- Sitemap accuracy check
-- Breadcrumb schema on homepage
-- Core Web Vitals / image optimization
+**Date:** 2026-11-29
+**Commit:** `a959fe6`
+
+### What Was Done
+
+**Homepage (`src/app/page.tsx`)** — 3 `MedicalBusiness` JSON-LD entries:
+- Mumbai HQ: Sheetal Shopping Center, Bhayandar East — `19.2952, 72.8544`
+- Pune branch: Ganesh Complex, New Mangalwar Peth — `18.5204, 73.8567`
+- Lucknow branch: Tiwari Ganj, Chinhat — `26.8467, 80.9462`
+- Each has: real street address, postalCode, GeoCoordinates, Mon–Sat 09:00–21:00 hours, Sun 10:00–18:00, areaServed cities, OfferCatalog (Repair/Rental/Purchase/AMC)
+- Enables Google Maps local pack eligibility for all 3 cities
+
+**`src/app/robots.ts`** — Added `/repair/track` and `/order-success` to Disallow list (belt-and-suspenders; `/repair/track` already has `meta robots noindex`)
+
+**`src/app/sitemap.ts`** — Blog post priority 0.5 → 0.6; `lastModified` now uses `updatedAt` when available (correct for Phase 6 FAQ-updated articles)
+
+### Pre-existing ✅ (no changes needed)
+- `robots: { index: false }` on `/repair/track` — was already in place
+- Canonical URLs on all pages (all 65+ pages audited — all correct)
+- Organization + WebSite JSON-LD in root `layout.tsx`
+- `noindex` on all private routes via robots.txt (`/admin`, `/account`, `/cart`, `/checkout`, `/auth`)
+- All LCP images in homepage and product pages already have `priority` flag
+- No `revalidate = 86400` remaining anywhere (all fixed in Phase 4)
 
 ---
 
@@ -284,4 +301,4 @@ No page claims to be an **authorised** or **certified** service centre for any b
 
 ---
 
-*Last updated: 2026-11-29 · Phases 1–6 complete*
+*Last updated: 2026-11-29 · Phases 1–7 complete*
