@@ -81,5 +81,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/location/${c.slug}/buy`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.6 },
   ]);
 
-  return [...staticRoutes, ...productRoutes, ...categoryRoutes, ...blogRoutes, ...brandRepairRoutes, ...cityRoutes];
+  // Phase 3: city × category landing pages (repair + rent) — service cities only
+  const SERVICE_CITY_SLUGS = ['mumbai', 'pune', 'lucknow'];
+  const serviceCities = CITIES.filter((c) => SERVICE_CITY_SLUGS.includes(c.slug));
+  const cityCategoryRoutes = serviceCities.flatMap((c) =>
+    categories
+      .filter((cat) => cat.isActive && cat.slug)
+      .flatMap((cat) => [
+        { url: `${SITE_URL}/location/${c.slug}/repair/${cat.slug}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.65 },
+        { url: `${SITE_URL}/location/${c.slug}/rent/${cat.slug}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.65 },
+      ])
+  );
+
+  return [...staticRoutes, ...productRoutes, ...categoryRoutes, ...blogRoutes, ...brandRepairRoutes, ...cityRoutes, ...cityCategoryRoutes];
 }
