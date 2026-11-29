@@ -308,13 +308,17 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
 
               {/* Rating & Reviews */}
               <div className="flex items-center gap-2 text-xs mb-4">
-                <div className="flex items-center text-amber-500">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                  <span className="ml-1 font-bold text-slate-900">{product.rating.toFixed(1)}</span>
-                </div>
-                <span className="text-slate-400">•</span>
-                <span className="text-slate-600 font-medium">({reviewsList.length} verified patient reviews)</span>
-                <span className="text-slate-400">•</span>
+                {reviewsList.length > 0 && (
+                  <>
+                    <div className="flex items-center text-amber-500">
+                      <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                      <span className="ml-1 font-bold text-slate-900">{product.rating.toFixed(1)}</span>
+                    </div>
+                    <span className="text-slate-400">•</span>
+                    <span className="text-slate-600 font-medium">({reviewsList.length} verified patient reviews)</span>
+                    <span className="text-slate-400">•</span>
+                  </>
+                )}
                 <span className="text-teal-700 font-semibold">{product.subCategory}</span>
               </div>
 
@@ -541,7 +545,7 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
                 ...(product.rental.enabled ? [{ key: 'rental', label: 'Rental Info' }] : []),
                 { key: 'delivery', label: 'Delivery & Setup' },
                 { key: 'warranty', label: 'Warranty & Support' },
-                { key: 'reviews', label: `Reviews (${reviewsList.length})` },
+                ...(reviewsList.length > 0 ? [{ key: 'reviews', label: `Reviews (${reviewsList.length})` }] : []),
               ] as { key: typeof activeTab; label: string }[]
             ).map((tab) => (
               <button
