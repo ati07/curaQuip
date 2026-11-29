@@ -7,6 +7,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { RepairTrackingInfo, RepairStatus } from '@/types';
 import { RepairService } from '@/services';
+import { gaEvent } from '@/lib/analytics';
 import {
   Search,
   CheckCircle2,
@@ -295,6 +296,7 @@ export default function TrackPageClient() {
                   </Link>
                   <a
                     href="tel:+917977336546"
+                    onClick={() => gaEvent('phone_click', { source: 'repair_track' })}
                     className="py-2.5 px-5 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-slate-800 font-bold text-sm flex items-center gap-2 transition-colors"
                   >
                     <PhoneCall className="w-4 h-4" /> +91 79773 36546

@@ -7,6 +7,7 @@ import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
 import { categoryRepo, productRepo } from '@/lib/repositories';
 import { Wrench, MapPin, Phone, Clock, ShieldCheck, ChevronRight, MessageCircle } from 'lucide-react';
+import TrackedLink from '@/components/ui/TrackedLink';
 import type { Category, Product } from '@/types';
 
 export const revalidate = 3600;
@@ -181,20 +182,24 @@ export default async function CityRepairPage({ params }: Props) {
                 >
                   <Wrench className="w-4 h-4" /> Book Repair in {city.name}
                 </Link>
-                <a
+                <TrackedLink
                   href={`tel:${city.phone}`}
+                  event="phone_click"
+                  params={{ source: 'city_repair_hero', city: city.slug }}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-bold border border-white/20 transition-colors"
                 >
                   <Phone className="w-4 h-4" /> {city.phone}
-                </a>
-                <a
+                </TrackedLink>
+                <TrackedLink
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  event="whatsapp_click"
+                  params={{ source: 'city_repair_hero', city: city.slug }}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white text-sm font-bold transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" /> WhatsApp Us
-                </a>
+                </TrackedLink>
               </div>
             </div>
           </section>
@@ -342,12 +347,14 @@ export default async function CityRepairPage({ params }: Props) {
                 </div>
               </div>
               <div className="flex flex-col gap-3 shrink-0">
-                <a
+                <TrackedLink
                   href={`tel:${city.phone}`}
+                  event="phone_click"
+                  params={{ source: 'city_repair_address', city: city.slug }}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-sm font-bold transition-colors"
                 >
                   <Phone className="w-4 h-4" /> {city.phone}
-                </a>
+                </TrackedLink>
                 <Link
                   href="/repair"
                   className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-600 hover:border-slate-400 text-slate-200 text-sm font-bold transition-colors"

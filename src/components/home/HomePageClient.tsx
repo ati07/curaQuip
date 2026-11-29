@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import { gaEvent } from '@/lib/analytics';
 import ProductCard from '@/components/product/ProductCard';
 import { Product, Category, FAQItem, Banner } from '@/types';
 import {
@@ -406,6 +407,7 @@ export default function HomePageClient({
 
               <a
                 href="tel:+917977336546"
+                onClick={() => gaEvent('phone_click', { source: 'home_emergency' })}
                 className="inline-flex items-center gap-3 py-4 px-8 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-2xl sm:text-3xl transition-all shadow-2xl shadow-teal-500/30"
               >
                 <PhoneCall className="w-7 h-7" /> +91 79773 36546
@@ -428,6 +430,7 @@ export default function HomePageClient({
                   href="https://wa.me/917977336546"
                   target="_blank"
                   rel="nofollow noopener noreferrer"
+                  onClick={() => gaEvent('whatsapp_click', { source: 'home_emergency' })}
                   className="py-3 px-6 rounded-xl bg-green-700 hover:bg-green-600 text-white font-bold text-sm flex items-center gap-2 transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" /> WhatsApp Tech
@@ -842,6 +845,7 @@ export default function HomePageClient({
             <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0">
               <a
                 href="tel:+917977336546"
+                onClick={() => gaEvent('phone_click', { source: 'home_hospital_cta' })}
                 className="py-3 px-6 rounded-xl bg-white hover:bg-slate-100 text-teal-950 font-bold text-xs shadow-lg transition-colors flex items-center gap-2"
               >
                 <PhoneCall className="w-4 h-4 text-teal-700" /> Call +91 7977336546

@@ -8,6 +8,7 @@ import { categoryRepo, productRepo } from '@/lib/repositories';
 import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
 import { MapPin, Phone, Wrench, Sparkles, ShoppingBag, Clock, ChevronRight, MessageCircle } from 'lucide-react';
+import TrackedLink from '@/components/ui/TrackedLink';
 import type { Category, Product } from '@/types';
 
 interface CategoryGroup {
@@ -172,14 +173,16 @@ export default async function CityPage({ params }: Props) {
                 >
                   <Wrench className="w-4 h-4" /> Book Repair in {city.name}
                 </Link>
-                <a
+                <TrackedLink
                   href={`https://wa.me/917977336546?text=${encodeURIComponent(`Hi, I need medical equipment in ${city.name}.`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  event="whatsapp_click"
+                  params={{ source: 'city_hero', city: city.slug }}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white text-xs font-bold transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" /> WhatsApp Us
-                </a>
+                </TrackedLink>
               </div>
             </div>
           </section>
@@ -298,9 +301,9 @@ export default async function CityPage({ params }: Props) {
                   <p className="text-sm text-slate-300 leading-relaxed">{city.address}</p>
                   <div className="flex items-center gap-2 text-sm text-slate-200">
                     <Phone className="w-4 h-4 text-teal-400 shrink-0" />
-                    <a href={`tel:${city.phone}`} className="hover:text-teal-400 transition-colors font-semibold">
+                    <TrackedLink href={`tel:${city.phone}`} event="phone_click" params={{ source: 'city_address_card', city: city.slug }} className="hover:text-teal-400 transition-colors font-semibold">
                       {city.phone}
-                    </a>
+                    </TrackedLink>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-slate-400">
                     <Clock className="w-3.5 h-3.5 text-teal-400 shrink-0" />

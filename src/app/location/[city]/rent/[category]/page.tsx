@@ -9,6 +9,7 @@ import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
 import { getCategoryRentFaqs } from '@/data/categoryFaqs';
 import { Truck, Phone, ShieldCheck, RotateCcw, ChevronRight, MessageCircle, Sparkles, Wrench } from 'lucide-react';
+import TrackedLink from '@/components/ui/TrackedLink';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -159,20 +160,24 @@ export default async function CityCategoryRentPage({ params }: Props) {
                   : `${category.name} available for daily, weekly and monthly rental in ${city.name}. Free doorstep delivery, biomedical installation, and 24/7 support included.`}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <a
+                <TrackedLink
                   href={`tel:${city.phone}`}
+                  event="phone_click"
+                  params={{ source: 'city_rent_category_hero', city: city.slug, category: categorySlug }}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors"
                 >
                   <Phone className="w-4 h-4" /> Call to Rent
-                </a>
-                <a
+                </TrackedLink>
+                <TrackedLink
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  event="whatsapp_click"
+                  params={{ source: 'city_rent_category_hero', city: city.slug, category: categorySlug }}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white text-xs font-bold transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" /> WhatsApp Us
-                </a>
+                </TrackedLink>
                 <Link
                   href={`/location/${city.slug}/repair/${categorySlug}`}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-colors"
@@ -251,12 +256,14 @@ export default async function CityCategoryRentPage({ params }: Props) {
                 <p className="text-slate-500 text-sm mb-4">
                   Contact us to check current {category.name} rental availability in {city.name}.
                 </p>
-                <a
+                <TrackedLink
                   href={`tel:${city.phone}`}
+                  event="phone_click"
+                  params={{ source: 'city_rent_category_no_stock', city: city.slug, category: categorySlug }}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition-colors"
                 >
                   <Phone className="w-4 h-4" /> Call {city.phone}
-                </a>
+                </TrackedLink>
               </div>
             </section>
           )}
@@ -284,12 +291,14 @@ export default async function CityCategoryRentPage({ params }: Props) {
                 ))}
               </div>
               <div className="mt-10 text-center">
-                <a
+                <TrackedLink
                   href={`tel:${city.phone}`}
+                  event="phone_click"
+                  params={{ source: 'city_rent_category_how_it_works', city: city.slug, category: categorySlug }}
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition-colors shadow-md"
                 >
                   <Phone className="w-4 h-4" /> Call to Rent: {city.phone}
-                </a>
+                </TrackedLink>
               </div>
             </div>
           </section>
@@ -324,20 +333,24 @@ export default async function CityCategoryRentPage({ params }: Props) {
                 Free delivery · biomedical setup · 24/7 support · deposit refund on return.
               </p>
               <div className="flex flex-wrap gap-3 mb-8">
-                <a
+                <TrackedLink
                   href={`tel:${city.phone}`}
+                  event="phone_click"
+                  params={{ source: 'city_rent_category_cta', city: city.slug, category: categorySlug }}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm transition-colors"
                 >
                   <Phone className="w-4 h-4" /> {city.phone}
-                </a>
-                <a
+                </TrackedLink>
+                <TrackedLink
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  event="whatsapp_click"
+                  params={{ source: 'city_rent_category_cta', city: city.slug, category: categorySlug }}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white font-bold text-sm transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" /> WhatsApp
-                </a>
+                </TrackedLink>
               </div>
               <div className="border-t border-slate-700 pt-6">
                 <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-4">More Services in {city.name}</p>

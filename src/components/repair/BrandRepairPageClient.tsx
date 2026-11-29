@@ -504,6 +504,7 @@ function RepairForm({ brand: initialBrand }: { brand: string }) {
           <div className="text-xs font-bold text-teal-300 uppercase tracking-wider">Emergency Helpline</div>
           <a
             href="tel:+917977336546"
+            onClick={() => gaEvent('phone_click', { source: 'brand_repair_sidebar', brand })}
             className="flex items-center gap-2 text-xl font-black hover:text-teal-200 transition-colors"
           >
             <PhoneCall className="w-5 h-5 text-teal-300" /> +91 7977336546
@@ -513,6 +514,7 @@ function RepairForm({ brand: initialBrand }: { brand: string }) {
             href="https://wa.me/917977336546"
             target="_blank"
             rel="nofollow noopener noreferrer"
+            onClick={() => gaEvent('whatsapp_click', { source: 'brand_repair_sidebar', brand })}
             className="inline-flex items-center gap-2 py-2.5 px-4 rounded-xl bg-green-600 hover:bg-green-500 font-bold text-xs transition-colors mt-1"
           >
             <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Tech Support

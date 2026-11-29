@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { gaEvent } from '@/lib/analytics';
 
 const WA_NUMBER = '917977336546';
 const WA_MESSAGE = 'Hi, I need help with medical equipment.';
@@ -18,6 +19,7 @@ export default function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"
+      onClick={() => gaEvent('whatsapp_click', { source: 'floating_button' })}
       className="fixed bottom-6 right-5 z-50 flex items-center justify-center w-14 h-14 rounded-full shadow-lg transition-transform hover:scale-110 active:scale-95"
       style={{ backgroundColor: '#25D366' }}
     >

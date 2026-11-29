@@ -17,7 +17,7 @@
 | 5 | Brand Repair SEO | ✅ Done | `bf44373` |
 | 6 | Blog & AEO | ✅ Done | `f3da788` |
 | 7 | Technical SEO | ✅ Done | `a959fe6` |
-| 8 | Lead Generation & Analytics | ⏳ Pending | — |
+| 8 | Lead Generation & Analytics | ✅ Done | `pending` |
 | 9 | Admin & CMS | ⏳ Pending | — |
 | 10 | Testing & Delivery | ⏳ Pending | — |
 
@@ -273,14 +273,46 @@ No page claims to be an **authorised** or **certified** service centre for any b
 
 ---
 
-## Phase 8 — Lead Generation & Analytics ⏳
+## Phase 8 — Lead Generation & Analytics ✅
 
-**Scope:**
-- Track phone link clicks with GA4 `gaEvent('phone_click', ...)`
-- Track WhatsApp button clicks with GA4 `gaEvent('whatsapp_click', ...)`
-- Track contact form submissions
-- Track newsletter signups
-- Admin analytics view: leads by city/service/page
+**Date:** 2026-11-30
+
+### What Was Done
+
+**GA4 click tracking — client components (direct `onClick` with `gaEvent`):**
+- `WhatsAppButton.tsx` — floating button: `whatsapp_click { source: 'floating_button' }`
+- `HomePageClient.tsx` — emergency phone: `phone_click { source: 'home_emergency' }`, emergency WA: `whatsapp_click { source: 'home_emergency' }`, hospital CTA phone: `phone_click { source: 'home_hospital_cta' }`
+- `RepairPageClient.tsx` — emergency phone/WA: `phone_click / whatsapp_click { source: 'repair_emergency' }`
+- `BrandRepairPageClient.tsx` — sidebar phone/WA: `phone_click / whatsapp_click { source: 'brand_repair_sidebar', brand }`
+- `TrackPageClient.tsx` — helpline phone: `phone_click { source: 'repair_track' }`
+- `ProductCard.tsx` — WA enquiry strip: `whatsapp_click { source: 'product_card', product_name }`
+- `ContactPageClient.tsx` — form submit: `contact_form_submit { service_type, city, equipment_category }`
+- `Footer.tsx` — newsletter: `newsletter_signup {}`
+
+**GA4 click tracking — server component pages (via `TrackedLink` client component):**
+- `src/app/location/[city]/repair/[category]/page.tsx` — phone + WA in hero + address CTA
+- `src/app/location/[city]/rent/[category]/page.tsx` — phone + WA in hero, no-stock, how-it-works, bottom CTA
+- `src/app/location/[city]/repair/page.tsx` — phone + WA in hero, phone in address
+- `src/app/location/[city]/rent/page.tsx` — phone + WA in hero, phone in how-it-works CTA
+- `src/app/location/[city]/buy/page.tsx` — phone + WA in hero + bottom CTA
+- `src/app/location/[city]/page.tsx` — WA in hero, phone in address card
+- `src/app/blog/[slug]/page.tsx` — phone in article CTA box
+
+**New `src/components/ui/TrackedLink.tsx`** — `'use client'` anchor wrapper that fires `gaEvent` on click; drop-in `<a>` replacement usable from server components.
+
+**Admin analytics page — `src/app/admin/analytics/page.tsx`** (new):
+- Fetches all enquiries via `CMSService.getEnquiries()`
+- KPI strip: Total, This Month, New (Unread), Resolved
+- 4 bar-chart breakdowns: by City, by Service Type, by Equipment Category, by Status
+- Added "Lead Analytics" link to admin sidebar (`Sales & Marketing` section)
+
+### GA4 Events Now Tracked
+| Event | Params | Triggers |
+|-------|--------|---------|
+| `phone_click` | `source`, `city?`, `category?`, `slug?` | Every phone CTA across site |
+| `whatsapp_click` | `source`, `city?`, `brand?`, `product_name?` | Every WA CTA across site |
+| `contact_form_submit` | `service_type`, `city`, `equipment_category` | Contact form submit |
+| `newsletter_signup` | — | Footer newsletter subscribe |
 
 ---
 
@@ -301,4 +333,4 @@ No page claims to be an **authorised** or **certified** service centre for any b
 
 ---
 
-*Last updated: 2026-11-29 · Phases 1–7 complete*
+*Last updated: 2026-11-30 · Phases 1–8 complete*

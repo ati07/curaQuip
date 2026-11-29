@@ -21,6 +21,7 @@ import { COMPANY, WORKSHOP_LOCATIONS } from '@/lib/company';
 import { CITIES } from '@/data/cities';
 import { useToast } from '@/context/ToastContext';
 import { CategoryService } from '@/services';
+import { gaEvent } from '@/lib/analytics';
 import type { Category } from '@/types';
 
 export default function Footer() {
@@ -37,6 +38,7 @@ export default function Footer() {
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
     if (email.trim()) {
+      gaEvent('newsletter_signup', {});
       showToast('Thank you for subscribing to Zimedcare Care Updates!', 'success');
       setEmail('');
     }

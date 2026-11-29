@@ -8,6 +8,7 @@ import { categoryRepo, productRepo } from '@/lib/repositories';
 import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
 import { ShoppingBag, ShieldCheck, Truck, PhoneCall, ChevronRight, MessageCircle, BadgeCheck } from 'lucide-react';
+import TrackedLink from '@/components/ui/TrackedLink';
 import type { Category, Product } from '@/types';
 
 export const revalidate = 3600;
@@ -190,20 +191,24 @@ export default async function CityBuyPage({ params }: Props) {
                 Free doorstep delivery, professional biomedical installation, and manufacturer warranty on every order.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <a
+                <TrackedLink
                   href={`tel:${city.phone}`}
+                  event="phone_click"
+                  params={{ source: 'city_buy_hero', city: city.slug }}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors"
                 >
                   <PhoneCall className="w-4 h-4" /> Call to Order
-                </a>
-                <a
+                </TrackedLink>
+                <TrackedLink
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  event="whatsapp_click"
+                  params={{ source: 'city_buy_hero', city: city.slug }}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white text-xs font-bold transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" /> WhatsApp Us
-                </a>
+                </TrackedLink>
                 <Link
                   href={`/location/${city.slug}/rent`}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-colors"
@@ -307,20 +312,24 @@ export default async function CityBuyPage({ params }: Props) {
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 shrink-0">
-                <a
+                <TrackedLink
                   href={`tel:${city.phone}`}
+                  event="phone_click"
+                  params={{ source: 'city_buy_cta', city: city.slug }}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-sm font-bold transition-colors"
                 >
                   <PhoneCall className="w-4 h-4" /> {city.phone}
-                </a>
-                <a
+                </TrackedLink>
+                <TrackedLink
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  event="whatsapp_click"
+                  params={{ source: 'city_buy_cta', city: city.slug }}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white text-sm font-bold transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" /> WhatsApp
-                </a>
+                </TrackedLink>
               </div>
             </div>
           </section>

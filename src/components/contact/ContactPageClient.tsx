@@ -5,6 +5,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PageHero from '@/components/layout/PageHero';
 import { useToast } from '@/context/ToastContext';
+import { gaEvent } from '@/lib/analytics';
 import { CMSService, CategoryService } from '@/services';
 import type { SiteSettings, Enquiry } from '@/types';
 import { Phone, Mail, MapPin, Clock, Loader2, CheckCircle2, Wrench, CalendarClock, MessageCircle } from 'lucide-react';
@@ -126,6 +127,11 @@ export default function ContactPageClient() {
       else window.location.href = waUrl;
 
       setSubmitted(true);
+      gaEvent('contact_form_submit', {
+        service_type: form.serviceType,
+        city: form.city,
+        equipment_category: form.equipmentCategory,
+      });
       showToast('Thanks! Opening WhatsApp with your details…', 'success');
       setForm({
         serviceType: 'service_repair',

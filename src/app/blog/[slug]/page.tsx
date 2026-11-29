@@ -18,6 +18,7 @@ import {
   Sparkles,
   ShoppingCart,
 } from 'lucide-react';
+import TrackedLink from '@/components/ui/TrackedLink';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -355,12 +356,14 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
               Speak directly to our biomedical equipment specialists for immediate recommendation.
             </p>
           </div>
-          <a
+          <TrackedLink
             href="tel:+917977336546"
+            event="phone_click"
+            params={{ source: 'blog_cta', slug: post.slug }}
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs transition-colors shrink-0 shadow-xs"
           >
             <PhoneCall className="w-4 h-4" /> Call +91 7977336546
-          </a>
+          </TrackedLink>
         </div>
 
         {/* Related Articles */}

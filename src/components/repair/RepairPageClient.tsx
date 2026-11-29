@@ -247,6 +247,7 @@ function RepairContent() {
               </p>
               <a
                 href="tel:+917977336546"
+                onClick={() => gaEvent('phone_click', { source: 'repair_emergency' })}
                 className="inline-flex items-center gap-3 py-4 px-8 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-2xl sm:text-3xl transition-all shadow-2xl shadow-teal-500/30"
               >
                 <PhoneCall className="w-7 h-7" /> +91 79773 36546
@@ -268,6 +269,7 @@ function RepairContent() {
                   href="https://wa.me/917977336546"
                   target="_blank"
                   rel="nofollow noopener noreferrer"
+                  onClick={() => gaEvent('whatsapp_click', { source: 'repair_emergency' })}
                   className="py-3 px-6 rounded-xl bg-green-700 hover:bg-green-600 text-white font-bold text-sm flex items-center gap-2 transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" /> WhatsApp Tech

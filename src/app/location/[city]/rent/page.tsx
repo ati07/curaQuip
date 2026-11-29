@@ -8,6 +8,7 @@ import { categoryRepo, productRepo } from '@/lib/repositories';
 import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
 import { Sparkles, ShieldCheck, Truck, PhoneCall, RotateCcw, ChevronRight, MessageCircle } from 'lucide-react';
+import TrackedLink from '@/components/ui/TrackedLink';
 import type { Category, Product } from '@/types';
 
 export const revalidate = 3600;
@@ -182,20 +183,24 @@ export default async function CityRentPage({ params }: Props) {
                 Daily, weekly &amp; monthly plans with free biomedical installation.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <a
+                <TrackedLink
                   href={`tel:${city.phone}`}
+                  event="phone_click"
+                  params={{ source: 'city_rent_hero', city: city.slug }}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors"
                 >
                   <PhoneCall className="w-4 h-4" /> Call to Rent
-                </a>
-                <a
+                </TrackedLink>
+                <TrackedLink
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  event="whatsapp_click"
+                  params={{ source: 'city_rent_hero', city: city.slug }}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white text-xs font-bold transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" /> WhatsApp Us
-                </a>
+                </TrackedLink>
                 <Link
                   href={`/location/${city.slug}/repair`}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-colors"
@@ -310,12 +315,14 @@ export default async function CityRentPage({ params }: Props) {
                 ))}
               </div>
               <div className="mt-10 text-center">
-                <a
+                <TrackedLink
                   href={`tel:${city.phone}`}
+                  event="phone_click"
+                  params={{ source: 'city_rent_cta', city: city.slug }}
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition-colors shadow-md"
                 >
                   <PhoneCall className="w-4 h-4" /> Call to Rent: {city.phone}
-                </a>
+                </TrackedLink>
               </div>
             </div>
           </section>

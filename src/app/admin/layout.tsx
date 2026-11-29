@@ -30,6 +30,7 @@ import {
   UserCog,
   PhoneCall,
   Radio,
+  BarChart2,
 } from 'lucide-react';
 
 const NAV_GROUPS: {
@@ -68,6 +69,7 @@ const NAV_GROUPS: {
   {
     section: 'Sales & Marketing',
     items: [
+      { href: '/admin/analytics', label: 'Lead Analytics', icon: BarChart2 },
       { href: '/admin/payments', label: 'Payments', icon: CreditCard },
       { href: '/admin/enquiries', label: 'Enquiries', icon: Inbox },
       { href: '/admin/callback-requests', label: 'Callback Requests', icon: PhoneCall },
