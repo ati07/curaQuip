@@ -5,6 +5,7 @@ import { SITE_URL } from '@/app/sitemap';
 import ProductPageClient from '@/components/product/ProductPageClient';
 
 export const revalidate = 3600;
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   const products = await productRepo.getAll();

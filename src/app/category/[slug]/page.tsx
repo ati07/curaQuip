@@ -5,6 +5,7 @@ import { SITE_URL } from '@/app/sitemap';
 import CategoryPageClient from '@/components/category/CategoryPageClient';
 
 export const revalidate = 3600;
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   const categories = await categoryRepo.getAll();

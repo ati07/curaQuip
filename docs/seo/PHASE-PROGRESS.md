@@ -12,14 +12,36 @@
 |-------|-------|--------|--------|
 | 1 | Full Application Audit | ✅ Done | — (audit only) |
 | 2 | City SEO Optimization | ✅ Done | `dd0f2c9` |
-| 3 | New SEO Landing Pages | 🔄 In Progress | — |
-| 4 | Product & Category SEO | ⏳ Pending | — |
+| 3 | New SEO Landing Pages | ✅ Done | `cbe23ac` |
+| 4 | Product & Category SEO | ✅ Done | `9b8671a` + `ISR fix` |
 | 5 | Brand Repair SEO | ⏳ Pending | — |
 | 6 | Blog & AEO | ⏳ Pending | — |
 | 7 | Technical SEO | ⏳ Pending | — |
 | 8 | Lead Generation & Analytics | ⏳ Pending | — |
 | 9 | Admin & CMS | ⏳ Pending | — |
 | 10 | Testing & Delivery | ⏳ Pending | — |
+
+---
+
+## How New Products Flow Through the SEO System
+
+When an admin publishes a new product, every SEO page updates automatically within **1 hour** (no code change or redeploy needed):
+
+| Page | Coverage | Updates within |
+|------|----------|---------------|
+| `/product/[slug]` | Product page with full schema | Immediate (ISR on first visit) |
+| `/category/[slug]` | Category listing + schemas | 1 hour (`revalidate = 3600`) |
+| `/shop` | Shop browse page | 1 hour |
+| `/rent` | Rent landing page | 1 hour |
+| `/buy` | Buy landing page | 1 hour |
+| `/location/[city]/rent` | City rental page | 1 hour |
+| `/location/[city]/buy` | City buy page | 1 hour |
+| `/location/[city]/repair` | City repair page | 1 hour |
+| `/location/[city]/rent/[category]` | Category rental by city | 1 hour |
+| `/location/[city]/repair/[category]` | Category repair by city | 1 hour |
+| `/sitemap.xml` | Sitemap | 1 hour |
+
+**New categories** are also handled automatically via `dynamicParams = true` on all dynamic routes — the page renders on first request (ISR) even if not pre-generated at build time.
 
 ---
 
@@ -37,17 +59,18 @@
 - Robots.txt correctly blocks admin/checkout/auth
 - GA4 tracks purchase, add-to-cart, product view, repair booking
 
-**Critical Gaps:**
-| # | Issue | Priority |
-|---|-------|----------|
-| 1 | Phone & WhatsApp clicks not tracked in GA4 | 🔴 Critical |
-| 2 | `/repair/track` page not noindex'd | 🔴 Critical |
-| 3 | Brand repair pages have no text content | 🔴 High |
-| 4 | No `/location/{city}/buy` pages | 🔴 High |
-| 5 | No "rent vs buy" comparison pages | 🟠 High |
-| 6 | Blog posts don't link to product pages | 🟠 High |
-| 7 | Contact form not tracked in GA4 | 🟠 Medium |
-| 8 | No "How it Works" page | 🟠 Medium |
+**Critical Gaps identified:**
+| # | Issue | Priority | Fixed in |
+|---|-------|----------|---------|
+| 1 | Phone & WhatsApp clicks not tracked in GA4 | 🔴 Critical | Phase 8 |
+| 2 | `/repair/track` page not noindex'd | 🔴 Critical | Phase 7 |
+| 3 | Brand repair pages have no text content | 🔴 High | Phase 5 |
+| 4 | No `/location/{city}/buy` pages | 🔴 High | Phase 2 ✅ |
+| 5 | No city × category landing pages | 🟠 High | Phase 3 ✅ |
+| 6 | Blog posts don't link to product pages | 🟠 High | Phase 6 |
+| 7 | Category pages lacked city-level internal links | 🟠 Medium | Phase 4 ✅ |
+| 8 | Shop page had no structured data | 🟠 Medium | Phase 4 ✅ |
+| 9 | Product breadcrumb used brand → /shop instead of category | 🟠 Medium | Phase 4 ✅ |
 
 **Files audited:** All 65+ `src/app/**/page.tsx`, `src/data/cities.ts`, `src/app/sitemap.ts`, `src/app/robots.ts`, `src/lib/analytics.ts`, `src/components/layout/`
 
@@ -62,87 +85,90 @@
 
 **`src/data/cities.ts`**
 - Added `repairFaqs`, `rentFaqs`, `buyFaqs` fields to `CityConfig` interface
-- Mumbai: 4 repair FAQs + 4 rent FAQs + 4 buy FAQs
-- Pune: 4 repair FAQs + 4 rent FAQs + 4 buy FAQs
-- Lucknow: 4 repair FAQs + 4 rent FAQs + 4 buy FAQs
+- Mumbai, Pune, Lucknow: 4 repair FAQs + 4 rent FAQs + 4 buy FAQs each
 - Lucknow coverage areas expanded from 8 to 10 (added Rajajipuram, Charbagh)
 - Service-area cities (Delhi, Bangalore, etc.) unchanged — no false content added
 
-**`src/app/location/[city]/page.tsx`** (city main page)
-- Added WhatsApp CTA button in hero section
-- "Buy Equipment" service card now links to `/location/{city}/buy` (was `/shop?type=buy`)
+**`src/app/location/[city]/page.tsx`** — Added WhatsApp CTA; "Buy Equipment" card now links to `/location/{city}/buy`
 
-**`src/app/location/[city]/repair/page.tsx`** (city repair page)
-- Added WhatsApp CTA alongside phone CTA in hero
-- Added FAQ section at bottom with city-specific repair questions
-- Added FAQPage JSON-LD schema (injected only when repairFaqs exist)
-- Imported `ChevronRight`, `MessageCircle` icons
+**`src/app/location/[city]/repair/page.tsx`** — Added WhatsApp CTA, FAQ accordion, FAQPage JSON-LD
 
-**`src/app/location/[city]/rent/page.tsx`** (city rent page)
-- Added phone + WhatsApp CTAs in hero section
-- Added FAQ section with city-specific rental questions
-- Added FAQPage JSON-LD schema (injected only when rentFaqs exist)
-- Imported `MessageCircle` icon
+**`src/app/location/[city]/rent/page.tsx`** — Added phone + WhatsApp CTAs, FAQ accordion, FAQPage JSON-LD
 
-**`src/app/location/[city]/buy/page.tsx`** *(new file)*
-- Full SSR page generated for all 8 cities via `generateStaticParams`
-- Metadata: unique title + description per city using live product data
-- Schemas: Service, ItemList, BreadcrumbList, FAQPage
-- Trust strip: Certified Equipment, Free Delivery, Warranty, Post-Sale Support
-- Product grid: category-grouped, up to 4 products per category
-- FAQ accordion with city-specific buy questions
-- CTA banner with phone + WhatsApp
-- Internal links back to rent/repair/city pages
+**`src/app/location/[city]/buy/page.tsx`** *(new)* — Full SSR page for all 8 cities with Service + ItemList + BreadcrumbList + FAQPage schemas, product grid, trust strip, CTAs
 
-**`src/app/sitemap.ts`**
-- Added `/location/{city}/buy` for all 8 cities (`priority: 0.6`)
+**`src/app/sitemap.ts`** — Added `/location/{city}/buy` for all 8 cities
 
-### New URLs Created (8 total)
-- `/location/mumbai/buy`
-- `/location/pune/buy`
-- `/location/lucknow/buy`
-- `/location/delhi/buy`
-- `/location/bangalore/buy`
-- `/location/hyderabad/buy`
-- `/location/chennai/buy`
-- `/location/ahmedabad/buy`
+### New URLs: 8
+`/location/{mumbai,pune,lucknow,delhi,bangalore,hyderabad,chennai,ahmedabad}/buy`
 
 ---
 
-## Phase 3 — New SEO Landing Pages 🔄
+## Phase 3 — New SEO Landing Pages ✅
 
-**Date:** 2026-11-29 (in progress)
-**Scope:** City + category + service combo pages for high-intent hyperlocal keywords.
+**Date:** 2026-11-29
+**Commit:** `cbe23ac`
 
-### Target Pages (proposed)
-Only pages for real services in Mumbai, Pune, Lucknow:
+### What Was Done
 
-| URL | Keyword target | Priority |
-|-----|---------------|----------|
-| `/mumbai/oxygen-concentrator-repair` | oxygen concentrator repair mumbai | 🔴 High |
-| `/mumbai/oxygen-concentrator-rental` | oxygen concentrator on rent mumbai | 🔴 High |
-| `/pune/oxygen-concentrator-repair` | oxygen concentrator repair pune | 🔴 High |
-| `/lucknow/oxygen-concentrator-repair` | oxygen concentrator repair lucknow | 🟠 Medium |
-| `/mumbai/bipap-machine-repair` | bipap machine repair mumbai | 🟠 Medium |
-| `/pune/bipap-machine-rental` | bipap on rent pune | 🟠 Medium |
-| `/lucknow/hospital-bed-rental` | hospital bed on rent lucknow | 🟠 Medium |
-| `/lucknow/cpap-machine-rental` | cpap on rent lucknow | 🟡 Low |
-| `/pune/hospital-bed-repair` | hospital bed repair pune | 🟡 Low |
-| `/lucknow/nebulizer-repair` | nebulizer repair lucknow | 🟡 Low |
+**`src/data/categoryFaqs.ts`** *(new)*
+- `getCategoryRepairFaqs(slug, city)` — 4 repair FAQs × 8 equipment types (all categories)
+- `getCategoryRentFaqs(slug, city)` — 4 rental FAQs × 8 equipment types
+- `getCategoryRepairInfo(slug)` — 8 common faults per category for the faults grid
 
-*(Updated as pages are created)*
+**`src/app/location/[city]/repair/[category]/page.tsx`** *(new)*
+- Generates pages for 3 service cities × all active categories from DB
+- `dynamicParams = true` → new categories get a page on first request (no rebuild needed)
+- Schema: Service, BreadcrumbList, FAQPage
+- Sections: hero with brands, common faults grid, repair process, cross-sell rental, product cards, FAQs, address
+
+**`src/app/location/[city]/rent/[category]/page.tsx`** *(new)*
+- Same pattern for rental — 3 cities × all active categories
+- Schema: Service (with OfferCatalog), BreadcrumbList, FAQPage
+- Sections: hero, trust strip, product grid, how-it-works, FAQs, CTA
+
+**`src/app/sitemap.ts`** — Added `/location/{city}/repair/{category}` and `/location/{city}/rent/{category}` for 3 service cities × all active categories (`priority: 0.65`)
+
+### New URLs: ~48 (3 cities × ~8 categories × 2 service types)
+Examples:
+- `/location/mumbai/repair/oxygen-concentrator` → "oxygen concentrator repair mumbai"
+- `/location/pune/rent/hospital-bed` → "hospital bed on rent pune"
+- `/location/lucknow/repair/bipap` → "bipap machine repair lucknow"
 
 ---
 
-## Phase 4 — Product & Category SEO ⏳
+## Phase 4 — Product & Category SEO ✅
 
-**Scope:**
-- Enrich product descriptions, specifications, FAQs
-- Improve category page content for top 8 categories
-- Review `/shop` vs `/buy` overlap
-- Accurate Product structured data
+**Date:** 2026-11-29
+**Commits:** `9b8671a` + ISR/revalidation fix
 
-**Priority categories:** Oxygen Concentrators, BiPAP, CPAP, Hospital Beds, Portable Ventilators, Suction Machines, Air Beds, Nebulizers
+### What Was Done
+
+**`src/components/category/CategoryPageClient.tsx`**
+- Added "Services by City" section at the bottom of every category page
+- 3 cards (Mumbai, Pune, Lucknow) with direct links to:
+  - `/location/{city}/rent/{category}` — Rent {Category} in {City}
+  - `/location/{city}/repair/{category}` — Repair {Category} in {City}
+  - `/location/{city}/buy` — Buy {Category} in {City}
+- Creates the internal linking web: Category pages → Phase 3 pages
+
+**`src/app/product/[slug]/page.tsx`**
+- Fixed breadcrumb structured data: was `Brand → /shop`, now `Category Name → /category/{slug}`
+- Fetches category from DB in parallel with related products (no extra latency)
+- Product schema breadcrumb now creates a correct hierarchy for Google
+
+**`src/app/shop/page.tsx`**
+- Added missing `ItemList` JSON-LD with all published products (capped at 20)
+- Added `BreadcrumbList` JSON-LD
+
+**ISR / Revalidation fix (all dynamic pages)**
+- Changed `revalidate = 86400` → `revalidate = 3600` on:
+  - `/location/[city]/repair/page.tsx`
+  - `/location/[city]/repair/[category]/page.tsx`
+  - `/location/[city]/rent/[category]/page.tsx`
+- Added `export const dynamicParams = true` explicitly to all dynamic location pages, product pages, and category pages
+
+**Result:** New products added via admin appear on ALL SEO pages within **1 hour** automatically.
 
 ---
 

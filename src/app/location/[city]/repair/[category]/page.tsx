@@ -10,7 +10,8 @@ import { CITIES, getCityBySlug } from '@/data/cities';
 import { getCategoryRepairFaqs, getCategoryRepairInfo } from '@/data/categoryFaqs';
 import { Wrench, Phone, ShieldCheck, Clock, ChevronRight, MessageCircle, MapPin } from 'lucide-react';
 
-export const revalidate = 86400;
+export const revalidate = 3600;
+export const dynamicParams = true;
 
 // Only generate pages for the 3 cities with physical offices
 const SERVICE_CITY_SLUGS = ['mumbai', 'pune', 'lucknow'];

@@ -9,7 +9,8 @@ import { categoryRepo, productRepo } from '@/lib/repositories';
 import { Wrench, MapPin, Phone, Clock, ShieldCheck, ChevronRight, MessageCircle } from 'lucide-react';
 import type { Category, Product } from '@/types';
 
-export const revalidate = 86400;
+export const revalidate = 3600;
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   return CITIES.map((c) => ({ city: c.slug }));
