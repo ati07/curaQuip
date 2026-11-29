@@ -15,7 +15,7 @@
 | 3 | New SEO Landing Pages | ✅ Done | `cbe23ac` |
 | 4 | Product & Category SEO | ✅ Done | `9b8671a` + `ISR fix` |
 | 5 | Brand Repair SEO | ✅ Done | `bf44373` |
-| 6 | Blog & AEO | ⏳ Pending | — |
+| 6 | Blog & AEO | ✅ Done | `f3da788` |
 | 7 | Technical SEO | ⏳ Pending | — |
 | 8 | Lead Generation & Analytics | ⏳ Pending | — |
 | 9 | Admin & CMS | ⏳ Pending | — |
@@ -209,18 +209,39 @@ No page claims to be an **authorised** or **certified** service centre for any b
 
 ---
 
-## Phase 6 — Blog & AEO ⏳
+## Phase 6 — Blog & AEO ✅
 
-**Scope:**
-- Ensure all articles have Article schema, author info, FAQ schema
-- Internal links from blog → product pages
-- Plan new articles: repair guides, comparison guides, buying guides
+**Date:** 2026-11-29
+**Commit:** `f3da788`
 
-**Planned articles:**
-- "Oxygen concentrator buying guide for India"
-- "BiPAP vs CPAP — which is right for you?"
-- "Hospital bed rental vs purchase: cost comparison"
-- "How to care for medical equipment at home"
+### What Was Done
+
+**`src/types/index.ts`**
+- Added `faqs?: Array<{ question: string; answer: string }>` to `BlogPost` interface
+
+**`src/app/blog/page.tsx`** (listing)
+- Added `BreadcrumbList` + `ItemList` JSON-LD
+
+**`src/app/blog/[slug]/page.tsx`** (article page — template, affects ALL articles)
+- `dynamicParams = true` added
+- Fetches products + categories from DB in parallel with related posts
+- **FAQPage JSON-LD** emitted when `post.faqs` has content (auto-enables Google FAQ rich results)
+- **FAQ accordion** section rendered in article body using `<details>/<summary>` (no JS required)
+- **"Equipment Mentioned" recommended products section** — server-rendered product cards matched to article tags via `TAG_TO_CATEGORY_SLUG` mapping; creates organic internal links from blog → product pages for all 10 articles
+
+**Data — FAQs added to 4 existing articles** (5 FAQs each):
+- `how-to-choose-oxygen-concentrator-home-use-india`
+- `cpap-vs-bipap-which-machine-do-you-need`
+- `renting-vs-buying-medical-equipment-india-guide`
+- `hospital-bed-types-for-home-care-india`
+
+**Data — 2 new articles created with product links in markdown:**
+- `/blog/home-medical-equipment-care-guide` — "Home Medical Equipment Care Guide: Cleaning & Maintenance Tips" (8 min read, 5 FAQs, links to /repair + /category/oxygen-concentrator + /category/cpap + /category/bipap + /category/hospital-bed + /category/air-bed)
+- `/blog/hospital-bed-on-rent-price-india` — "Hospital Bed on Rent in India: 2024 Price Guide by Type & City" (6 min read, 5 FAQs, links to /category/hospital-bed + /location/mumbai/rent/hospital-bed + /location/pune/rent/hospital-bed + /location/lucknow/rent/hospital-bed)
+
+### Total blog count: 10 published articles
+### Articles with FAQPage JSON-LD: 6 (4 existing updated + 2 new)
+### New internal links created: ~15 blog → product/service page links
 
 ---
 
@@ -263,4 +284,4 @@ No page claims to be an **authorised** or **certified** service centre for any b
 
 ---
 
-*Last updated: 2026-11-29 · Phases 1–5 complete*
+*Last updated: 2026-11-29 · Phases 1–6 complete*
