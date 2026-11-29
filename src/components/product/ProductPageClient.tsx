@@ -545,7 +545,7 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
                 ...(product.rental.enabled ? [{ key: 'rental', label: 'Rental Info' }] : []),
                 { key: 'delivery', label: 'Delivery & Setup' },
                 { key: 'warranty', label: 'Warranty & Support' },
-                ...(reviewsList.length > 0 ? [{ key: 'reviews', label: `Reviews (${reviewsList.length})` }] : []),
+                { key: 'reviews', label: reviewsList.length > 0 ? `Reviews (${reviewsList.length})` : 'Reviews' },
               ] as { key: typeof activeTab; label: string }[]
             ).map((tab) => (
               <button
