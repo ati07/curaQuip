@@ -152,7 +152,7 @@ export default function WishlistPage() {
                     {product.rental.enabled && (
                       <button
                         type="button"
-                        onClick={() => addToCart(product, 'rent', 'monthly', 1)}
+                        onClick={() => addToCart(product, 'rent', 'monthly', 1, 'wishlist')}
                         className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition-colors flex items-center justify-center gap-1"
                       >
                         <Sparkles className="w-3.5 h-3.5" /> Rent Now
@@ -161,7 +161,7 @@ export default function WishlistPage() {
                     {product.purchase.enabled && (
                       <button
                         type="button"
-                        onClick={() => addToCart(product, 'buy', undefined, 1)}
+                        onClick={() => addToCart(product, 'buy', undefined, 1, 'wishlist')}
                         className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors flex items-center justify-center gap-1"
                       >
                         <ShoppingCart className="w-3.5 h-3.5" /> Buy Equipment

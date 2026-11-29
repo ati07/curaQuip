@@ -25,7 +25,7 @@ function mergeCarts(local: CartItem[], server: CartItem[]): CartItem[] {
 
 interface CartContextType {
   cart: CartItem[];
-  addToCart: (product: Product, orderType: 'buy' | 'rent', rentalDuration?: RentalDuration, quantity?: number) => void;
+  addToCart: (product: Product, orderType: 'buy' | 'rent', rentalDuration?: RentalDuration, quantity?: number, source?: string) => void;
   removeFromCart: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
@@ -152,7 +152,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     product: Product,
     orderType: 'buy' | 'rent',
     rentalDuration: RentalDuration = 'monthly',
-    quantity: number = 1
+    quantity: number = 1,
+    source?: string
   ) => {
     let unitPrice = 0;
     if (orderType === 'buy') {
@@ -188,6 +189,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     gaEvent('add_to_cart', {
       currency: 'INR',
       value: unitPrice * quantity,
+      order_type: orderType,
+      rental_duration: orderType === 'rent' ? rentalDuration : undefined,
+      source: source ?? 'unknown',
+      user_id: user?.id ?? undefined,
       items: [{ item_id: product.id, item_name: product.name, item_brand: product.brand, item_category: product.categoryId, price: unitPrice, quantity }],
     });
 

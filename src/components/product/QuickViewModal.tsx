@@ -47,7 +47,7 @@ export default function QuickViewModal({ product, isOpen, onClose }: QuickViewMo
       : product.rental[selectedDuration] || product.rental.monthly || 0;
 
   const handleAddToCart = () => {
-    addToCart(product, orderType, orderType === 'rent' ? selectedDuration : undefined, quantity);
+    addToCart(product, orderType, orderType === 'rent' ? selectedDuration : undefined, quantity, 'quick_view');
     onClose();
   };
 

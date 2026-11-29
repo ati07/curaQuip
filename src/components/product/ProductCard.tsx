@@ -264,7 +264,7 @@ export default function ProductCard({ product, featuredBadge }: ProductCardProps
               <button
                 id={`buy-btn-${product.id}`}
                 type="button"
-                onClick={() => addToCart(product, 'buy', undefined, 1)}
+                onClick={() => addToCart(product, 'buy', undefined, 1, 'product_card')}
                 aria-label={`Add ${product.name} to cart`}
                 className="py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition-colors flex items-center justify-center gap-1 shadow-sm"
               >

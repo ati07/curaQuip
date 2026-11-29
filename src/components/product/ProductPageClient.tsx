@@ -133,11 +133,11 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
   };
 
   const handleAddCart = () => {
-    addToCart(product, orderType, orderType === 'rent' ? selectedDuration : undefined, quantity);
+    addToCart(product, orderType, orderType === 'rent' ? selectedDuration : undefined, quantity, 'product_page');
   };
 
   const handleDirectCheckout = () => {
-    addToCart(product, orderType, orderType === 'rent' ? selectedDuration : undefined, quantity);
+    addToCart(product, orderType, orderType === 'rent' ? selectedDuration : undefined, quantity, 'product_page_buy_now');
     router.push('/checkout');
   };
 
