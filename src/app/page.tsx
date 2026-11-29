@@ -6,22 +6,22 @@ import HomePageClient from '@/components/home/HomePageClient';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Medical Equipment Repair, Rent & Sale in India | Zimedcare',
+  title: 'Medical Equipment Repair, Rent & Buy in India | Zimedcare',
   description:
     'Doorstep repair & service for oxygen concentrators, hospital beds, CPAP/BiPAP, ventilators & more. Rent from ₹999/month or buy outright. Free delivery & biomedical installation across India.',
   alternates: { canonical: SITE_URL },
   openGraph: {
-    title: 'Medical Equipment Repair, Rent & Sale | Zimedcare',
+    title: 'Medical Equipment Repair, Rent & Buy | Zimedcare',
     description:
-      'India\'s trusted biomedical service. Doorstep repair, same-day rentals, and equipment sales. Free delivery, certified engineers, 24/7 support.',
+      'India\'s trusted biomedical service. Doorstep repair, same-day rentals, and equipment buy. Free delivery, certified engineers, 24/7 support.',
     url: SITE_URL,
     type: 'website',
     images: [{ url: `${SITE_URL}/og-default.png`, alt: 'Zimedcare Medical Equipment' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Medical Equipment Repair, Rent & Sale | Zimedcare',
-    description: 'Doorstep repair, rentals from ₹999/month, and equipment sales across India.',
+    title: 'Medical Equipment Repair, Rent & Buy | Zimedcare',
+    description: 'Doorstep repair, rentals from ₹999/month, and equipment buy across India.',
   },
 };
 

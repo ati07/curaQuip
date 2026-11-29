@@ -61,7 +61,7 @@ export default function CartDrawer() {
                 </div>
                 <h3 className="text-base font-bold text-slate-800 mb-1">Your cart is empty</h3>
                 <p className="text-xs text-slate-500 max-w-xs mb-6">
-                  Browse our hospital beds, oxygen concentrators, and recovery equipment for rent or sale.
+                  Browse our hospital beds, oxygen concentrators, and recovery equipment for rent or buy.
                 </p>
                 <Link
                   href="/shop"

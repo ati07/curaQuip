@@ -332,7 +332,7 @@ function SignInContent() {
       </div>
 
       <div className="max-w-md w-full mx-auto text-center text-[11px] text-slate-500 pb-2">
-        <p>Zimedcare Medical Systems • Sales · Rental · Repair</p>
+        <p>Zimedcare Medical Systems • Buy · Rental · Repair</p>
       </div>
     </div>
   );

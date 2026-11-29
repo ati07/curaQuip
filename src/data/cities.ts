@@ -79,7 +79,7 @@ export const CITIES: CityConfig[] = [
       },
       {
         question: 'Is there a Zimedcare service center in Pune?',
-        answer: 'Yes, our Pune branch is at Ganesh Complex, New Mangalwar Peth, Pune 411011. We handle equipment repair, rental, and sales with same-day service for critical equipment.',
+        answer: 'Yes, our Pune branch is at Ganesh Complex, New Mangalwar Peth, Pune 411011. We handle equipment repair, rental, and buy with same-day service for critical equipment.',
       },
       {
         question: 'How quickly can Zimedcare repair my CPAP machine in Pune?',
@@ -269,7 +269,7 @@ export const CITIES: CityConfig[] = [
     faqs: [
       {
         question: 'Does Zimedcare provide medical equipment in Lucknow?',
-        answer: 'Yes, Zimedcare operates a service branch in Chinhat, Lucknow covering Gomti Nagar, Hazratganj, Aliganj, Indira Nagar, Alambagh, and surrounding areas. We offer rental, sales, and repair for medical equipment.',
+        answer: 'Yes, Zimedcare operates a service branch in Chinhat, Lucknow covering Gomti Nagar, Hazratganj, Aliganj, Indira Nagar, Alambagh, and surrounding areas. We offer rental, buy, and repair for medical equipment.',
       },
       {
         question: 'Can I rent a hospital bed in Lucknow?',

@@ -11,7 +11,7 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.zimedcare.com
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Zimedcare Medical - Medical Equipment Repair,Sales & Rentals',
+    default: 'Zimedcare Medical - Medical Equipment Repair, Buy & Rentals',
     template: '%s | Zimedcare Medical',
   },
   description:
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     apple: '/zi-icon.png',
   },
   openGraph: {
-    title: 'Zimedcare Medical - Medical Equipment Repair,Sales & Rentals',
+    title: 'Zimedcare Medical - Medical Equipment Repair, Buy & Rentals',
     description:
       'Modern medical equipment e-commerce, rental, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
     type: 'website',
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Zimedcare Medical - Medical Equipment Repair,Sales & Rentals',
+    title: 'Zimedcare Medical - Medical Equipment Repair, Buy & Rentals',
     description:
       'Modern medical equipment e-commerce, rental, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
     images: ['/zi-icon.png'],
@@ -47,7 +47,7 @@ const organizationJsonLd = {
   url: SITE_URL,
   logo: `${SITE_URL}/zi-icon.png`,
   description:
-    'Medical equipment sales, rentals, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
+    'Medical equipment buy, rentals, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
   contactPoint: {
     '@type': 'ContactPoint',
     telephone: '+91 7977336546',

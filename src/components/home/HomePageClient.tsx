@@ -291,7 +291,7 @@ export default function HomePageClient({
                   </h1>
 
                   <p className="text-base sm:text-lg text-white/80 leading-relaxed max-w-xl">
-                    Doorstep repair &amp; service for your medical equipment, plus trusted rentals and sales
+                    Doorstep repair &amp; service for your medical equipment, plus trusted rentals and buy
                     for home care, recovery, and critical care — with free biomedical setup and 24/7 support.
                   </p>
 
@@ -582,7 +582,7 @@ export default function HomePageClient({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
               <div className="lg:col-span-7 space-y-4">
                 <div className="inline-flex items-center gap-2 py-1 px-3 rounded-full text-xs font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">
-                  <Wrench className="w-3.5 h-3.5" /> Repair • Rent • Sale
+                  <Wrench className="w-3.5 h-3.5" /> Repair • Rent • Buy
                 </div>
 
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight">

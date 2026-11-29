@@ -99,7 +99,7 @@ export default async function CityPage({ params }: Props) {
       itemListElement: [
         { '@type': 'Offer', itemOffered: { '@type': 'Service', name: `Medical Equipment Rental in ${city.name}` } },
         { '@type': 'Offer', itemOffered: { '@type': 'Service', name: `Medical Equipment Repair in ${city.name}` } },
-        { '@type': 'Offer', itemOffered: { '@type': 'Service', name: `Medical Equipment Sales in ${city.name}` } },
+        { '@type': 'Offer', itemOffered: { '@type': 'Service', name: `Medical Equipment Buy in ${city.name}` } },
       ],
     },
   };

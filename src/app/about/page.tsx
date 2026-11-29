@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'About Zimedcare | Medical Equipment Rental & Sales in India',
+  title: 'About Zimedcare | Medical Equipment Rental & Buy in India',
   description:
     'Zimedcare delivers certified medical equipment across India — oxygen concentrators, ICU beds, CPAP/BiPAP, wheelchairs & more. Buy, rent, or repair with doorstep support.',
   alternates: { canonical: `${SITE_URL}/about` },

@@ -71,7 +71,7 @@ export default function CartPage() {
             </div>
             <h2 className="text-lg font-bold text-slate-900 mb-1">Your cart is currently empty</h2>
             <p className="text-xs text-slate-500 mb-6 leading-relaxed">
-              Explore our hospital beds, oxygen therapy equipment, and patient care aids available for sale and rental.
+              Explore our hospital beds, oxygen therapy equipment, and patient care aids available to buy or rent.
             </p>
             <Link
               href="/shop"

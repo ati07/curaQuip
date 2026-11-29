@@ -268,7 +268,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     featured: true,
     bestSeller: true,
     seo: {
-      metaTitle: '5 Function Electric ICU Hospital Bed for Rent & Sale | Zimedcare',
+      metaTitle: '5 Function Electric ICU Hospital Bed for Rent & Buy | Zimedcare',
       metaDescription: 'Buy or rent 5-function electric ICU hospital bed with Trendelenburg, CPR release, and remote control. Same day delivery with professional setup.',
     },
     createdAt: '2026-01-10',
@@ -924,7 +924,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 20,
     reviews: [],
     seo: {
-      metaTitle: 'Flowtron ACS900 DVT Pump for Rent & Sale | Zimedcare',
+      metaTitle: 'Flowtron ACS900 DVT Pump for Rent & Buy | Zimedcare',
       metaDescription: 'Protect bedbound patients from blood clots with Arjo Flowtron ACS900 DVT sequential compression pump. Rent for ₹5,200/month.',
     },
     createdAt: '2026-03-25',
@@ -1035,7 +1035,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviews: [],
     seo: {
       metaTitle: 'Bionet 12 Channel ECG Machine | Rent or Buy | Zimedcare',
-      metaDescription: 'Diagnostic 12-lead resting ECG machine with A4 thermal printer and automatic interpretation. Available for clinical rental and sale.',
+      metaDescription: 'Diagnostic 12-lead resting ECG machine with A4 thermal printer and automatic interpretation. Available for clinical rental and buy.',
     },
     createdAt: '2026-04-05',
     updatedAt: '2026-08-08',
@@ -1090,7 +1090,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 11,
     reviews: [],
     seo: {
-      metaTitle: 'Hamilton C1 ICU Ventilator for Rent & Sale | Zimedcare',
+      metaTitle: 'Hamilton C1 ICU Ventilator for Rent & Buy | Zimedcare',
       metaDescription: 'Rent or purchase Hamilton C1 turbine-driven ICU mechanical ventilator with ASV and non-invasive modes. Complete respiratory setup and 24/7 support.',
     },
     createdAt: '2026-04-10',
@@ -1313,7 +1313,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     reviewsCount: 23,
     reviews: [],
     seo: {
-      metaTitle: 'Reclining Commode Wheelchair for Rent & Sale | Zimedcare',
+      metaTitle: 'Reclining Commode Wheelchair for Rent & Buy | Zimedcare',
       metaDescription: 'Multi-functional high back reclining commode wheelchair. Detachable armrests and elevating footrests for bedridden patients.',
     },
     createdAt: '2026-04-22',
@@ -2112,7 +2112,7 @@ export const INITIAL_COUPONS: Coupon[] = [
 
 export const INITIAL_SETTINGS: SiteSettings = {
   storeName: 'Zimedcare Medical',
-  tagline: 'Trusted Medical Equipment Sales & Flexible Care Rentals',
+  tagline: 'Trusted Medical Equipment Buy & Flexible Care Rentals',
   supportPhone: '+91 7977336546',
   emergencyPhone: '+91 7977336546',
   whatsappNumber: '+91 7977336546',

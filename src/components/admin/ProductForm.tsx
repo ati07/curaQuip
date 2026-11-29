@@ -787,7 +787,7 @@ export default function ProductForm({ productId }: ProductFormProps) {
             onChange={(v) => set('purchase', { ...form.purchase, mrp: v })}
           />
           <NumberField
-            label="Sale Price (₹)"
+            label="Buy Price (₹)"
             value={form.purchase.salePrice}
             onChange={(v) => set('purchase', { ...form.purchase, salePrice: v })}
           />

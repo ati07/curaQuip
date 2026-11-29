@@ -121,7 +121,7 @@ function ShopContent({ initialProducts, initialCategories }: ShopContentProps) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                {orderTypeFilter === 'rent' ? 'Medical Equipment for Rent' : orderTypeFilter === 'buy' ? 'Medical Equipment for Sale' : 'All Medical Equipment & Services'}
+                {orderTypeFilter === 'rent' ? 'Medical Equipment for Rent' : orderTypeFilter === 'buy' ? 'Medical Equipment to Buy' : 'All Medical Equipment & Services'}
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
                 {`Showing ${filteredProducts.length} certified medical devices available for home delivery`}
@@ -138,7 +138,7 @@ function ShopContent({ initialProducts, initialCategories }: ShopContentProps) {
               </button>
               <button type="button" onClick={() => setOrderTypeFilter('buy')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${orderTypeFilter === 'buy' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}>
-                Sale (Buy)
+                Buy
               </button>
               <Link href="/repair" className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 text-slate-600 hover:text-slate-900">
                 <Wrench className="w-3 h-3" /> Repair

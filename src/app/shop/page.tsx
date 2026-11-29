@@ -6,7 +6,7 @@ import { productRepo, categoryRepo } from '@/lib/repositories';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Medical Equipment for Rent & Sale | Zimedcare',
+  title: 'Medical Equipment for Rent & Buy | Zimedcare',
   description:
     'Browse certified oxygen concentrators, ICU beds, CPAP/BiPAP, wheelchairs & more. Rent from ₹999/month or buy outright. Free delivery & biomedical installation across India.',
   alternates: { canonical: `${SITE_URL}/shop` },
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Medical Equipment for Rent & Sale | Zimedcare',
+    title: 'Medical Equipment for Rent & Buy | Zimedcare',
     description: 'Rent from ₹999/month or buy outright. Free delivery across India.',
   },
 };

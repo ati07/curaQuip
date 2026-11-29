@@ -64,7 +64,7 @@ function shell(title: string, body: string): string {
         <h1 style="font-size:18px;color:#0f172a;margin:0 0 12px;">${title}</h1>
         ${body}
       </div>
-      <div style="color:#94a3b8;font-size:11px;margin-top:20px;text-align:center;">Zimedcare Medical Systems • Sales · Rental · Repair</div>
+      <div style="color:#94a3b8;font-size:11px;margin-top:20px;text-align:center;">Zimedcare Medical Systems • Buy · Rental · Repair</div>
     </div>
   </body></html>`;
 }

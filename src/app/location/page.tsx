@@ -9,12 +9,12 @@ import { MapPin, Wrench, Sparkles } from 'lucide-react';
 export const metadata: Metadata = {
   title: 'Medical Equipment Delivery Locations | Zimedcare India',
   description:
-    'Zimedcare delivers oxygen concentrators, hospital beds, CPAP/BiPAP, and wheelchairs across India. Find your city for doorstep rental, repair, and purchase service.',
+    'Zimedcare delivers oxygen concentrators, hospital beds, CPAP/BiPAP, and wheelchairs across India. Find your city for doorstep rental, repair, and buy service.',
   alternates: { canonical: `${SITE_URL}/location` },
   openGraph: {
     title: 'Zimedcare Service Locations Across India',
     description:
-      'Doorstep medical equipment rental, repair, and sales in Mumbai, Pune, Delhi, Bangalore, Hyderabad, Chennai, Ahmedabad & Lucknow.',
+      'Doorstep medical equipment rental, repair, and buy in Mumbai, Pune, Delhi, Bangalore, Hyderabad, Chennai, Ahmedabad & Lucknow.',
     url: `${SITE_URL}/location`,
     type: 'website',
   },
