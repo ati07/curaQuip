@@ -346,6 +346,7 @@ export interface BlogPost {
   updatedAt?: string;
   status: 'published' | 'draft';
   seo: SEOMetadata;
+  faqs?: Array<{ question: string; answer: string }>;
 }
 
 export interface FAQItem {

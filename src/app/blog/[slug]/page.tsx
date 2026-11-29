@@ -6,7 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
-import { blogRepo } from '@/lib/repositories';
+import { blogRepo, productRepo, categoryRepo } from '@/lib/repositories';
 import { SITE_URL } from '@/app/sitemap';
 import {
   Calendar,
@@ -16,9 +16,32 @@ import {
   Stethoscope,
   PhoneCall,
   Sparkles,
+  ShoppingCart,
 } from 'lucide-react';
 
 export const revalidate = 3600;
+export const dynamicParams = true;
+
+const TAG_TO_CATEGORY_SLUG: Record<string, string> = {
+  'oxygen concentrator': 'oxygen-concentrator',
+  'oxygen therapy': 'oxygen-concentrator',
+  'portable oxygen': 'oxygen-concentrator',
+  'copd': 'oxygen-concentrator',
+  'respiratory care': 'oxygen-concentrator',
+  'cpap': 'cpap',
+  'pap therapy': 'cpap',
+  'sleep apnea': 'cpap',
+  'bipap': 'bipap',
+  'vpap': 'bipap',
+  'hospital bed': 'hospital-bed',
+  'fowler bed': 'hospital-bed',
+  'electric bed': 'hospital-bed',
+  'wheelchair': 'wheelchair',
+  'ventilator': 'portable-ventilator',
+  'suction machine': 'suction-machine',
+  'air bed': 'air-bed',
+  'anti-decubitus': 'air-bed',
+};
 
 export async function generateStaticParams() {
   const posts = await blogRepo.getAll();
@@ -63,10 +86,28 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
   const post = await blogRepo.getBySlug(slug);
   if (!post || post.status !== 'published') notFound();
 
-  const allPosts = await blogRepo.getAll();
+  const [allPosts, allProducts, allCategories] = await Promise.all([
+    blogRepo.getAll(),
+    productRepo.getAll(),
+    categoryRepo.getAll(),
+  ]);
+
   const relatedPosts = allPosts
     .filter((p) => p.id !== post.id && p.status === 'published')
     .slice(0, 2);
+
+  // Map article tags to category slugs
+  const matchedCategorySlugs = new Set<string>();
+  for (const tag of post.tags) {
+    const catSlug = TAG_TO_CATEGORY_SLUG[tag.toLowerCase()];
+    if (catSlug) matchedCategorySlugs.add(catSlug);
+  }
+  const matchedCategoryIds = allCategories
+    .filter((c) => matchedCategorySlugs.has(c.slug))
+    .map((c) => c.id);
+  const recommendedProducts = allProducts
+    .filter((p) => p.status === 'published' && matchedCategoryIds.includes(p.categoryId))
+    .slice(0, 4);
 
   const articleJsonLd = {
     '@context': 'https://schema.org',
@@ -100,6 +141,18 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
     ],
   };
 
+  const faqPageJsonLd = post.faqs && post.faqs.length > 0
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: post.faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.question,
+          acceptedAnswer: { '@type': 'Answer', text: f.answer },
+        })),
+      }
+    : null;
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Header />
@@ -112,6 +165,12 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
+      {faqPageJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd) }}
+        />
+      )}
 
       <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full">
         {/* Breadcrumb & Back */}
@@ -205,6 +264,26 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
             </div>
           )}
 
+          {/* FAQs (if any) */}
+          {post.faqs && post.faqs.length > 0 && (
+            <div className="mt-8 pt-8 border-t border-slate-100 space-y-3">
+              <h2 className="text-lg font-black text-slate-900">Frequently Asked Questions</h2>
+              <div className="space-y-2">
+                {post.faqs.map((faq, i) => (
+                  <details key={i} className="group rounded-2xl border border-slate-200 overflow-hidden">
+                    <summary className="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none font-bold text-sm text-slate-900 hover:bg-slate-50 transition-colors">
+                      {faq.question}
+                      <span className="shrink-0 text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+                    </summary>
+                    <div className="px-5 pb-5 pt-2 text-sm text-slate-600 leading-relaxed border-t border-slate-100">
+                      {faq.answer}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Tags */}
           <div className="pt-6 border-t border-slate-100 flex items-center gap-2 flex-wrap">
             <span className="text-xs font-bold text-slate-500">Tags:</span>
@@ -218,6 +297,52 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
             ))}
           </div>
         </div>
+
+        {/* Recommended Equipment */}
+        {recommendedProducts.length > 0 && (
+          <div className="my-8 p-6 rounded-3xl bg-white border border-teal-200 shadow-xs">
+            <div className="flex items-center gap-2 mb-4">
+              <ShoppingCart className="w-4 h-4 text-teal-700" />
+              <h2 className="text-base font-black text-slate-900">Equipment Mentioned in This Article</h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {recommendedProducts.map((p) => {
+                const hasBuy = p.purchase?.enabled && p.purchase?.salePrice > 0;
+                const hasRent = p.rental?.enabled && p.rental?.monthly;
+                return (
+                  <Link
+                    key={p.id}
+                    href={`/product/${p.slug}`}
+                    className="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 hover:border-teal-500 hover:shadow-sm transition-all group"
+                  >
+                    {p.images?.[0]?.url && (
+                      <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-slate-100 shrink-0">
+                        <Image src={p.images[0].url} alt={p.name} fill sizes="56px" className="object-cover group-hover:scale-105 transition-transform" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-900 group-hover:text-teal-800 line-clamp-1 transition-colors">
+                        {p.name}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">{p.brand}</div>
+                      {(hasBuy || hasRent) && (
+                        <div className="text-[11px] font-bold text-teal-700 mt-0.5">
+                          {hasBuy && `Buy ₹${p.purchase.salePrice.toLocaleString('en-IN')}`}
+                          {hasBuy && hasRent && ' · '}
+                          {hasRent && `Rent ₹${p.rental!.monthly!.toLocaleString('en-IN')}/mo`}
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+            <p className="text-xs text-slate-500 mt-3">
+              Free delivery & biomedical installation.{' '}
+              <Link href="/shop" className="text-teal-700 font-bold hover:underline">Browse all medical equipment →</Link>
+            </p>
+          </div>
+        )}
 
         {/* Care Concierge Banner */}
         <div className="my-10 bg-slate-900 rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-6 border border-slate-800">

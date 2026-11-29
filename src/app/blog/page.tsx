@@ -22,5 +22,35 @@ export const metadata: Metadata = {
 export default async function BlogPage() {
   const allPosts = await blogRepo.getAll();
   const posts = allPosts.filter((p) => p.status === 'published');
-  return <BlogListClient posts={posts} />;
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'Medical Guides', item: `${SITE_URL}/blog` },
+    ],
+  };
+
+  const itemListJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Zimedcare Medical Equipment Guides',
+    url: `${SITE_URL}/blog`,
+    numberOfItems: posts.length,
+    itemListElement: posts.map((p, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      url: `${SITE_URL}/blog/${p.slug}`,
+      name: p.title,
+    })),
+  };
+
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }} />
+      <BlogListClient posts={posts} />
+    </>
+  );
 }
