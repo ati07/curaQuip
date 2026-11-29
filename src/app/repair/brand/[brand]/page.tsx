@@ -2,9 +2,11 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { SITE_URL } from '@/app/sitemap';
 import { productRepo } from '@/lib/repositories';
+import { getBrandRepairInfo, getBrandFaqJsonLd } from '@/data/brandRepairInfo';
 import BrandRepairPageClient from '@/components/repair/BrandRepairPageClient';
 
 export const revalidate = 3600;
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   const brands = await productRepo.getBrands();
@@ -16,13 +18,15 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { brand } = await params;
   const brandName = decodeURIComponent(brand);
+  const info = getBrandRepairInfo(brandName);
+  const description = `${info.equipmentCategories.slice(0, 2).join(', ')} repair and AMC for ${brandName} equipment. Doorstep service by certified biomedical engineers across India. Free diagnostic quote.`;
   return {
     title: `${brandName} Medical Equipment Repair & Service India | Zimedcare`,
-    description: `ISO-certified doorstep repair and AMC for ${brandName} medical equipment across India. Certified biomedical engineers, same-day emergency service, genuine OEM spares.`,
+    description,
     alternates: { canonical: `${SITE_URL}/repair/brand/${brand}` },
     openGraph: {
       title: `${brandName} Medical Equipment Repair | Zimedcare`,
-      description: `Doorstep repair and AMC for ${brandName} equipment. Same-day emergency service across India.`,
+      description,
       url: `${SITE_URL}/repair/brand/${brand}`,
       type: 'website',
     },
@@ -32,6 +36,14 @@ export async function generateMetadata(
 export default async function BrandRepairPage({ params }: { params: Promise<{ brand: string }> }) {
   const { brand } = await params;
   const brandName = decodeURIComponent(brand);
+
+  const brandInfo = getBrandRepairInfo(brandName);
+  const faqJsonLd = getBrandFaqJsonLd(brandName);
+
+  const allProducts = await productRepo.getAll();
+  const brandProducts = allProducts
+    .filter((p) => p.brand === brandName && p.status === 'published' && p.slug)
+    .map((p) => ({ name: p.name, slug: p.slug }));
 
   const serviceJsonLd = {
     '@context': 'https://schema.org',
@@ -53,12 +65,6 @@ export default async function BrandRepairPage({ params }: { params: Promise<{ br
       '@type': 'ServiceChannel',
       serviceUrl: `${SITE_URL}/repair/brand/${brand}`,
       availableLanguage: ['English', 'Hindi'],
-    },
-    offers: {
-      '@type': 'Offer',
-      price: '499',
-      priceCurrency: 'INR',
-      description: 'Doorstep inspection and diagnosis',
     },
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
@@ -92,6 +98,10 @@ export default async function BrandRepairPage({ params }: { params: Promise<{ br
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
       <Suspense
         fallback={
           <div className="min-h-screen bg-slate-50 flex items-center justify-center text-teal-800 font-bold text-sm">
@@ -99,7 +109,7 @@ export default async function BrandRepairPage({ params }: { params: Promise<{ br
           </div>
         }
       >
-        <BrandRepairPageClient brand={brandName} />
+        <BrandRepairPageClient brand={brandName} brandInfo={brandInfo} brandProducts={brandProducts} />
       </Suspense>
     </>
   );

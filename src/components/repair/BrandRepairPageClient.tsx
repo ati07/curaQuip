@@ -11,6 +11,7 @@ import { RepairGalleryService, RepairService } from '@/services';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { gaEvent } from '@/lib/analytics';
+import { BrandRepairData } from '@/data/brandRepairInfo';
 import {
   Wrench,
   ArrowRight,
@@ -23,6 +24,9 @@ import {
   ShieldCheck,
   PhoneCall,
   MessageCircle,
+  ChevronDown,
+  ChevronUp,
+  Tag,
 } from 'lucide-react';
 
 // ─── Repair Gallery Viewer ─────────────────────────────────────────────────────
@@ -519,11 +523,22 @@ function RepairForm({ brand: initialBrand }: { brand: string }) {
   );
 }
 
+interface BrandProduct { name: string; slug: string; }
+
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 
-export default function BrandRepairPageClient({ brand }: { brand: string }) {
+export default function BrandRepairPageClient({
+  brand,
+  brandInfo,
+  brandProducts,
+}: {
+  brand: string;
+  brandInfo: BrandRepairData;
+  brandProducts: BrandProduct[];
+}) {
   const [galleryItems, setGalleryItems] = useState<RepairGalleryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -561,9 +576,18 @@ export default function BrandRepairPageClient({ brand }: { brand: string }) {
               <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                 {brand} Medical Equipment — Repair &amp; Service
               </h1>
-              <p className="text-sm text-slate-500 mt-2">
-                ISO-certified biomedical engineers trained on all {brand} models. Doorstep service available 24/7.
+              <p className="text-sm text-slate-600 mt-2 max-w-3xl leading-relaxed">
+                {brandInfo.description}
               </p>
+              {brandInfo.equipmentCategories.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-4">
+                  {brandInfo.equipmentCategories.map((cat) => (
+                    <span key={cat} className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-xs font-semibold text-teal-800">
+                      <Tag className="w-3 h-3" /> {cat}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             {loading ? (
@@ -590,6 +614,110 @@ export default function BrandRepairPageClient({ brand }: { brand: string }) {
             )}
           </div>
         </section>
+
+        {/* Models we service */}
+        {(brandProducts.length > 0 || brandInfo.commonModels.length > 0) && (
+          <section className="py-10 sm:py-14 border-t border-slate-200">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">Equipment We Service</div>
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mb-6">
+                {brand} Models Serviced by Zimedcare
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {brandProducts.map((p) => (
+                  <Link
+                    key={p.slug}
+                    href={`/product/${p.slug}`}
+                    className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-slate-200 hover:border-teal-400 hover:shadow-sm transition-all group"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-teal-100 flex items-center justify-center shrink-0">
+                      <Wrench className="w-4 h-4 text-teal-700" />
+                    </div>
+                    <span className="text-sm font-semibold text-slate-800 group-hover:text-teal-800 transition-colors">
+                      {p.name}
+                    </span>
+                  </Link>
+                ))}
+                {brandInfo.commonModels
+                  .filter((m) => !brandProducts.some((p) => p.name.toLowerCase().includes(m.toLowerCase().split(' ')[0])))
+                  .map((model) => (
+                    <div
+                      key={model}
+                      className="flex items-center gap-3 p-4 rounded-2xl bg-white border border-slate-200"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                        <Wrench className="w-4 h-4 text-slate-500" />
+                      </div>
+                      <span className="text-sm font-semibold text-slate-700">{model}</span>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Common Faults */}
+        {brandInfo.commonFaults.length > 0 && (
+          <section className="py-10 sm:py-14 bg-slate-50 border-t border-slate-200">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">Diagnostic Reference</div>
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mb-6">
+                Common {brand} Equipment Faults We Repair
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {brandInfo.commonFaults.map((fault) => (
+                  <div
+                    key={fault}
+                    className="flex items-start gap-3 p-4 rounded-2xl bg-white border border-slate-200"
+                  >
+                    <AlertCircle className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
+                    <span className="text-sm text-slate-700">{fault}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-slate-500 mt-4">
+                Not listed? Our engineers diagnose all {brand} equipment faults.{' '}
+                <a href="#repair-form" className="text-teal-700 font-bold hover:underline">
+                  Book a free on-site check →
+                </a>
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* FAQs */}
+        {brandInfo.faqs.length > 0 && (
+          <section className="py-10 sm:py-14 border-t border-slate-200">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">Common Questions</div>
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mb-6">
+                {brand} Repair FAQ
+              </h2>
+              <div className="max-w-3xl space-y-2">
+                {brandInfo.faqs.map((faq, i) => (
+                  <div key={i} className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(openFaq === i ? null : i)}
+                      className="w-full flex items-center justify-between gap-4 px-6 py-4 text-left"
+                    >
+                      <span className="text-sm font-bold text-slate-900">{faq.question}</span>
+                      {openFaq === i
+                        ? <ChevronUp className="w-4 h-4 text-teal-700 shrink-0" />
+                        : <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                      }
+                    </button>
+                    {openFaq === i && (
+                      <div className="px-6 pb-5 text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-4">
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Repair Form */}
         <section id="repair-form" className="py-10 sm:py-14 bg-white border-t border-slate-200">
