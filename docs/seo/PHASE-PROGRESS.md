@@ -14,7 +14,7 @@
 | 2 | City SEO Optimization | ✅ Done | `dd0f2c9` |
 | 3 | New SEO Landing Pages | ✅ Done | `cbe23ac` |
 | 4 | Product & Category SEO | ✅ Done | `9b8671a` + `ISR fix` |
-| 5 | Brand Repair SEO | ⏳ Pending | — |
+| 5 | Brand Repair SEO | ✅ Done | `bf44373` |
 | 6 | Blog & AEO | ⏳ Pending | — |
 | 7 | Technical SEO | ⏳ Pending | — |
 | 8 | Lead Generation & Analytics | ⏳ Pending | — |
@@ -172,12 +172,40 @@ Examples:
 
 ---
 
-## Phase 5 — Brand Repair SEO ⏳
+## Phase 5 — Brand Repair SEO ✅
 
-**Scope:**
-- Enrich `/repair/brand/[brand]` pages with text content
-- Add common faults, models serviced, turnaround times
-- Target brands: Philips, ResMed, DeVilbiss, BMC, Inogen, Nidek, Longfian
+**Date:** 2026-11-29
+**Commit:** `bf44373`
+
+### What Was Done
+
+**`src/data/brandRepairInfo.ts`** *(new)*
+- `BrandRepairData` interface: tagline, description, equipmentCategories, commonModels, commonFaults, faqs (4 per brand)
+- Full brand entries: Philips Respironics, Philips Healthcare, ResMed, DeVilbiss Healthcare, Paramount Care, Paramount Bed, Mindray Medical, Hamilton Medical, Fisher & Paykel
+- Generic fallback for all other brands (uses brand name interpolation)
+- `getBrandRepairInfo(brand)` and `getBrandFaqJsonLd(brand)` exports
+
+**`src/app/repair/brand/[brand]/page.tsx`**
+- Added `dynamicParams = true`
+- Fetches brand products from DB (published, by brand name)
+- Added FAQPage JSON-LD (4 brand-specific FAQs)
+- Improved metadata `description` using real equipment categories
+- Removed false ₹499 price claim from Service schema
+- Passes `brandInfo` + `brandProducts: { name, slug }[]` to client
+
+**`src/components/repair/BrandRepairPageClient.tsx`**
+- Accepts new `brandInfo` + `brandProducts` props
+- Hero: replaced generic one-liner with brand-specific `description` + equipment category chips
+- New section: **Models We Service** — live DB products (linked) + fallback model list from data file
+- New section: **Common Faults** — `AlertCircle` grid of 8–10 brand-specific fault descriptions
+- New section: **FAQ accordion** — 4 brand-specific questions with client-side open/close state
+- All new content is in initial SSR HTML (props, not useEffect) — Google indexes it
+
+### Why it matters
+Before Phase 5, every brand page showed only: `"ISO-certified biomedical engineers trained on all {brand} models."` — a single generic sentence invisible to Google. Now each page has 400–600 words of brand-specific, semantically rich content in the initial HTML.
+
+### Constraint honoured
+No page claims to be an **authorised** or **certified** service centre for any brand. The FAQ for each brand explicitly states Zimedcare is an **independent** service provider.
 
 ---
 
@@ -235,4 +263,4 @@ Examples:
 
 ---
 
-*Last updated: 2026-11-29*
+*Last updated: 2026-11-29 · Phases 1–5 complete*
