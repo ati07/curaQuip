@@ -62,9 +62,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((b) => b.slug && b.status === 'published')
     .map((b) => ({
       url: `${SITE_URL}/blog/${b.slug}`,
-      lastModified: b.publishedAt ? new Date(b.publishedAt) : now,
+      lastModified: b.updatedAt ? new Date(b.updatedAt) : b.publishedAt ? new Date(b.publishedAt) : now,
       changeFrequency: 'monthly' as const,
-      priority: 0.5,
+      priority: 0.6,
     }));
 
   const brandRepairRoutes = brands.map((b) => ({
