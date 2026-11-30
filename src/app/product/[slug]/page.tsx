@@ -106,6 +106,23 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     : 'https://schema.org/PreOrder';
   const priceValidUntil = new Date(Date.now() + 90 * 86400000).toISOString().split('T')[0];
   const seller = { '@type': 'Organization', name: 'Zimedcare Medical' };
+  const returnPolicy = {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'IN',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: 7,
+    returnFees: 'https://schema.org/FreeReturn',
+  };
+  const shippingInfo = {
+    '@type': 'OfferShippingDetails',
+    shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'INR' },
+    shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
+    deliveryTime: {
+      '@type': 'ShippingDeliveryTime',
+      handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+      transitTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+    },
+  };
 
   const productJsonLd = {
     '@context': 'https://schema.org',
@@ -133,6 +150,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             price: product.purchase.salePrice,
             availability,
             seller,
+            hasMerchantReturnPolicy: returnPolicy,
+            shippingDetails: shippingInfo,
           },
           {
             '@type': 'Offer',
@@ -142,6 +161,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             availability: 'https://schema.org/InStock',
             priceValidUntil,
             seller,
+            hasMerchantReturnPolicy: returnPolicy,
+            shippingDetails: shippingInfo,
           },
         ]
       : {
@@ -153,6 +174,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           availability,
           seller,
           ...(hasRental && !hasBuy && { priceValidUntil }),
+          hasMerchantReturnPolicy: returnPolicy,
+          shippingDetails: shippingInfo,
         },
   };
 

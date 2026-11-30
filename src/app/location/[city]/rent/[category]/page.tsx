@@ -69,6 +69,23 @@ export default async function CityCategoryRentPage({ params }: Props) {
   const waMessage = encodeURIComponent(`Hi, I want to rent ${category.name} in ${city.name}.`);
   const waUrl = `https://wa.me/917977336546?text=${waMessage}`;
 
+  const rentalReturnPolicy = {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'IN',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnUnlimitedWindow',
+    returnFees: 'https://schema.org/FreeReturn',
+  };
+  const freeShipping = {
+    '@type': 'OfferShippingDetails',
+    shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'INR' },
+    shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
+    deliveryTime: {
+      '@type': 'ShippingDeliveryTime',
+      handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+      transitTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+    },
+  };
+
   const serviceJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Service',
@@ -109,6 +126,8 @@ export default async function CityCategoryRentPage({ params }: Props) {
             ...(p.rental?.monthly ? { price: p.rental.monthly } : {}),
             availability: 'https://schema.org/InStock',
             seller: { '@type': 'Organization', name: 'Zimedcare Medical' },
+            hasMerchantReturnPolicy: rentalReturnPolicy,
+            shippingDetails: freeShipping,
           },
         },
         priceSpecification: p.rental?.monthly ? {

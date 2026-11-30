@@ -118,6 +118,23 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
           const hasBuy = p.purchase?.enabled && p.purchase?.salePrice > 0;
           const hasRental = p.rental?.enabled && p.rental?.monthly;
           const price = hasBuy ? p.purchase.salePrice : hasRental ? p.rental.monthly : null;
+          const returnPolicy = {
+            '@type': 'MerchantReturnPolicy',
+            applicableCountry: 'IN',
+            returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+            merchantReturnDays: 7,
+            returnFees: 'https://schema.org/FreeReturn',
+          };
+          const shippingInfo = {
+            '@type': 'OfferShippingDetails',
+            shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'INR' },
+            shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
+            deliveryTime: {
+              '@type': 'ShippingDeliveryTime',
+              handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+              transitTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+            },
+          };
           return {
             '@type': 'ListItem',
             position: i + 1,
@@ -144,6 +161,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
                   : 'https://schema.org/OutOfStock',
                 url: `${SITE_URL}/product/${p.slug}`,
                 seller: { '@type': 'Organization', name: 'Zimedcare Medical' },
+                hasMerchantReturnPolicy: returnPolicy,
+                shippingDetails: shippingInfo,
               },
             },
           };
