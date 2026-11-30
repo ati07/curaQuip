@@ -99,6 +99,9 @@ export default async function CityCategoryRentPage({ params }: Props) {
           '@type': 'Product',
           name: p.name,
           url: `${SITE_URL}/product/${p.slug}`,
+          ...(p.images?.[0]?.url ? { image: p.images[0].url } : {}),
+          ...(p.shortDescription || p.description ? { description: p.shortDescription || p.description } : {}),
+          ...(p.brand ? { brand: { '@type': 'Brand', name: p.brand } } : {}),
           offers: {
             '@type': 'Offer',
             url: `${SITE_URL}/product/${p.slug}`,
