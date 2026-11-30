@@ -95,7 +95,19 @@ export default async function CityCategoryRentPage({ params }: Props) {
       itemListElement: rentableProducts.slice(0, 10).map((p, i) => ({
         '@type': 'Offer',
         position: i + 1,
-        itemOffered: { '@type': 'Product', name: p.name, url: `${SITE_URL}/product/${p.slug}` },
+        itemOffered: {
+          '@type': 'Product',
+          name: p.name,
+          url: `${SITE_URL}/product/${p.slug}`,
+          offers: {
+            '@type': 'Offer',
+            url: `${SITE_URL}/product/${p.slug}`,
+            priceCurrency: 'INR',
+            ...(p.rental?.monthly ? { price: p.rental.monthly } : {}),
+            availability: 'https://schema.org/InStock',
+            seller: { '@type': 'Organization', name: 'Zimedcare Medical' },
+          },
+        },
         priceSpecification: p.rental?.monthly ? {
           '@type': 'UnitPriceSpecification',
           price: p.rental.monthly,

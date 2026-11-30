@@ -112,7 +112,7 @@ export default async function CityBuyPage({ params }: Props) {
       itemListElement: sections.map((s, i) => ({
         '@type': 'Offer',
         position: i + 1,
-        itemOffered: { '@type': 'Product', name: `${s.category.name} in ${city.name}` },
+        itemOffered: { '@type': 'Service', name: `${s.category.name} for Sale in ${city.name}` },
       })),
     },
   };

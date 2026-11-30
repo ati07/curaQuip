@@ -129,7 +129,7 @@ export default function ContactPageClient() {
       setSubmitted(true);
       gaEvent('contact_form_submit', {
         service_type: form.serviceType,
-        city: form.city,
+        city: form.city.split(' (')[0].toLowerCase(), // normalize "Mumbai (Head Office / Hub)" → "mumbai"
         equipment_category: form.equipmentCategory,
       });
       showToast('Thanks! Opening WhatsApp with your details…', 'success');

@@ -135,18 +135,16 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
                   reviewCount: Math.max(1, p.reviews?.length ?? 1),
                 },
               }),
-              ...(price && {
-                offers: {
-                  '@type': 'Offer',
-                  priceCurrency: 'INR',
-                  price,
-                  availability: p.inventory?.quantity > 0
-                    ? 'https://schema.org/InStock'
-                    : 'https://schema.org/OutOfStock',
-                  url: `${SITE_URL}/product/${p.slug}`,
-                  seller: { '@type': 'Organization', name: 'Zimedcare Medical' },
-                },
-              }),
+              offers: {
+                '@type': 'Offer',
+                priceCurrency: 'INR',
+                ...(price ? { price } : {}),
+                availability: p.inventory?.quantity > 0
+                  ? 'https://schema.org/InStock'
+                  : 'https://schema.org/OutOfStock',
+                url: `${SITE_URL}/product/${p.slug}`,
+                seller: { '@type': 'Organization', name: 'Zimedcare Medical' },
+              },
             },
           };
         }),
