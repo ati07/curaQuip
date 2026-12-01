@@ -17,6 +17,8 @@ import {
   Trash2,
   Pencil,
   FileDown,
+  Settings,
+  Link as LinkIcon,
 } from 'lucide-react';
 import { RentalRecord, RentalStatus, RentalDuration } from '@/types';
 import { RentalService } from '@/services';
@@ -41,6 +43,55 @@ export default function AdminRentalsPage() {
     notes: '',
   });
   const [savingEdit, setSavingEdit] = useState(false);
+
+  // Manage modal (status + notes + payment link)
+  const [manageRental, setManageRental] = useState<RentalRecord | null>(null);
+  const [manageStatus, setManageStatus] = useState<RentalStatus>('Booked');
+  const [manageNotes, setManageNotes] = useState('');
+  const [manageAmount, setManageAmount] = useState<number | ''>('');
+  const [savingManage, setSavingManage] = useState(false);
+  const [plinkBusy, setPlinkBusy] = useState(false);
+
+  const openManageRental = (rental: RentalRecord) => {
+    setManageRental(rental);
+    setManageStatus(rental.status);
+    setManageNotes(rental.notes || '');
+    setManageAmount('');
+  };
+
+  const handleSaveManage = async () => {
+    if (!manageRental) return;
+    setSavingManage(true);
+    try {
+      const updated = await RentalService.update(manageRental.id, { status: manageStatus, notes: manageNotes || undefined });
+      if (updated) {
+        setRentals((prev) => prev.map((r) => (r.id === manageRental.id ? updated : r)));
+        setManageRental(updated);
+      }
+      showToast('Rental updated.', 'success');
+    } catch {
+      showToast('Failed to update rental.', 'error');
+    } finally {
+      setSavingManage(false);
+    }
+  };
+
+  const handleRentalPaymentLink = async () => {
+    if (!manageRental) return;
+    if (!manageAmount || manageAmount <= 0) { showToast('Enter a valid amount.', 'error'); return; }
+    setPlinkBusy(true);
+    try {
+      const { shortUrl } = await RentalService.createPaymentLink(manageRental.id, Number(manageAmount));
+      showToast('Payment link created.', 'success');
+      setManageRental((prev) => prev ? { ...prev, paymentLinkUrl: shortUrl, rentalPaymentStatus: 'Link Sent' } : null);
+      const data = await RentalService.getAll();
+      setRentals(data);
+    } catch {
+      showToast('Could not create payment link.', 'error');
+    } finally {
+      setPlinkBusy(false);
+    }
+  };
 
   // Extension modal
   const [extendingRental, setExtendingRental] = useState<RentalRecord | null>(null);
@@ -389,6 +440,14 @@ export default function AdminRentalsPage() {
                   <div className="flex items-center justify-end gap-2">
                     <button
                       type="button"
+                      onClick={() => openManageRental(rental)}
+                      className="p-1.5 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 border border-teal-500/20 transition-colors"
+                      title="Manage rental (status, notes, payment link)"
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => openEditRental(rental)}
                       className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors border border-slate-700"
                       title="Edit rental"
@@ -446,6 +505,122 @@ export default function AdminRentalsPage() {
           </tbody>
         </table>
       </div>
+
+      {/* Manage Rental Modal */}
+      {manageRental && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div>
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Settings className="w-4 h-4 text-teal-400" /> Manage Rental
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">{manageRental.rentalId} · {manageRental.customerName}</p>
+              </div>
+              <button type="button" onClick={() => setManageRental(null)} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Rental Status</label>
+                <select
+                  value={manageStatus}
+                  onChange={(e) => setManageStatus(e.target.value as RentalStatus)}
+                  className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                >
+                  <option value="Upcoming">Upcoming</option>
+                  <option value="Booked">Booked</option>
+                  <option value="Dispatched">Dispatched</option>
+                  <option value="Active">Active</option>
+                  <option value="Due Soon">Due Soon</option>
+                  <option value="Expiring Soon">Expiring Soon</option>
+                  <option value="Return Requested">Return Requested</option>
+                  <option value="Overdue">Overdue</option>
+                  <option value="Returned">Returned</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Notes / Remarks</label>
+                <textarea
+                  rows={3}
+                  value={manageNotes}
+                  onChange={(e) => setManageNotes(e.target.value)}
+                  placeholder="Any special instructions or remarks (optional)"
+                  className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={savingManage}
+                  onClick={handleSaveManage}
+                  className="py-2 px-5 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-40 text-slate-950 text-xs font-bold"
+                >
+                  {savingManage ? 'Saving…' : 'Save Changes'}
+                </button>
+              </div>
+
+              <div className="border-t border-slate-800 pt-4">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Payment Collection</p>
+                {manageRental.rentalPaymentStatus === 'Paid' ? (
+                  <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span className="text-emerald-400 font-bold text-xs">Rental payment received</span>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block font-bold text-slate-300 mb-1">Amount to Collect (₹) <span className="text-rose-400">*</span></label>
+                      <input
+                        type="number"
+                        value={manageAmount}
+                        onChange={(e) => setManageAmount(e.target.value !== '' ? Number(e.target.value) : '')}
+                        placeholder="e.g. 3000 (monthly rent) or 6000 (deposit)"
+                        min={1}
+                        className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                      />
+                      <p className="text-[10px] text-slate-500 mt-1">
+                        Monthly: ₹{manageRental.monthlyAmount.toLocaleString('en-IN')} · Deposit: ₹{manageRental.securityDeposit.toLocaleString('en-IN')}
+                      </p>
+                    </div>
+                    {manageRental.paymentLinkUrl && (
+                      <div className="flex items-center gap-2">
+                        <input
+                          readOnly
+                          value={manageRental.paymentLinkUrl}
+                          className="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-teal-300 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => { navigator.clipboard.writeText(manageRental.paymentLinkUrl!); showToast('Link copied.', 'success'); }}
+                          className="py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700"
+                        >
+                          Copy
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      disabled={plinkBusy}
+                      onClick={handleRentalPaymentLink}
+                      className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-violet-300 font-bold text-xs disabled:opacity-40"
+                    >
+                      <LinkIcon className="w-3.5 h-3.5" />
+                      {plinkBusy ? 'Generating…' : manageRental.paymentLinkUrl ? 'Regenerate Payment Link' : 'Generate Payment Link'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Edit Rental Modal */}
       {editRental && (

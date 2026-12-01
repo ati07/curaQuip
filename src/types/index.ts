@@ -255,6 +255,9 @@ export interface Order {
   // blob — no schema migration needed. Card data itself is never stored.
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
+  paymentLinkId?: string;
+  paymentLinkUrl?: string;
+  paymentLinkStatus?: 'Unpaid' | 'Link Sent' | 'Paid' | 'Failed';
   rentalStartDate?: string;
   rentalDuration?: RentalDuration;
   notes?: string;
@@ -303,6 +306,12 @@ export interface RentalRecord {
   status: RentalStatus;
   deliveryAddress: string;
   notes?: string;
+  rentalPaymentStatus?: 'Unpaid' | 'Link Sent' | 'Paid' | 'Failed';
+  paymentAmount?: number;
+  razorpayPaymentLinkId?: string;
+  paymentLinkUrl?: string;
+  razorpayRentalPaymentId?: string;
+  paidAt?: string;
   renewalHistory?: {
     extendedAt: string;
     previousEndDate: string;

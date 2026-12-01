@@ -23,6 +23,8 @@ export async function POST(req: Request) {
     const email = String(body.email ?? '').trim().toLowerCase();
     const role = body.role === 'ADMIN' ? 'ADMIN' : body.role === 'STAFF' ? 'STAFF' : null;
     const department = body.department ? String(body.department).trim() : null;
+    const location = body.location ? String(body.location).trim() : null;
+    const phone = body.phone ? String(body.phone).trim() : null;
     const isActive = body.isActive !== false;
 
     if (!name || !email) return badRequest('Name and email are required.');
@@ -35,7 +37,7 @@ export async function POST(req: Request) {
 
     // Throwaway password — the invitee sets a real one via the emailed link.
     const passwordHash = await hashPassword(randomBytes(32).toString('hex'));
-    const user = await userRepo.createStaff({ email, name, passwordHash, role, department, isActive });
+    const user = await userRepo.createStaff({ email, name, passwordHash, role, department, location, phone, isActive });
 
     // Send the invite. If the email provider fails, the account still exists;
     // an admin can resend from the Users page.

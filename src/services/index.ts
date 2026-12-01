@@ -165,6 +165,14 @@ export const OrderService = {
     return apiSend<Order | null>(`/api/orders/${id}`, 'PATCH', { _generalUpdate: true, updates });
   },
 
+  async createPaymentLink(id: string, amountRupees?: number): Promise<{ shortUrl: string; status: string }> {
+    return apiSend<{ shortUrl: string; status: string }>(
+      `/api/orders/${id}/payment-link`,
+      'POST',
+      amountRupees !== undefined ? { amountRupees } : undefined
+    );
+  },
+
   async delete(id: string): Promise<boolean> {
     await apiSend<{ deleted: boolean }>(`/api/orders/${id}`, 'DELETE');
     return true;
@@ -230,6 +238,10 @@ export const RentalService = {
     return apiSend<RentalRecord | null>(`/api/rentals/${id}`, 'PATCH', { _generalUpdate: true, updates });
   },
 
+  async createPaymentLink(id: string, amountRupees: number): Promise<{ shortUrl: string; status: string }> {
+    return apiSend<{ shortUrl: string; status: string }>(`/api/rentals/${id}/payment-link`, 'POST', { amountRupees });
+  },
+
   async delete(id: string): Promise<boolean> {
     await apiSend<{ deleted: boolean }>(`/api/rentals/${id}`, 'DELETE');
     return true;
@@ -249,6 +261,11 @@ export const CustomerService = {
 
   async update(id: string, updates: Partial<Customer>): Promise<Customer | null> {
     return apiSend<Customer | null>(`/api/customers/${id}`, 'PATCH', updates);
+  },
+
+  async delete(id: string): Promise<boolean> {
+    await apiSend<{ success: boolean }>(`/api/customers/${id}`, 'DELETE');
+    return true;
   },
 };
 
@@ -432,5 +449,14 @@ export const CallbackRequestService = {
   },
   async updateStatus(id: string, status: CallbackRequest['status']): Promise<CallbackRequest | null> {
     return apiSend<CallbackRequest | null>(`/api/callback-requests/${id}`, 'PATCH', { status });
+  },
+
+  async update(id: string, updates: Partial<CallbackRequest>): Promise<CallbackRequest | null> {
+    return apiSend<CallbackRequest | null>(`/api/callback-requests/${id}`, 'PATCH', updates);
+  },
+
+  async delete(id: string): Promise<boolean> {
+    await apiSend<{ success: boolean }>(`/api/callback-requests/${id}`, 'DELETE');
+    return true;
   },
 };

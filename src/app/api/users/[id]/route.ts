@@ -26,7 +26,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const body = await req.json().catch(() => null);
     if (!body) return badRequest('Invalid request body.');
 
-    const updates: { name?: string; department?: string | null; role?: 'ADMIN' | 'STAFF'; isActive?: boolean } = {};
+    const updates: { name?: string; department?: string | null; location?: string | null; phone?: string | null; role?: 'ADMIN' | 'STAFF'; isActive?: boolean } = {};
 
     if (body.name !== undefined) {
       const name = String(body.name).trim();
@@ -35,6 +35,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
     if (body.department !== undefined) {
       updates.department = body.department ? String(body.department).trim() : null;
+    }
+    if (body.location !== undefined) {
+      updates.location = body.location ? String(body.location).trim() : null;
+    }
+    if (body.phone !== undefined) {
+      updates.phone = body.phone ? String(body.phone).trim() : null;
     }
     if (body.role !== undefined) {
       if (body.role !== 'ADMIN' && body.role !== 'STAFF') return badRequest('Role must be ADMIN or STAFF.');

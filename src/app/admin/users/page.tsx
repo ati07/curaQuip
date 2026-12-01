@@ -12,6 +12,8 @@ interface StaffUser {
   email: string;
   role: Role;
   department: string | null;
+  phone: string | null;
+  location: string | null;
   isActive: boolean;
   emailVerified: boolean;
   createdAt: string;
@@ -31,10 +33,12 @@ interface FormState {
   email: string;
   role: Role;
   department: string;
+  phone: string;
+  location: string;
   isActive: boolean;
 }
 
-const empty = (): FormState => ({ name: '', email: '', role: 'STAFF', department: '', isActive: true });
+const empty = (): FormState => ({ name: '', email: '', role: 'STAFF', department: '', phone: '', location: '', isActive: true });
 
 /** Parse a JSON API response, throwing the server's error message on failure. */
 async function readJson(res: Response) {
@@ -82,7 +86,7 @@ export default function AdminUsersPage() {
 
   const openEdit = (u: StaffUser) => {
     setEditingId(u.id);
-    setForm({ name: u.name, email: u.email, role: u.role, department: u.department ?? '', isActive: u.isActive });
+    setForm({ name: u.name, email: u.email, role: u.role, department: u.department ?? '', phone: u.phone ?? '', location: u.location ?? '', isActive: u.isActive });
     setModalOpen(true);
   };
 
@@ -101,7 +105,9 @@ export default function AdminUsersPage() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               name: form.name.trim(),
-              department: form.department.trim(),
+              department: form.department.trim() || undefined,
+              phone: form.phone.trim() || undefined,
+              location: form.location.trim() || undefined,
               role: form.role,
               isActive: form.isActive,
             }),
@@ -117,7 +123,9 @@ export default function AdminUsersPage() {
             body: JSON.stringify({
               name: form.name.trim(),
               email: form.email.trim(),
-              department: form.department.trim(),
+              department: form.department.trim() || undefined,
+              phone: form.phone.trim() || undefined,
+              location: form.location.trim() || undefined,
               role: form.role,
               isActive: form.isActive,
             }),
@@ -236,8 +244,14 @@ export default function AdminUsersPage() {
                       <span className="font-bold text-white">{u.name}</span>
                     </div>
                   </td>
-                  <td className="p-4 text-slate-400">{u.email}</td>
-                  <td className="p-4 text-slate-400">{u.department || '—'}</td>
+                  <td className="p-4 text-slate-400">
+                    <div>{u.email}</div>
+                    {u.phone && <div className="text-[10px] text-slate-500">{u.phone}</div>}
+                  </td>
+                  <td className="p-4 text-slate-400">
+                    <div>{u.department || '—'}</div>
+                    {u.location && <div className="text-[10px] text-slate-500">{u.location}</div>}
+                  </td>
                   <td className="p-4">
                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${ROLE_STYLES[u.role]}`}>
                       {u.role}
@@ -317,6 +331,14 @@ export default function AdminUsersPage() {
               <div>
                 <label className={labelCls}>Department</label>
                 <input className={inputCls} value={form.department} onChange={(e) => set('department', e.target.value)} />
+              </div>
+              <div>
+                <label className={labelCls}>Phone Number</label>
+                <input type="tel" className={inputCls} value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="optional" />
+              </div>
+              <div>
+                <label className={labelCls}>Location / Address</label>
+                <input className={inputCls} value={form.location} onChange={(e) => set('location', e.target.value)} placeholder="optional" />
               </div>
               <div>
                 <label className={labelCls}>Role</label>

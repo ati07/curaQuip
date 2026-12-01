@@ -243,7 +243,7 @@ export const categoryRepo = {
 // ---------------- ORDERS ----------------
 export const orderRepo = {
   async getAll(): Promise<Order[]> {
-    const rows = await prisma.order.findMany({ orderBy: { createdAt: 'desc' } });
+    const rows = await prisma.order.findMany({ where: { isDeleted: false }, orderBy: { createdAt: 'desc' } });
     return rows.map((r) => r.data as unknown as Order);
   },
 
@@ -437,8 +437,23 @@ export const orderRepo = {
     return match ? (match.data as unknown as Order) : null;
   },
 
+  async attachPaymentLink(
+    id: string,
+    { linkId, url, amount }: { linkId: string; url: string; amount: number }
+  ): Promise<Order | null> {
+    const existing = await prisma.order.findUnique({ where: { id } });
+    if (!existing) return null;
+    const order = existing.data as unknown as Order;
+    order.paymentLinkId = linkId;
+    order.paymentLinkUrl = url;
+    order.paymentLinkStatus = 'Link Sent';
+    order.updatedAt = new Date().toISOString();
+    await prisma.order.update({ where: { id }, data: { data: json(order) } });
+    return order;
+  },
+
   async delete(id: string): Promise<boolean> {
-    await prisma.order.delete({ where: { id } }).catch(() => null);
+    await prisma.order.update({ where: { id }, data: { isDeleted: true } }).catch(() => null);
     return true;
   },
 };
@@ -446,7 +461,7 @@ export const orderRepo = {
 // ---------------- RENTALS ----------------
 export const rentalRepo = {
   async getAll(): Promise<RentalRecord[]> {
-    const rows = await prisma.rental.findMany({ orderBy: { createdAt: 'desc' } });
+    const rows = await prisma.rental.findMany({ where: { isDeleted: false }, orderBy: { createdAt: 'desc' } });
     return rows.map((r) => r.data as unknown as RentalRecord);
   },
 
@@ -533,8 +548,23 @@ export const rentalRepo = {
     return merged;
   },
 
+  async attachPaymentLink(
+    id: string,
+    { linkId, url, amount }: { linkId: string; url: string; amount: number }
+  ): Promise<RentalRecord | null> {
+    const existing = await prisma.rental.findUnique({ where: { id } });
+    if (!existing) return null;
+    const record = existing.data as unknown as RentalRecord;
+    record.razorpayPaymentLinkId = linkId;
+    record.paymentLinkUrl = url;
+    record.paymentAmount = amount;
+    record.rentalPaymentStatus = 'Link Sent';
+    await prisma.rental.update({ where: { id }, data: { data: json(record) } });
+    return record;
+  },
+
   async delete(id: string): Promise<boolean> {
-    await prisma.rental.delete({ where: { id } }).catch(() => null);
+    await prisma.rental.update({ where: { id }, data: { isDeleted: true } }).catch(() => null);
     return true;
   },
 };
@@ -542,7 +572,7 @@ export const rentalRepo = {
 // ---------------- CUSTOMERS ----------------
 export const customerRepo = {
   async getAll(): Promise<Customer[]> {
-    const rows = await prisma.customer.findMany({ orderBy: { createdAt: 'desc' } });
+    const rows = await prisma.customer.findMany({ where: { isDeleted: false }, orderBy: { createdAt: 'desc' } });
     return rows.map((r) => r.data as unknown as Customer);
   },
 
@@ -589,6 +619,11 @@ export const customerRepo = {
       data: { email: emailNorm, phone, status: merged.status, data: json(merged) },
     });
     return merged;
+  },
+
+  async delete(id: string): Promise<boolean> {
+    await prisma.customer.update({ where: { id }, data: { isDeleted: true } }).catch(() => null);
+    return true;
   },
 };
 
@@ -869,7 +904,7 @@ export const notificationRepo = {
 // ---------------- REPAIRS ----------------
 export const repairRepo = {
   async getAll(): Promise<RepairRequest[]> {
-    const rows = await prisma.repairRequest.findMany({ orderBy: { createdAt: 'desc' } });
+    const rows = await prisma.repairRequest.findMany({ where: { isDeleted: false }, orderBy: { createdAt: 'desc' } });
     return rows.map((r) => r.data as unknown as RepairRequest);
   },
 
@@ -1046,7 +1081,7 @@ export const repairRepo = {
   },
 
   async delete(id: string): Promise<boolean> {
-    await prisma.repairRequest.delete({ where: { id } }).catch(() => null);
+    await prisma.repairRequest.update({ where: { id }, data: { isDeleted: true } }).catch(() => null);
     return true;
   },
 };
@@ -1054,7 +1089,7 @@ export const repairRepo = {
 // ---------------- CALLBACK REQUESTS ----------------
 export const callbackRequestRepo = {
   async getAll(): Promise<CallbackRequest[]> {
-    const rows = await prisma.callbackRequest.findMany({ orderBy: { createdAt: 'desc' } });
+    const rows = await prisma.callbackRequest.findMany({ where: { isDeleted: false }, orderBy: { createdAt: 'desc' } });
     return rows.map((r) => r.data as unknown as CallbackRequest);
   },
   async create(input: Omit<CallbackRequest, 'id' | 'createdAt' | 'status'>): Promise<CallbackRequest> {
@@ -1077,6 +1112,19 @@ export const callbackRequestRepo = {
     await prisma.callbackRequest.update({ where: { id }, data: { status, data: json(cbr) } });
     return cbr;
   },
+
+  async update(id: string, updates: Partial<CallbackRequest>): Promise<CallbackRequest | null> {
+    const existing = await prisma.callbackRequest.findUnique({ where: { id } });
+    if (!existing) return null;
+    const merged: CallbackRequest = { ...(existing.data as unknown as CallbackRequest), ...updates };
+    await prisma.callbackRequest.update({ where: { id }, data: { status: merged.status, data: json(merged) } });
+    return merged;
+  },
+
+  async delete(id: string): Promise<boolean> {
+    await prisma.callbackRequest.update({ where: { id }, data: { isDeleted: true } }).catch(() => null);
+    return true;
+  },
 };
 
 // ---------------- USERS (auth) ----------------
@@ -1088,8 +1136,10 @@ export interface SafeUser {
   id: string;
   email: string | null;
   name: string;
+  phone: string | null;
   role: 'ADMIN' | 'STAFF' | 'CUSTOMER';
   department: string | null;
+  location: string | null;
   isActive: boolean;
   emailVerified: boolean;
   createdAt: string;
@@ -1100,8 +1150,10 @@ const SAFE_USER_SELECT = {
   id: true,
   email: true,
   name: true,
+  phone: true,
   role: true,
   department: true,
+  location: true,
   isActive: true,
   emailVerified: true,
   createdAt: true,
@@ -1111,8 +1163,10 @@ type SafeUserRow = {
   id: string;
   email: string | null;
   name: string;
+  phone: string | null;
   role: string;
   department: string | null;
+  location: string | null;
   isActive: boolean;
   emailVerified: Date | null;
   createdAt: Date;
@@ -1122,8 +1176,10 @@ const toSafeUser = (u: SafeUserRow): SafeUser => ({
   id: u.id,
   email: u.email,
   name: u.name,
+  phone: u.phone,
   role: u.role as SafeUser['role'],
   department: u.department,
+  location: u.location,
   isActive: u.isActive,
   emailVerified: !!u.emailVerified,
   createdAt: u.createdAt.toISOString(),
@@ -1176,7 +1232,7 @@ export const userRepo = {
   /** All console users (ADMIN or STAFF). Customers are managed via customerRepo. */
   async listStaff(): Promise<SafeUser[]> {
     const rows = await prisma.user.findMany({
-      where: { role: { in: ['ADMIN', 'STAFF'] } },
+      where: { role: { in: ['ADMIN', 'STAFF'] }, isDeleted: false },
       orderBy: { createdAt: 'asc' },
       select: SAFE_USER_SELECT,
     });
@@ -1199,6 +1255,8 @@ export const userRepo = {
     passwordHash: string;
     role: 'ADMIN' | 'STAFF';
     department?: string | null;
+    location?: string | null;
+    phone?: string | null;
     isActive?: boolean;
   }): Promise<SafeUser> {
     const row = await prisma.user.create({
@@ -1208,6 +1266,8 @@ export const userRepo = {
         passwordHash: input.passwordHash,
         role: input.role,
         department: input.department ?? null,
+        location: input.location ?? null,
+        phone: input.phone ?? null,
         isActive: input.isActive ?? true,
         emailVerified: new Date(),
         isMockData: false,
@@ -1219,13 +1279,15 @@ export const userRepo = {
 
   async updateStaff(
     id: string,
-    updates: { name?: string; department?: string | null; role?: 'ADMIN' | 'STAFF'; isActive?: boolean }
+    updates: { name?: string; department?: string | null; location?: string | null; phone?: string | null; role?: 'ADMIN' | 'STAFF'; isActive?: boolean }
   ): Promise<SafeUser> {
     const row = await prisma.user.update({
       where: { id },
       data: {
         ...(updates.name !== undefined ? { name: updates.name } : {}),
         ...(updates.department !== undefined ? { department: updates.department } : {}),
+        ...(updates.location !== undefined ? { location: updates.location } : {}),
+        ...(updates.phone !== undefined ? { phone: updates.phone || null } : {}),
         ...(updates.role !== undefined ? { role: updates.role } : {}),
         ...(updates.isActive !== undefined ? { isActive: updates.isActive } : {}),
       },
@@ -1234,8 +1296,8 @@ export const userRepo = {
     return toSafeUser(row);
   },
 
-  delete(id: string) {
-    return prisma.user.delete({ where: { id } });
+  async delete(id: string): Promise<void> {
+    await prisma.user.update({ where: { id }, data: { isDeleted: true } });
   },
 
   /** Count of admins who can currently sign in — used to prevent lockout. */

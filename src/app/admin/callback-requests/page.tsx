@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Loader2, Search, Phone, PhoneCall } from 'lucide-react';
+import { Loader2, Search, Phone, PhoneCall, Pencil, Trash2, X } from 'lucide-react';
 import type { CallbackRequest } from '@/types';
 import { CallbackRequestService } from '@/services';
 import { useToast } from '@/context/ToastContext';
@@ -21,6 +21,12 @@ export default function AdminCallbackRequestsPage() {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | CallbackRequest['status']>('all');
 
+  const [editRequest, setEditRequest] = useState<CallbackRequest | null>(null);
+  const [editForm, setEditForm] = useState({ name: '', mobile: '', productInterest: '', status: 'New' as CallbackRequest['status'] });
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
   useEffect(() => {
     CallbackRequestService.getAll()
       .then(setRequests)
@@ -31,6 +37,45 @@ export default function AdminCallbackRequestsPage() {
     await CallbackRequestService.updateStatus(id, status);
     setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
     showToast(`Marked as ${status}`, 'success');
+  };
+
+  const openEdit = (r: CallbackRequest) => {
+    setEditRequest(r);
+    setEditForm({ name: r.name, mobile: r.mobile, productInterest: r.productInterest ?? '', status: r.status });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editRequest) return;
+    setSavingEdit(true);
+    try {
+      const updated = await CallbackRequestService.update(editRequest.id, {
+        name: editForm.name.trim(),
+        mobile: editForm.mobile.trim(),
+        productInterest: editForm.productInterest.trim() || undefined,
+        status: editForm.status,
+      });
+      if (updated) setRequests((prev) => prev.map((r) => (r.id === editRequest.id ? updated : r)));
+      showToast('Request updated.', 'success');
+      setEditRequest(null);
+    } catch {
+      showToast('Failed to update request.', 'error');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setDeleting(true);
+    try {
+      await CallbackRequestService.delete(id);
+      setRequests((prev) => prev.filter((r) => r.id !== id));
+      showToast('Request deleted.', 'success');
+    } catch {
+      showToast('Failed to delete request.', 'error');
+    } finally {
+      setDeleting(false);
+      setConfirmDeleteId(null);
+    }
   };
 
   const filtered = requests.filter((r) => {
@@ -109,6 +154,7 @@ export default function AdminCallbackRequestsPage() {
                 <th className="px-4 py-3 text-left hidden sm:table-cell">Interest</th>
                 <th className="px-4 py-3 text-left hidden md:table-cell">Date</th>
                 <th className="px-4 py-3 text-left">Status</th>
+                <th className="px-4 py-3 text-left">Change Status</th>
                 <th className="px-4 py-3 text-left">Actions</th>
               </tr>
             </thead>
@@ -147,10 +193,114 @@ export default function AdminCallbackRequestsPage() {
                       ))}
                     </select>
                   </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(r)}
+                        className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-teal-400 border border-slate-800"
+                        title="Edit"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      {confirmDeleteId === r.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={deleting}
+                            onClick={() => handleDelete(r.id)}
+                            className="py-1 px-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold text-[10px] border border-rose-500/30 disabled:opacity-40"
+                          >
+                            {deleting ? '…' : 'Yes'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="py-1 px-2 rounded-lg bg-slate-800 text-slate-400 font-bold text-[10px] border border-slate-700"
+                          >
+                            No
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(r.id)}
+                          className="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-500/15 text-slate-500 hover:text-rose-400 border border-slate-800 hover:border-rose-500/30"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {editRequest && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full text-white space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <h2 className="text-base font-bold">Edit Callback Request</h2>
+              <button type="button" onClick={() => setEditRequest(null)} className="text-slate-400 hover:text-white p-1">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Name</label>
+                <input
+                  type="text"
+                  value={editForm.name}
+                  onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-teal-500 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Mobile</label>
+                <input
+                  type="tel"
+                  value={editForm.mobile}
+                  onChange={(e) => setEditForm((f) => ({ ...f, mobile: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-teal-500 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Product Interest</label>
+                <input
+                  type="text"
+                  value={editForm.productInterest}
+                  onChange={(e) => setEditForm((f) => ({ ...f, productInterest: e.target.value }))}
+                  placeholder="optional"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-teal-500 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Status</label>
+                <select
+                  value={editForm.status}
+                  onChange={(e) => setEditForm((f) => ({ ...f, status: e.target.value as CallbackRequest['status'] }))}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-teal-500 outline-none"
+                >
+                  {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
+              <button type="button" onClick={() => setEditRequest(null)} className="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 font-bold text-xs">Cancel</button>
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={handleSaveEdit}
+                className="px-5 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs disabled:opacity-60"
+              >
+                {savingEdit ? 'Saving…' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
