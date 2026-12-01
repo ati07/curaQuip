@@ -187,8 +187,9 @@ export default function AdminCallbackRequestsPage() {
                   <td className="px-4 py-3 text-slate-400 hidden sm:table-cell">
                     {r.productInterest || <span className="text-slate-600">—</span>}
                   </td>
-                  <td className="px-4 py-3 text-slate-500 hidden md:table-cell">
-                    {new Date(r.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  <td className="px-4 py-3 text-slate-500 hidden md:table-cell whitespace-nowrap">
+                    <div>{new Date(r.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}</div>
+                    <div className="text-[10px] text-slate-600">{new Date(r.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })} IST</div>
                   </td>
                   <td className="px-4 py-3">
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${STATUS_STYLES[r.status]}`}>

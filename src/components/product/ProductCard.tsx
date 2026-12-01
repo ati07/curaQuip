@@ -8,7 +8,7 @@ import { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useSettings } from '@/context/SettingsContext';
-import { gaEvent } from '@/lib/analytics';
+import { logWaClick } from '@/lib/analytics';
 import QuickViewModal from './QuickViewModal';
 
 interface ProductCardProps {
@@ -287,7 +287,7 @@ export default function ProductCard({ product, featuredBadge }: ProductCardProps
             href={`https://wa.me/917977336546?text=${encodeURIComponent(`Hi Zimedcare, I need help with ${product.name}. Can you assist me?`)}`}
             target="_blank"
             rel="nofollow noopener noreferrer"
-            onClick={(e) => { e.stopPropagation(); gaEvent('whatsapp_click', { source: 'product_card', product_name: product.name }); }}
+            onClick={(e) => { e.stopPropagation(); logWaClick(`product_card — ${product.name}`); }}
             className="mt-2 w-full py-1.5 rounded-xl bg-green-50 hover:bg-green-100 border border-green-200 text-green-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
           >
             <MessageCircle className="w-3.5 h-3.5" />
