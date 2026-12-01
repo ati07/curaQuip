@@ -5,6 +5,7 @@ import { AppProviders } from '@/context/AppProvider';
 import TopProgressBar from '@/components/layout/TopProgressBar';
 import WhatsAppButton from '@/components/layout/WhatsAppButton';
 import { GA_ID, GADS_ID } from '@/lib/analytics';
+import { settingsRepo, marqueeRepo } from '@/lib/repositories';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.zimedcare.com').replace(/\/$/, '');
 
@@ -69,7 +70,15 @@ const websiteJsonLd = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const [initialSettings, allMarquee] = await Promise.all([
+    settingsRepo.get().catch(() => null),
+    marqueeRepo.getAll().catch(() => []),
+  ]);
+  const initialMarqueeItems = allMarquee
+    .filter((m) => m.isActive)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
   return (
     <html lang="en" className="scroll-smooth">
       <head>
@@ -104,11 +113,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       )}
       <Script
         src="https://t.contentsquare.net/uxa/e232993d34961.js"
-        strategy="afterInteractive"
+        strategy="lazyOnload"
       />
       <body suppressHydrationWarning className="min-h-screen bg-slate-50 text-slate-900 antialiased font-sans">
         <TopProgressBar />
-        <AppProviders>{children}</AppProviders>
+        <AppProviders initialSettings={initialSettings} initialMarqueeItems={initialMarqueeItems}>
+          {children}
+        </AppProviders>
         <WhatsAppButton />
       </body>
     </html>

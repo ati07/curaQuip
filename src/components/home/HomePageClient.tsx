@@ -362,7 +362,7 @@ export default function HomePageClient({
                 <Link
                   key={brand}
                   href={`/shop?brand=${encodeURIComponent(brand)}`}
-                  className="group flex items-center gap-3 p-4 rounded-2xl border border-slate-200 hover:border-teal-500/50 hover:shadow-md bg-white transition-all"
+                  className="group flex items-center gap-3 p-4 rounded-2xl border border-slate-200 hover:border-teal-500/50 hover:shadow-md bg-white transition-[border-color,box-shadow]"
                 >
                   <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0 group-hover:bg-teal-100 transition-colors">
                     <Wrench className="w-5 h-5" />
@@ -467,7 +467,7 @@ export default function HomePageClient({
                 key={cat.id}
                 href={`/category/${cat.slug}`}
                 id={`cat-card-${cat.slug}`}
-                className="group flex flex-col bg-white rounded-2xl border border-slate-200 hover:border-teal-500/50 hover:shadow-lg hover:shadow-teal-900/5 transition-[border-color,box-shadow] p-3 sm:p-4 text-center overflow-hidden"
+                className="group flex flex-col bg-white rounded-2xl border border-slate-200 hover:border-teal-500/50 hover:shadow-lg hover:shadow-teal-900/5 transition-[border-color,box-shadow] duration-200 p-3 sm:p-4 text-center overflow-hidden"
               >
                 <div className="relative aspect-square w-full rounded-xl bg-slate-100 overflow-hidden mb-3">
                   <Image
@@ -475,7 +475,7 @@ export default function HomePageClient({
                     alt={cat.name}
                     fill
                     sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 20vw, 120px"
-                    className="object-cover group-hover:scale-110 transition-transform duration-500"
+                    className="object-cover will-change-transform group-hover:scale-110 transition-transform duration-500"
                     referrerPolicy="no-referrer"
                   />
                 </div>

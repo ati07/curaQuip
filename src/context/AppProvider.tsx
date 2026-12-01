@@ -8,10 +8,17 @@ import { WishlistProvider } from './WishlistContext';
 import { SettingsProvider } from './SettingsContext';
 import { CallbackPopupProvider } from './CallbackPopupContext';
 import CallbackPopup from '@/components/ui/CallbackPopup';
+import type { SiteSettings, MarqueeItem } from '@/types';
 
-export function AppProviders({ children }: { children: React.ReactNode }) {
+interface AppProvidersProps {
+  children: React.ReactNode;
+  initialSettings?: SiteSettings | null;
+  initialMarqueeItems?: MarqueeItem[];
+}
+
+export function AppProviders({ children, initialSettings, initialMarqueeItems }: AppProvidersProps) {
   return (
-    <SettingsProvider>
+    <SettingsProvider initialSettings={initialSettings} initialMarqueeItems={initialMarqueeItems}>
       <ToastProvider>
         <AuthProvider>
           <CartProvider>

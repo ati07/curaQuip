@@ -14,7 +14,6 @@ import {
   User,
   ChevronDown,
   Building2,
-  Clock,
   Sparkles,
   Layers,
   ArrowRight,
@@ -24,8 +23,9 @@ import {
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useAuth } from '@/context/AuthContext';
-import { Product, Category, SiteSettings, MarqueeItem } from '@/types';
-import { ProductService, CategoryService, CMSService } from '@/services';
+import { Product, Category } from '@/types';
+import { ProductService, CategoryService } from '@/services';
+import { useSettings } from '@/context/SettingsContext';
 import CartDrawer from '@/components/cart/CartDrawer';
 
 export default function Header() {
@@ -35,10 +35,10 @@ export default function Header() {
   const { wishlist } = useWishlist();
   const { user, role, isAdmin, logout } = useAuth();
 
+  const { settings, marqueeItems } = useSettings();
   const [categories, setCategories] = useState<Category[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [settings, setSettings] = useState<SiteSettings | null>(null);
-  const [marqueeItems, setMarqueeItems] = useState<MarqueeItem[]>([]);
+  const [searchLoadInitiated, setSearchLoadInitiated] = useState(false);
 
   // Search & Autocomplete
   const [searchQuery, setSearchQuery] = useState('');
@@ -51,21 +51,16 @@ export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
 
+  // Categories are needed for the mega-menu on hover — small payload, fine to load eagerly.
   useEffect(() => {
-    async function loadData() {
-      const [cats, prods, sets, mq] = await Promise.all([
-        CategoryService.getAll(),
-        ProductService.getAll(),
-        CMSService.getSettings(),
-        CMSService.getMarqueeItems(),
-      ]);
-      setCategories(cats);
-      setAllProducts(prods);
-      setSettings(sets);
-      setMarqueeItems(mq);
-    }
-    loadData();
+    CategoryService.getAll().then(setCategories).catch(() => null);
   }, []);
+
+  // Products are only needed for search autocomplete; lazy-load on first search focus.
+  useEffect(() => {
+    if (!searchLoadInitiated) return;
+    ProductService.getAll().then(setAllProducts).catch(() => null);
+  }, [searchLoadInitiated]);
 
   const searchResults = useMemo(() => {
     if (!searchQuery.trim()) return [];
@@ -185,7 +180,10 @@ export default function Header() {
                       setSearchQuery(e.target.value);
                       setIsSearchOpen(true);
                     }}
-                    onFocus={() => setIsSearchOpen(true)}
+                    onFocus={() => {
+                      setIsSearchOpen(true);
+                      if (!searchLoadInitiated) setSearchLoadInitiated(true);
+                    }}
                     className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-100/80 border border-slate-200 focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15 text-xs text-slate-900 transition-all outline-hidden"
                   />
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
@@ -459,7 +457,7 @@ export default function Header() {
                             alt={cat.name}
                             fill
                             sizes="40px"
-                            className="object-cover group-hover/item:scale-110 transition-transform"
+                            className="object-cover will-change-transform group-hover/item:scale-110 transition-transform"
                             referrerPolicy="no-referrer"
                           />
                         </div>
@@ -528,7 +526,10 @@ export default function Header() {
                   type="search"
                   placeholder="Search hospital beds, oxygen, CPAP..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (!searchLoadInitiated) setSearchLoadInitiated(true);
+                  }}
                   className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-900 outline-hidden"
                 />
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
