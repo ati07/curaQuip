@@ -16,6 +16,7 @@ import {
   X,
   Trash2,
   Pencil,
+  FileDown,
 } from 'lucide-react';
 import { RentalRecord, RentalStatus, RentalDuration } from '@/types';
 import { RentalService } from '@/services';
@@ -221,6 +222,31 @@ export default function AdminRentalsPage() {
     }
   };
 
+  const exportCSV = () => {
+    const headers = [
+      'Rental ID', 'Order ID', 'Customer Name', 'Phone', 'Patient Phone', 'Email',
+      'Product', 'Delivery Address', 'Start Date', 'End Date', 'Duration',
+      'Monthly Amount (INR)', 'Total Amount (INR)', 'Security Deposit (INR)', 'Deposit Status',
+      'Status', 'Notes',
+    ];
+    const rows = filtered.map((r) => [
+      r.rentalId, r.orderId, r.customerName, r.customerPhone, r.patientPhone ?? '',
+      r.customerEmail ?? '', r.productName, r.deliveryAddress, r.startDate, r.endDate,
+      r.duration, r.monthlyAmount, r.totalAmount, r.securityDeposit, r.depositRefundStatus,
+      r.status, r.notes ?? '',
+    ]);
+    const csv = [headers, ...rows]
+      .map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rentals-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const filtered = rentals.filter((r) => {
     if (statusFilter !== 'all' && r.status !== statusFilter) return false;
     if (searchTerm.trim()) {
@@ -248,14 +274,26 @@ export default function AdminRentalsPage() {
             Track active medical device leases, tenure renewals, security deposit balances, and return pickups.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowCreateModal(true)}
-          className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors self-start sm:self-auto"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          New Rental
-        </button>
+        <div className="flex gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={exportCSV}
+            disabled={filtered.length === 0}
+            className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-xs font-bold border border-slate-700 transition-colors"
+            title="Export visible rows to Excel / CSV"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            Export Excel
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            New Rental
+          </button>
+        </div>
       </div>
 
       {/* Filter and Search Bar */}

@@ -12,8 +12,10 @@ import {
   FileText,
   Trash2,
   Pencil,
+  Plus,
+  FileDown,
 } from 'lucide-react';
-import { Order, OrderStatus } from '@/types';
+import { Order, OrderStatus, OrderItemSummary, PaymentMethod, PaymentStatus } from '@/types';
 import { OrderService } from '@/services';
 import { useToast } from '@/context/ToastContext';
 
@@ -36,6 +38,35 @@ export default function AdminOrdersPage() {
     notes: '',
   });
   const [savingEdit, setSavingEdit] = useState(false);
+
+  // Create order modal
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const blankItem = { productName: '', orderType: 'buy' as 'buy' | 'rent', quantity: 1, unitPrice: '' as number | '' };
+  const [createForm, setCreateForm] = useState({
+    customerName: '', customerPhone: '', customerEmail: '',
+    addressLine1: '', city: '', state: '', postalCode: '', landmark: '',
+    paymentMethod: 'COD' as PaymentMethod,
+    paymentStatus: 'Pending' as PaymentStatus,
+    status: 'Pending' as OrderStatus,
+    deliveryFee: 0,
+    discount: 0,
+    notes: '',
+    items: [{ productName: '', orderType: 'buy' as 'buy' | 'rent', quantity: 1, unitPrice: '' as number | '' }],
+  });
+
+  const resetCreateForm = () =>
+    setCreateForm({
+      customerName: '', customerPhone: '', customerEmail: '',
+      addressLine1: '', city: '', state: '', postalCode: '', landmark: '',
+      paymentMethod: 'COD',
+      paymentStatus: 'Pending',
+      status: 'Pending',
+      deliveryFee: 0,
+      discount: 0,
+      notes: '',
+      items: [{ productName: '', orderType: 'buy', quantity: 1, unitPrice: '' }],
+    });
 
   useEffect(() => {
     async function load() {
@@ -119,6 +150,105 @@ export default function AdminOrdersPage() {
     }
   };
 
+  const handleCreateOrder = async () => {
+    const { customerName, customerPhone, customerEmail, addressLine1, city, state, postalCode } = createForm;
+    if (!customerName || !customerPhone || !addressLine1 || !city || !state || !postalCode) {
+      showToast('Fill in all required customer and address fields.', 'error');
+      return;
+    }
+    const validItems = createForm.items.filter((i) => i.productName && i.unitPrice !== '');
+    if (!validItems.length) {
+      showToast('Add at least one item with a name and price.', 'error');
+      return;
+    }
+    setCreating(true);
+    try {
+      const ts = Date.now();
+      const orderItems: OrderItemSummary[] = validItems.map((i) => ({
+        productId: `manual-${ts}-${Math.random().toString(36).slice(2, 7)}`,
+        productName: i.productName,
+        productImage: '',
+        orderType: i.orderType,
+        quantity: i.quantity,
+        unitPrice: Number(i.unitPrice),
+        totalPrice: i.quantity * Number(i.unitPrice),
+      }));
+      const subtotal = orderItems.reduce((s, i) => s + i.totalPrice, 0);
+      const total = subtotal + createForm.deliveryFee - createForm.discount;
+      const orderType =
+        orderItems.every((i) => i.orderType === 'buy') ? 'purchase' :
+        orderItems.every((i) => i.orderType === 'rent') ? 'rental' : 'mixed';
+      await OrderService.create({
+        customerId: `cust-manual-${ts}`,
+        customerName,
+        customerEmail,
+        customerPhone,
+        items: orderItems,
+        orderType,
+        status: createForm.status,
+        shippingAddress: {
+          fullName: customerName,
+          phone: customerPhone,
+          email: customerEmail || undefined,
+          addressLine1,
+          city,
+          state,
+          postalCode,
+          landmark: createForm.landmark || undefined,
+        },
+        paymentMethod: createForm.paymentMethod,
+        paymentStatus: createForm.paymentStatus,
+        subtotal,
+        deliveryFee: createForm.deliveryFee,
+        discount: createForm.discount,
+        tax: 0,
+        total,
+        notes: createForm.notes || undefined,
+      });
+      showToast('Order created successfully.', 'success');
+      setShowCreateModal(false);
+      resetCreateForm();
+      const data = await OrderService.getAll();
+      setOrders(data);
+    } catch {
+      showToast('Failed to create order.', 'error');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const exportCSV = () => {
+    const headers = [
+      'Order #', 'Date', 'Customer Name', 'Phone', 'Email',
+      'Items', 'Total (INR)', 'Payment Method', 'Payment Status',
+      'Order Status', 'Delivery Address', 'Notes',
+    ];
+    const rows = filtered.map((o) => [
+      o.orderNumber,
+      new Date(o.createdAt).toLocaleDateString('en-IN'),
+      o.customerName,
+      o.customerPhone,
+      o.customerEmail,
+      o.items.map((i) => `${i.productName} x${i.quantity}`).join('; '),
+      o.totalAmount ?? o.total,
+      o.paymentMethod,
+      o.paymentStatus,
+      o.status,
+      `${o.shippingAddress.addressLine1}, ${o.shippingAddress.city}, ${o.shippingAddress.state} - ${o.shippingAddress.postalCode}`,
+      o.notes ?? '',
+    ]);
+    const csv = [headers, ...rows]
+      .map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `orders-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const filtered = orders.filter((o) => {
     if (statusFilter !== 'all' && o.status !== statusFilter) return false;
     if (searchTerm.trim()) {
@@ -145,6 +275,26 @@ export default function AdminOrdersPage() {
           <p className="text-xs text-slate-400 mt-1">
             Review incoming medical equipment bookings, address verification, and delivery dispatch.
           </p>
+        </div>
+        <div className="flex gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={exportCSV}
+            disabled={filtered.length === 0}
+            className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-xs font-bold border border-slate-700 transition-colors"
+            title="Export visible rows to Excel / CSV"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            Export Excel
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            New Order
+          </button>
         </div>
       </div>
 
@@ -377,6 +527,206 @@ export default function AdminOrdersPage() {
               <button type="button" disabled={savingEdit} onClick={handleSaveEdit}
                 className="py-2 px-5 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-40 text-slate-950 text-xs font-bold transition-colors">
                 {savingEdit ? 'Saving…' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Order Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div>
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Plus className="w-5 h-5 text-teal-400" /> Create Manual Order
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">Walk-in, phone, or offline booking</p>
+              </div>
+              <button type="button" onClick={() => { setShowCreateModal(false); resetCreateForm(); }}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              {/* Customer */}
+              <div className="space-y-3">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Customer</p>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Name <span className="text-rose-400">*</span></label>
+                  <input type="text" value={createForm.customerName}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, customerName: e.target.value }))}
+                    placeholder="Patient / customer name"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Phone <span className="text-rose-400">*</span></label>
+                  <input type="tel" value={createForm.customerPhone}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, customerPhone: e.target.value }))}
+                    placeholder="+91 XXXXX XXXXX"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Email</label>
+                  <input type="email" value={createForm.customerEmail}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, customerEmail: e.target.value }))}
+                    placeholder="optional"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Payment Method</label>
+                  <select value={createForm.paymentMethod}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, paymentMethod: e.target.value as PaymentMethod }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
+                    <option value="COD">Cash on Delivery (COD)</option>
+                    <option value="UPI">UPI</option>
+                    <option value="Card">Card</option>
+                    <option value="NetBanking">Net Banking</option>
+                    <option value="hospital_invoice">Hospital Invoice</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Payment Status</label>
+                  <select value={createForm.paymentStatus}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, paymentStatus: e.target.value as PaymentStatus }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
+                    <option value="Pending">Pending</option>
+                    <option value="Paid">Paid</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Order Status</label>
+                  <select value={createForm.status}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, status: e.target.value as OrderStatus }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
+                    <option value="Pending">Pending</option>
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Processing">Processing</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Delivery Address */}
+              <div className="space-y-3">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Delivery Address</p>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Address Line <span className="text-rose-400">*</span></label>
+                  <input type="text" value={createForm.addressLine1}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, addressLine1: e.target.value }))}
+                    placeholder="Street / building / floor"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">City <span className="text-rose-400">*</span></label>
+                    <input type="text" value={createForm.city}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, city: e.target.value }))}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">State <span className="text-rose-400">*</span></label>
+                    <input type="text" value={createForm.state}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, state: e.target.value }))}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">PIN Code <span className="text-rose-400">*</span></label>
+                    <input type="text" value={createForm.postalCode}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, postalCode: e.target.value }))}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">Landmark</label>
+                    <input type="text" value={createForm.landmark}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, landmark: e.target.value }))}
+                      placeholder="optional"
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">Delivery Fee (₹)</label>
+                    <input type="number" value={createForm.deliveryFee}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, deliveryFee: Number(e.target.value) || 0 }))}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">Discount (₹)</label>
+                    <input type="number" value={createForm.discount}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, discount: Number(e.target.value) || 0 }))}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Line Items */}
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Items <span className="text-rose-400">*</span></p>
+                <button type="button"
+                  onClick={() => setCreateForm((f) => ({ ...f, items: [...f.items, { productName: '', orderType: 'buy', quantity: 1, unitPrice: '' }] }))}
+                  className="text-teal-400 hover:text-teal-300 text-[11px] font-bold">
+                  + Add Item
+                </button>
+              </div>
+              {createForm.items.map((item, idx) => (
+                <div key={idx} className="grid grid-cols-[1fr_80px_80px_80px_28px] gap-2 items-center">
+                  <input type="text" value={item.productName}
+                    onChange={(e) => setCreateForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], productName: e.target.value }; return { ...f, items }; })}
+                    placeholder="Product / equipment name"
+                    className="py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  <select value={item.orderType}
+                    onChange={(e) => setCreateForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], orderType: e.target.value as 'buy' | 'rent' }; return { ...f, items }; })}
+                    className="py-2 px-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
+                    <option value="buy">Buy</option>
+                    <option value="rent">Rent</option>
+                  </select>
+                  <input type="number" value={item.quantity} min={1}
+                    onChange={(e) => setCreateForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], quantity: Math.max(1, Number(e.target.value)) }; return { ...f, items }; })}
+                    className="py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs text-center focus:border-teal-500 focus:outline-none" />
+                  <input type="number" value={item.unitPrice} placeholder="₹"
+                    onChange={(e) => setCreateForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], unitPrice: e.target.value !== '' ? Number(e.target.value) : '' }; return { ...f, items }; })}
+                    className="py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  {createForm.items.length > 1 && (
+                    <button type="button"
+                      onClick={() => setCreateForm((f) => ({ ...f, items: f.items.filter((_, i) => i !== idx) }))}
+                      className="text-rose-500 hover:text-rose-400 text-[13px] font-bold leading-none">×</button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Notes + Total preview */}
+            <div className="text-xs">
+              <label className="block font-bold text-slate-300 mb-1">Notes / Delivery Instructions</label>
+              <textarea rows={2} value={createForm.notes}
+                onChange={(e) => setCreateForm((f) => ({ ...f, notes: e.target.value }))}
+                placeholder="optional"
+                className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+            </div>
+
+            {(() => {
+              const subtotal = createForm.items.reduce((s, i) => s + (i.quantity * Number(i.unitPrice || 0)), 0);
+              const total = subtotal + createForm.deliveryFee - createForm.discount;
+              return subtotal > 0 ? (
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs flex justify-between font-bold text-white">
+                  <span className="text-slate-400">Order Total:</span>
+                  <span className="text-teal-400">₹{total.toLocaleString('en-IN')}</span>
+                </div>
+              ) : null;
+            })()}
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
+              <button type="button" onClick={() => { setShowCreateModal(false); resetCreateForm(); }}
+                className="py-2 px-4 rounded-xl text-slate-400 hover:text-white text-xs font-bold">Cancel</button>
+              <button type="button" disabled={creating} onClick={handleCreateOrder}
+                className="py-2 px-5 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-40 text-slate-950 text-xs font-bold transition-colors">
+                {creating ? 'Creating…' : 'Create Order'}
               </button>
             </div>
           </div>

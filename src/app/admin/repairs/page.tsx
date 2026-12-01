@@ -22,6 +22,7 @@ import {
   Sparkles,
   Plus,
   Trash2,
+  FileDown,
 } from 'lucide-react';
 
 const STATUS_LIST: RepairStatus[] = [
@@ -334,6 +335,32 @@ export default function AdminRepairsPage() {
     }
   };
 
+  const exportCSV = () => {
+    const headers = [
+      'Ticket #', 'Customer Name', 'Phone', 'Email', 'City', 'Address',
+      'Equipment Type', 'Brand', 'Model / Serial', 'Issue Description',
+      'Priority', 'Service Type', 'Assigned Technician', 'Contact Date',
+      'Status', 'Estimated Cost (INR)', 'Final Cost (INR)', 'Payment Status',
+    ];
+    const rows = filteredRepairs.map((r) => [
+      r.ticketNumber, r.customerName, r.customerPhone, r.customerEmail ?? '',
+      r.city, r.address ?? '', r.equipmentType, r.brand, r.modelOrSerial ?? '',
+      r.issueDescription, r.priority, r.serviceType, r.assignedTechnician ?? '',
+      r.contactDate ?? new Date(r.createdAt).toLocaleDateString('en-IN'),
+      r.status, r.estimatedCost ?? '', r.finalCost ?? '', r.repairPaymentStatus ?? '',
+    ]);
+    const csv = [headers, ...rows]
+      .map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `repairs-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   // Metrics
   const totalCount = repairs.length;
   const inDiagnosticCount = repairs.filter(
@@ -374,6 +401,16 @@ export default function AdminRepairsPage() {
         </div>
 
         <div className="flex gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={exportCSV}
+            disabled={filteredRepairs.length === 0}
+            className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-xs font-bold border border-slate-700 transition-colors"
+            title="Export visible rows to Excel / CSV"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            Export Excel
+          </button>
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
