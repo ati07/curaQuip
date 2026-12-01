@@ -5,7 +5,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PageHero from '@/components/layout/PageHero';
 import { useToast } from '@/context/ToastContext';
-import { gaEvent } from '@/lib/analytics';
+import { gaEvent, logWaClick } from '@/lib/analytics';
 import { CMSService, CategoryService } from '@/services';
 import type { SiteSettings, Enquiry } from '@/types';
 import { Phone, Mail, MapPin, Clock, Loader2, CheckCircle2, Wrench, CalendarClock, MessageCircle } from 'lucide-react';
@@ -126,6 +126,7 @@ export default function ContactPageClient() {
       if (waWindow) waWindow.location.href = waUrl;
       else window.location.href = waUrl;
 
+      logWaClick('contact_form_whatsapp');
       setSubmitted(true);
       gaEvent('contact_form_submit', {
         service_type: form.serviceType,

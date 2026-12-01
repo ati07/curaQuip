@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
-import { handle } from '@/lib/api-helpers';
+import { handle, badRequest } from '@/lib/api-helpers';
+import { logActivity } from '@/lib/activity-log';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,5 +21,24 @@ export async function GET(req: Request) {
     });
 
     return rows;
+  });
+}
+
+// Public POST — only accepts WHATSAPP_CLICK from the website (browser-side events).
+export async function POST(req: Request) {
+  return handle(async () => {
+    const body = await req.json().catch(() => ({}));
+    const source = String(body.source || 'unknown').slice(0, 100);
+    const page = body.page ? String(body.page).slice(0, 200) : undefined;
+    if (!source) return badRequest('source is required');
+
+    logActivity({
+      event: 'WHATSAPP_CLICK',
+      source: 'website',
+      message: `WhatsApp clicked — ${source}${page ? ` (${page})` : ''}`,
+      metadata: { source, page: page ?? null },
+    });
+
+    return { ok: true };
   });
 }

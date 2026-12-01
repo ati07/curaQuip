@@ -1,6 +1,6 @@
 'use client';
 
-import { gaEvent } from '@/lib/analytics';
+import { gaEvent, logWaClick } from '@/lib/analytics';
 
 interface TrackedLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   event: string;
@@ -12,7 +12,11 @@ export default function TrackedLink({ event, params, onClick, ...props }: Tracke
     <a
       {...props}
       onClick={(e) => {
-        gaEvent(event, params);
+        if (event === 'whatsapp_click') {
+          logWaClick(String(params?.source ?? 'unknown'));
+        } else {
+          gaEvent(event, params);
+        }
         onClick?.(e);
       }}
     />

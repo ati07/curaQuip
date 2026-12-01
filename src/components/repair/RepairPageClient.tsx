@@ -7,7 +7,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { RepairRequest, RepairPriority, RepairStatus, RepairTrackingInfo } from '@/types';
 import { RepairService, ProductService } from '@/services';
-import { gaEvent } from '@/lib/analytics';
+import { gaEvent, logWaClick } from '@/lib/analytics';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import {
@@ -269,7 +269,7 @@ function RepairContent() {
                   href="https://wa.me/917977336546"
                   target="_blank"
                   rel="nofollow noopener noreferrer"
-                  onClick={() => gaEvent('whatsapp_click', { source: 'repair_emergency' })}
+                  onClick={() => logWaClick('repair_emergency')}
                   className="py-3 px-6 rounded-xl bg-green-700 hover:bg-green-600 text-white font-bold text-sm flex items-center gap-2 transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" /> WhatsApp Tech

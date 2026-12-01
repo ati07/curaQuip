@@ -13,6 +13,7 @@ const EVENT_LABELS: Record<string, string> = {
   RENTAL_STATUS_UPDATED: 'Rental Status',
   RENTAL_EXTENDED: 'Rental Extended',
   PAYMENT_LINK_GENERATED: 'Payment Link',
+  WHATSAPP_CLICK: 'WhatsApp Click',
 };
 
 const EVENT_COLORS: Record<string, string> = {
@@ -24,6 +25,7 @@ const EVENT_COLORS: Record<string, string> = {
   RENTAL_STATUS_UPDATED: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
   RENTAL_EXTENDED: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
   PAYMENT_LINK_GENERATED: 'bg-teal-500/15 text-teal-400 border-teal-500/30',
+  WHATSAPP_CLICK: 'bg-green-500/15 text-green-400 border-green-500/30',
 };
 
 const SOURCE_STYLES = {

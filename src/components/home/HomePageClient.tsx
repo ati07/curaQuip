@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
-import { gaEvent } from '@/lib/analytics';
+import { gaEvent, logWaClick } from '@/lib/analytics';
 import ProductCard from '@/components/product/ProductCard';
 import { Product, Category, FAQItem, Banner } from '@/types';
 import {
@@ -430,7 +430,7 @@ export default function HomePageClient({
                   href="https://wa.me/917977336546"
                   target="_blank"
                   rel="nofollow noopener noreferrer"
-                  onClick={() => gaEvent('whatsapp_click', { source: 'home_emergency' })}
+                  onClick={() => logWaClick('home_emergency')}
                   className="py-3 px-6 rounded-xl bg-green-700 hover:bg-green-600 text-white font-bold text-sm flex items-center gap-2 transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" /> WhatsApp Tech
