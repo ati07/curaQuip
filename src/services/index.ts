@@ -459,4 +459,8 @@ export const CallbackRequestService = {
     await apiSend<{ success: boolean }>(`/api/callback-requests/${id}`, 'DELETE');
     return true;
   },
+
+  async resendNotification(id: string): Promise<void> {
+    await apiSend<{ success: boolean }>(`/api/callback-requests/${id}/notify`, 'POST');
+  },
 };

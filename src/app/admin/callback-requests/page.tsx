@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Loader2, Search, Phone, PhoneCall, Pencil, Trash2, X } from 'lucide-react';
+import { Loader2, Search, Phone, PhoneCall, Pencil, Trash2, X, Bell } from 'lucide-react';
 import type { CallbackRequest } from '@/types';
 import { CallbackRequestService } from '@/services';
 import { useToast } from '@/context/ToastContext';
@@ -26,6 +26,7 @@ export default function AdminCallbackRequestsPage() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [notifyingId, setNotifyingId] = useState<string | null>(null);
 
   useEffect(() => {
     CallbackRequestService.getAll()
@@ -75,6 +76,18 @@ export default function AdminCallbackRequestsPage() {
     } finally {
       setDeleting(false);
       setConfirmDeleteId(null);
+    }
+  };
+
+  const handleResendNotify = async (id: string) => {
+    setNotifyingId(id);
+    try {
+      await CallbackRequestService.resendNotification(id);
+      showToast('Notification re-sent to admin.', 'success');
+    } catch {
+      showToast('Failed to send notification.', 'error');
+    } finally {
+      setNotifyingId(null);
     }
   };
 
@@ -195,6 +208,15 @@ export default function AdminCallbackRequestsPage() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleResendNotify(r.id)}
+                        disabled={notifyingId === r.id}
+                        className="p-1.5 rounded-lg bg-slate-900 hover:bg-amber-500/15 text-slate-500 hover:text-amber-400 border border-slate-800 hover:border-amber-500/30 disabled:opacity-40"
+                        title="Re-send admin notification"
+                      >
+                        {notifyingId === r.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Bell className="w-3.5 h-3.5" />}
+                      </button>
                       <button
                         type="button"
                         onClick={() => openEdit(r)}
