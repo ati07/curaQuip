@@ -16,51 +16,54 @@ import {
   Plus,
   BookOpen,
 } from 'lucide-react';
-import { Order, RentalRecord, Product } from '@/types';
-import { OrderService, RentalService, ProductService, BlogService } from '@/services';
+import { Order, RentalRecord, Product, RepairRequest } from '@/types';
+import { OrderService, RentalService, ProductService, BlogService, RepairService } from '@/services';
 import { BarChart, DonutChart, type BarDatum } from '@/components/admin/Charts';
 
 export default function AdminDashboardPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [rentals, setRentals] = useState<RentalRecord[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [repairs, setRepairs] = useState<RepairRequest[]>([]);
   const [publishedArticles, setPublishedArticles] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const [ord, ren, pro, posts] = await Promise.all([
+      const [ord, ren, pro, posts, rep] = await Promise.all([
         OrderService.getAll(),
         RentalService.getAll(),
         ProductService.getAll(),
         BlogService.getAll(),
+        RepairService.getAll(),
       ]);
       setOrders(ord);
       setRentals(ren);
       setProducts(pro);
+      setRepairs(rep);
       setPublishedArticles(posts.filter((p) => p.status === 'published').length);
       setLoading(false);
     }
     load();
   }, []);
 
-  // Compute Revenue Split
-  const purchaseRevenue = orders.reduce((acc, o) => {
-    const buySub = o.items
+  // Revenue by stream
+  const salesRevenue = orders.reduce((acc, o) => {
+    return acc + o.items
       .filter((i) => i.orderType === 'buy')
       .reduce((sum, item) => sum + item.totalPrice, 0);
-    return acc + buySub;
   }, 0);
 
-  const rentalRevenue = orders.reduce((acc, o) => {
-    const rentSub = o.items
-      .filter((i) => i.orderType === 'rent')
-      .reduce((sum, item) => sum + item.totalPrice, 0);
-    return acc + rentSub;
-  }, 0);
+  const rentalRevenueActual = rentals
+    .filter((r) => r.status !== 'Cancelled')
+    .reduce((sum, r) => sum + (r.totalAmount || 0), 0);
 
-  const totalRevenue = purchaseRevenue + rentalRevenue;
+  const repairRevenue = repairs
+    .filter((r) => r.status !== 'Cancelled')
+    .reduce((sum, r) => sum + (r.finalCost ?? r.estimatedCost ?? 0), 0);
+
+  const totalRevenue = salesRevenue + rentalRevenueActual + repairRevenue;
 
   const activeRentals = rentals.filter((r) => r.status === 'Active');
   const expiringSoonRentals = rentals.filter((r) => r.status === 'Expiring Soon');
@@ -170,13 +173,19 @@ export default function AdminDashboardPage() {
           <div className="text-2xl font-black text-white">
             ₹{totalRevenue.toLocaleString('en-IN')}
           </div>
-          <div className="pt-2 border-t border-slate-900 text-[11px] text-slate-400 flex justify-between">
-            <span>
-              Buy: <strong className="text-white">₹{purchaseRevenue.toLocaleString('en-IN')}</strong>
-            </span>
-            <span>
-              Rent: <strong className="text-teal-400">₹{rentalRevenue.toLocaleString('en-IN')}</strong>
-            </span>
+          <div className="pt-2 border-t border-slate-900 text-[11px] text-slate-400 space-y-0.5">
+            <div className="flex justify-between">
+              <span>Sales</span>
+              <strong className="text-white">₹{salesRevenue.toLocaleString('en-IN')}</strong>
+            </div>
+            <div className="flex justify-between">
+              <span>Rental</span>
+              <strong className="text-teal-400">₹{rentalRevenueActual.toLocaleString('en-IN')}</strong>
+            </div>
+            <div className="flex justify-between">
+              <span>Repair</span>
+              <strong className="text-amber-400">₹{repairRevenue.toLocaleString('en-IN')}</strong>
+            </div>
           </div>
         </div>
 
