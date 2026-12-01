@@ -302,7 +302,7 @@ export default function AdminUsersPage() {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full my-8 text-white">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full my-8 text-white max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
               <h2 className="text-lg font-black">{editingId ? 'Edit Staff Member' : 'Add Staff Member'}</h2>
               <button onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-white">

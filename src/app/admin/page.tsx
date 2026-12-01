@@ -205,7 +205,7 @@ export default function AdminDashboardPage() {
         <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              Total Patient Orders
+              Total Sales Orders
             </span>
             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
               <ShoppingBag className="w-4 h-4" />

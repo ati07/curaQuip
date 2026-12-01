@@ -41,7 +41,7 @@ const NAV_GROUPS: {
     section: 'Operations',
     items: [
       { href: '/admin', label: 'Executive Overview', icon: LayoutDashboard, exact: true },
-      { href: '/admin/orders', label: 'Patient Orders', icon: ShoppingBag },
+      { href: '/admin/orders', label: 'Sales', icon: ShoppingBag },
       { href: '/admin/rentals', label: 'Rental Operations', icon: Sparkles },
       { href: '/admin/repairs', label: 'Repairs & Servicing', icon: Wrench },
       { href: '/admin/inventory', label: 'Fleet & Sterilization', icon: Layers },
