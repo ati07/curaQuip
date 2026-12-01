@@ -15,7 +15,7 @@ const PUBLIC_POST = new Set([
   '/api/callback-requests',
 ]);
 // GET endpoints that expose PII → restricted.
-const ADMIN_GET_PREFIXES = ['/api/customers', '/api/enquiries', '/api/notifications'];
+const ADMIN_GET_PREFIXES = ['/api/customers', '/api/enquiries', '/api/notifications', '/api/activity-logs'];
 const AUTH_GET_PREFIXES = ['/api/orders', '/api/rentals', '/api/repairs'];
 // Public GET exceptions that would otherwise be caught by a broader prefix
 // above. The repair tracker returns a single PII-trimmed ticket to guests.

@@ -1,6 +1,7 @@
 import { orderRepo } from '@/lib/repositories';
 import { handle, created, ok } from '@/lib/api-helpers';
 import { getSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-log';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,5 +23,15 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  return handle(async () => created(await orderRepo.create(await req.json())));
+  return handle(async () => {
+    const body = await req.json();
+    const order = await orderRepo.create(body);
+    logActivity({
+      event: 'ORDER_PLACED',
+      source: 'website',
+      message: `Order ${order.orderNumber} placed by ${order.customerName || order.customerEmail || 'customer'} — ₹${order.total ?? order.totalAmount ?? 0}`,
+      metadata: { orderId: order.id, orderNumber: order.orderNumber, total: order.total ?? order.totalAmount ?? 0 },
+    });
+    return created(order);
+  });
 }

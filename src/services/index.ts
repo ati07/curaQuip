@@ -464,3 +464,24 @@ export const CallbackRequestService = {
     await apiSend<{ success: boolean }>(`/api/callback-requests/${id}/notify`, 'POST');
   },
 };
+
+// ---------------- ACTIVITY LOGS ----------------
+export interface ActivityLogEntry {
+  id: string;
+  event: string;
+  source: string;
+  actorName: string | null;
+  message: string;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export const ActivityLogService = {
+  async getAll(opts?: { source?: string; event?: string; limit?: number }): Promise<ActivityLogEntry[]> {
+    const params = new URLSearchParams();
+    if (opts?.source) params.set('source', opts.source);
+    if (opts?.event) params.set('event', opts.event);
+    if (opts?.limit) params.set('limit', String(opts.limit));
+    return apiGet<ActivityLogEntry[]>(`/api/activity-logs?${params.toString()}`);
+  },
+};

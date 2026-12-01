@@ -31,6 +31,7 @@ import {
   PhoneCall,
   Radio,
   BarChart2,
+  Activity,
 } from 'lucide-react';
 
 const NAV_GROUPS: {
@@ -82,6 +83,7 @@ const NAV_GROUPS: {
     items: [
       { href: '/admin/customers', label: 'Customer Directory', icon: Users },
       { href: '/admin/users', label: 'Staff & Roles', icon: UserCog, adminOnly: true },
+      { href: '/admin/logs', label: 'Activity Logs', icon: Activity, adminOnly: true },
       { href: '/admin/settings', label: 'Settings', icon: Settings },
     ],
   },

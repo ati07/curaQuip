@@ -3,6 +3,8 @@ import { repairRepo } from '@/lib/repositories';
 import { createPaymentLink } from '@/lib/razorpay';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 import { siteUrl } from '@/lib/email';
+import { getSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-log';
 
 // Razorpay REST requires the Node.js runtime.
 export const runtime = 'nodejs';
@@ -63,6 +65,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       linkId: link.id,
       url: link.short_url,
       amount: amountRupees,
+    });
+
+    const session = await getSession();
+    logActivity({
+      event: 'PAYMENT_LINK_GENERATED',
+      source: 'dashboard',
+      actorName: session?.name,
+      message: `Payment link generated for repair ${repair.ticketNumber} — ₹${amountRupees}`,
+      metadata: { repairId: repair.id, ticketNumber: repair.ticketNumber, amountRupees, linkId: link.id },
     });
 
     return NextResponse.json({ shortUrl: link.short_url, status: link.status });

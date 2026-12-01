@@ -1,0 +1,11 @@
+.env
+*.json
+*.key
+credentials/
+secrets/
+reports/*
+!reports/.gitkeep
+__pycache__/
+.venv/
+venv/
+*.pyc

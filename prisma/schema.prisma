@@ -288,6 +288,23 @@ model OtpCode {
   @@index([phone])
 }
 
+// Persistent audit trail — every significant event from both the customer-facing
+// website and the admin dashboard. Written fire-and-forget (never blocks the
+// originating request) and read by the admin logs page.
+model ActivityLog {
+  id        String   @id @default(cuid())
+  event     String   // e.g. 'CALLBACK_REQUEST', 'ORDER_PLACED', 'STATUS_UPDATED'
+  source    String   // 'website' | 'dashboard'
+  actorName String?  // admin name for dashboard actions; null for website events
+  message   String   // human-readable one-liner
+  metadata  Json?    // structured context (ids, amounts, old/new status, etc.)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([source])
+  @@index([event])
+}
+
 // One-time tokens for email verification and password reset. Only the SHA-256
 // hash of the token is stored; the raw token is emailed and never persisted.
 model VerificationToken {

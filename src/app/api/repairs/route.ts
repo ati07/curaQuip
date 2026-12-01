@@ -1,6 +1,7 @@
 import { repairRepo } from '@/lib/repositories';
 import { handle, created, ok, unauthorized } from '@/lib/api-helpers';
 import { getSession } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-log';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,14 @@ export async function POST(req: Request) {
     if (session.role !== 'ADMIN' && session.role !== 'STAFF') {
       body.customerEmail = session.email ?? '';
     }
-    return created(await repairRepo.create(body));
+    const repair = await repairRepo.create(body);
+    logActivity({
+      event: 'REPAIR_BOOKED',
+      source: session.role === 'ADMIN' || session.role === 'STAFF' ? 'dashboard' : 'website',
+      actorName: session.role === 'ADMIN' || session.role === 'STAFF' ? session.name : undefined,
+      message: `Repair ${repair.ticketNumber} booked — ${repair.equipmentType} for ${repair.customerName || repair.customerEmail || 'customer'}`,
+      metadata: { repairId: repair.id, ticketNumber: repair.ticketNumber, equipmentType: repair.equipmentType },
+    });
+    return created(repair);
   });
 }
