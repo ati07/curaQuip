@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { handle, badRequest } from '@/lib/api-helpers';
 import { logActivity } from '@/lib/activity-log';
+import { getGeoFromRequest } from '@/lib/geo';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,11 +33,12 @@ export async function POST(req: Request) {
     const page = body.page ? String(body.page).slice(0, 200) : undefined;
     if (!source) return badRequest('source is required');
 
+    const geo = getGeoFromRequest(req);
     logActivity({
       event: 'WHATSAPP_CLICK',
       source: 'website',
       message: `WhatsApp clicked — ${source}${page ? ` (${page})` : ''}`,
-      metadata: { source, page: page ?? null },
+      metadata: { source, page: page ?? null, ...geo },
     });
 
     return { ok: true };

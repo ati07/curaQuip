@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Activity, Globe, LayoutDashboard, Search, RefreshCw, Loader2 } from 'lucide-react';
+import { Activity, Globe, LayoutDashboard, Search, RefreshCw, Loader2, MapPin } from 'lucide-react';
 import { ActivityLogService, type ActivityLogEntry } from '@/services';
 
 const EVENT_LABELS: Record<string, string> = {
@@ -179,6 +179,7 @@ export default function AdminLogsPage() {
                 <th className="px-4 py-3 text-left">Source</th>
                 <th className="px-4 py-3 text-left">Event</th>
                 <th className="px-4 py-3 text-left">Message</th>
+                <th className="px-4 py-3 text-left hidden lg:table-cell">Location</th>
                 <th className="px-4 py-3 text-left hidden md:table-cell">Actor</th>
               </tr>
             </thead>
@@ -202,6 +203,20 @@ export default function AdminLogsPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-slate-300 max-w-xs truncate">{log.message}</td>
+                  <td className="px-4 py-3 hidden lg:table-cell">
+                    {(() => {
+                      const m = log.metadata as Record<string, string> | null;
+                      const city = m?.city;
+                      const country = m?.country;
+                      if (!city && !country) return <span className="text-slate-700">—</span>;
+                      return (
+                        <span className="inline-flex items-center gap-1 text-slate-400 text-[11px]">
+                          <MapPin className="w-3 h-3 text-slate-600 shrink-0" />
+                          {[city, country].filter(Boolean).join(', ')}
+                        </span>
+                      );
+                    })()}
+                  </td>
                   <td className="px-4 py-3 text-slate-500 hidden md:table-cell">
                     {log.actorName ?? <span className="text-slate-700">—</span>}
                   </td>
