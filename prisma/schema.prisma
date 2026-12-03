@@ -87,6 +87,18 @@ model Rental {
   @@index([isMockData])
 }
 
+model FollowUp {
+  id        String   @id
+  phone     String   @unique
+  status    String   @default("Pending")
+  isDeleted Boolean  @default(false)
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isDeleted])
+}
+
 model Customer {
   id         String   @id
   email      String?

@@ -320,6 +320,27 @@ export interface RentalRecord {
   }[];
 }
 
+export type FollowUpStatus =
+  | 'Pending'
+  | 'Follow Up'
+  | 'Contacted'
+  | 'Active'
+  | 'Converted'
+  | 'Not Interested';
+
+export interface FollowUpRecord {
+  id: string;
+  phone: string;
+  name: string;
+  email?: string;
+  status: FollowUpStatus;
+  notes?: string;
+  followUpDate?: string;
+  isManual: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 export interface Customer {
   id: string;
   name: string;

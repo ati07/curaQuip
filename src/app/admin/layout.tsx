@@ -82,6 +82,7 @@ const NAV_GROUPS: {
   {
     section: 'People & System',
     items: [
+      { href: '/admin/followups', label: 'Follow-up Directory', icon: UserCog },
       { href: '/admin/customers', label: 'Customer Directory', icon: Users },
       { href: '/admin/users', label: 'Staff & Roles', icon: UserCog, adminOnly: true },
       { href: '/admin/logs', label: 'Activity Logs', icon: Activity, adminOnly: true },

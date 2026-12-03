@@ -31,6 +31,8 @@ import type {
   CallbackRequest,
   MarqueeItem,
   RepairGalleryItem,
+  FollowUpRecord,
+  FollowUpStatus,
 } from '@/types';
 import type { Prisma } from '@prisma/client';
 
@@ -1402,6 +1404,79 @@ export const repairGalleryRepo = {
 
   async delete(id: string): Promise<boolean> {
     await prisma.repairGallery.delete({ where: { id } }).catch(() => null);
+    return true;
+  },
+};
+
+// ---------------- FOLLOW-UPS ----------------
+export const followUpRepo = {
+  async getAll(): Promise<FollowUpRecord[]> {
+    const rows = await prisma.followUp.findMany({
+      where: { isDeleted: false },
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((r) => r.data as unknown as FollowUpRecord);
+  },
+
+  async upsertByPhone(phone: string, updates: Partial<FollowUpRecord>): Promise<FollowUpRecord> {
+    const existing = await prisma.followUp.findUnique({ where: { phone } });
+    const now = new Date().toISOString();
+    if (existing) {
+      const record: FollowUpRecord = {
+        ...(existing.data as unknown as FollowUpRecord),
+        ...updates,
+        updatedAt: now,
+      };
+      await prisma.followUp.update({
+        where: { phone },
+        data: { status: record.status, data: json(record) },
+      });
+      return record;
+    }
+    const record: FollowUpRecord = {
+      id: `fu-${Date.now()}`,
+      phone,
+      name: updates.name ?? phone,
+      status: 'Pending',
+      isManual: false,
+      createdAt: now,
+      ...updates,
+    };
+    await prisma.followUp.create({
+      data: { id: record.id, phone, status: record.status, isDeleted: false, data: json(record) },
+    });
+    return record;
+  },
+
+  async create(input: Omit<FollowUpRecord, 'id' | 'createdAt'>): Promise<FollowUpRecord> {
+    const record: FollowUpRecord = {
+      ...input,
+      id: `fu-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+    };
+    await prisma.followUp.create({
+      data: { id: record.id, phone: record.phone, status: record.status, isDeleted: false, data: json(record) },
+    });
+    return record;
+  },
+
+  async update(id: string, updates: Partial<FollowUpRecord>): Promise<FollowUpRecord | null> {
+    const existing = await prisma.followUp.findUnique({ where: { id } });
+    if (!existing) return null;
+    const record: FollowUpRecord = {
+      ...(existing.data as unknown as FollowUpRecord),
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+    await prisma.followUp.update({
+      where: { id },
+      data: { status: record.status, data: json(record) },
+    });
+    return record;
+  },
+
+  async delete(id: string): Promise<boolean> {
+    await prisma.followUp.update({ where: { id }, data: { isDeleted: true } }).catch(() => null);
     return true;
   },
 };

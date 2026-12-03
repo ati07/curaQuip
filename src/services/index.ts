@@ -27,6 +27,7 @@ import {
   CallbackRequest,
   MarqueeItem,
   RepairGalleryItem,
+  FollowUpRecord,
 } from '@/types';
 
 async function apiGet<T>(path: string): Promise<T> {
@@ -483,5 +484,24 @@ export const ActivityLogService = {
     if (opts?.event) params.set('event', opts.event);
     if (opts?.limit) params.set('limit', String(opts.limit));
     return apiGet<ActivityLogEntry[]>(`/api/activity-logs?${params.toString()}`);
+  },
+};
+
+// ---------------- FOLLOW-UP SERVICE ----------------
+export const FollowUpService = {
+  async getAll(): Promise<FollowUpRecord[]> {
+    return apiGet<FollowUpRecord[]>('/api/followups');
+  },
+  async create(input: Omit<FollowUpRecord, 'id' | 'createdAt'>): Promise<FollowUpRecord> {
+    return apiSend<FollowUpRecord>('/api/followups', 'POST', input);
+  },
+  async upsertByPhone(phone: string, updates: Partial<FollowUpRecord>): Promise<FollowUpRecord> {
+    return apiSend<FollowUpRecord>('/api/followups/upsert', 'POST', { phone, ...updates });
+  },
+  async update(id: string, updates: Partial<FollowUpRecord>): Promise<FollowUpRecord> {
+    return apiSend<FollowUpRecord>(`/api/followups/${id}`, 'PATCH', updates);
+  },
+  async delete(id: string): Promise<void> {
+    return apiSend<void>(`/api/followups/${id}`, 'DELETE');
   },
 };
