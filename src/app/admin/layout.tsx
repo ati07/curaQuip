@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import NotificationBell from './NotificationBell';
+import FaviconNotifier from '@/components/admin/FaviconNotifier';
 import {
   LayoutDashboard,
   Package,
@@ -105,6 +106,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="min-h-screen flex bg-slate-900 text-slate-100">
+      <FaviconNotifier />
       {/* Sidebar */}
       <aside className="w-64 bg-slate-950 border-r border-slate-800 flex-col justify-between shrink-0 hidden md:flex h-screen sticky top-0">
         <div className="flex-1 min-h-0 flex flex-col">
