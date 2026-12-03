@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Users, Plus, Search, X, Pencil, Trash2, Phone, Mail,
-  ShoppingBag, Sparkles, Wrench, UserPlus, CalendarClock,
+  Users, Search, X, Pencil, Trash2, Phone, Mail,
+  ShoppingBag, Sparkles, Wrench, UserPlus, CalendarClock, FileDown,
 } from 'lucide-react';
 import { FollowUpRecord, FollowUpStatus, RentalRecord, RepairRequest, Order } from '@/types';
 import { FollowUpService, RentalService, RepairService, OrderService } from '@/services';
@@ -280,6 +280,35 @@ export default function FollowUpsPage() {
     }
   };
 
+  const exportCSV = () => {
+    const headers = [
+      'Name', 'Phone', 'Email', 'Status', 'Follow-up Date', 'Notes',
+      'Rentals', 'Repairs', 'Sales', 'Last Activity',
+    ];
+    const rows = filtered.map((c) => [
+      c.name,
+      c.phone,
+      c.email ?? '',
+      c.status,
+      c.followUpDate ?? '',
+      c.notes ?? '',
+      c.rentals.length,
+      c.repairs.length,
+      c.orders.length,
+      c.lastActivity,
+    ]);
+    const csv = [headers, ...rows]
+      .map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `followup-customers-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: customers.length };
     for (const c of customers) counts[c.status] = (counts[c.status] ?? 0) + 1;
@@ -299,13 +328,23 @@ export default function FollowUpsPage() {
             Unified view of all customers — rentals, repairs, sales, and pending leads.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowCreate(true)}
-          className="self-start sm:self-auto flex items-center gap-1.5 py-2 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors"
-        >
-          <UserPlus className="w-3.5 h-3.5" /> Add Customer
-        </button>
+        <div className="flex gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={exportCSV}
+            disabled={filtered.length === 0}
+            className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-xs font-bold border border-slate-700 transition-colors"
+          >
+            <FileDown className="w-3.5 h-3.5" /> Export Excel
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCreate(true)}
+            className="flex items-center gap-1.5 py-2 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition-colors"
+          >
+            <UserPlus className="w-3.5 h-3.5" /> Add Customer
+          </button>
+        </div>
       </div>
 
       {/* Status filter chips */}
