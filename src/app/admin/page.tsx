@@ -59,6 +59,13 @@ export default function AdminDashboardPage() {
     .filter((r) => r.status !== 'Cancelled')
     .reduce((sum, r) => sum + (r.totalAmount || 0), 0);
 
+  const completedRentals = rentals.filter(
+    (r) => r.status === 'Completed' || r.status === 'Returned'
+  );
+  const completedRentalRevenue = completedRentals.reduce(
+    (sum, r) => sum + (r.totalAmount || 0), 0
+  );
+
   const repairRevenue = repairs
     .filter((r) => r.status !== 'Cancelled')
     .reduce((sum, r) => sum + (r.finalCost ?? r.estimatedCost ?? 0), 0);
@@ -181,6 +188,10 @@ export default function AdminDashboardPage() {
             <div className="flex justify-between">
               <span>Rental</span>
               <strong className="text-teal-400">₹{rentalRevenueActual.toLocaleString('en-IN')}</strong>
+            </div>
+            <div className="flex justify-between text-[10px] pl-2 text-slate-500">
+              <span>↳ Completed ({completedRentals.length})</span>
+              <span className="text-teal-600">₹{completedRentalRevenue.toLocaleString('en-IN')}</span>
             </div>
             <div className="flex justify-between">
               <span>Repair</span>

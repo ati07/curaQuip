@@ -277,7 +277,7 @@ export default function AdminRentalsPage() {
     const headers = [
       'Rental ID', 'Order ID', 'Customer Name', 'Phone', 'Patient Phone', 'Email',
       'Product', 'Delivery Address', 'Start Date', 'End Date', 'Duration',
-      'Monthly Amount (INR)', 'Total Amount (INR)', 'Security Deposit (INR)', 'Deposit Status',
+      'Monthly Amount (INR)', 'Final Total Cost (INR)', 'Security Deposit (INR)', 'Deposit Status',
       'Status', 'Notes',
     ];
     const rows = filtered.map((r) => [
@@ -411,6 +411,13 @@ export default function AdminRentalsPage() {
                   </div>
                   <div className="text-[10px] text-slate-400">
                     Deposit: ₹{rental.securityDeposit.toLocaleString('en-IN')} ({rental.depositRefundStatus})
+                  </div>
+                  <div className={`text-[11px] font-bold mt-1 ${
+                    rental.status === 'Completed' || rental.status === 'Returned'
+                      ? 'text-teal-400'
+                      : 'text-slate-300'
+                  }`}>
+                    Total: ₹{rental.totalAmount.toLocaleString('en-IN')}
                   </div>
                 </td>
                 <td className="p-4">
