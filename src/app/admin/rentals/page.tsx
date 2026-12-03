@@ -168,7 +168,7 @@ export default function AdminRentalsPage() {
     setCreating(true);
     try {
       const monthly = Number(monthlyAmount);
-      const deposit = Number(securityDeposit) || Math.round(monthly * 0.5);
+      const deposit = Number(securityDeposit) || 0;
       const total = createForm.manualTotal && createForm.totalAmountOverride !== ''
         ? Number(createForm.totalAmountOverride)
         : calcRentalTotal(startDate, endDate, createForm.duration, monthly);
@@ -900,7 +900,7 @@ export default function AdminRentalsPage() {
                     <label className="block font-bold text-slate-300 mb-1">Security Deposit (₹)</label>
                     <input type="number" value={createForm.securityDeposit}
                       onChange={(e) => setCreateForm((f) => ({ ...f, securityDeposit: e.target.value ? Number(e.target.value) : '' }))}
-                      placeholder="Defaults to 50%"
+                      placeholder="optional"
                       className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
                   </div>
                 </div>
