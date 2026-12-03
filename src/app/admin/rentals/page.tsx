@@ -24,6 +24,24 @@ import { RentalRecord, RentalStatus, RentalDuration } from '@/types';
 import { RentalService } from '@/services';
 import { useToast } from '@/context/ToastContext';
 
+function calcRentalTotal(startDate: string, endDate: string, duration: RentalDuration, rate: number): number {
+  const ms = new Date(endDate).getTime() - new Date(startDate).getTime();
+  const days = Math.max(1, Math.round(ms / (24 * 60 * 60 * 1000)));
+  switch (duration) {
+    case 'daily':       return rate * days;
+    case 'weekly':      return rate * Math.max(1, Math.round(days / 7));
+    case 'threeMonths': return rate * Math.max(1, Math.round(days / 90));
+    case 'sixMonths':   return rate * Math.max(1, Math.round(days / 180));
+    case 'yearly':      return rate * Math.max(1, Math.round(days / 365));
+    default:            return rate * Math.max(1, Math.round(days / 30));
+  }
+}
+
+const RATE_LABEL: Record<RentalDuration, string> = {
+  daily: '/day', weekly: '/wk', monthly: '/mo',
+  threeMonths: '/3mo', sixMonths: '/6mo', yearly: '/yr',
+};
+
 export default function AdminRentalsPage() {
   const { showToast } = useToast();
   const [rentals, setRentals] = useState<RentalRecord[]>([]);
@@ -41,6 +59,8 @@ export default function AdminRentalsPage() {
     startDate: '', endDate: '', duration: 'monthly' as RentalDuration,
     monthlyAmount: '' as number | '', securityDeposit: '' as number | '',
     notes: '',
+    manualTotal: false,
+    totalAmountOverride: '' as number | '',
   });
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -116,6 +136,8 @@ export default function AdminRentalsPage() {
     securityDeposit: '' as number | '',
     status: 'Booked' as RentalStatus,
     notes: '',
+    manualTotal: false,
+    totalAmountOverride: '' as number | '',
   });
 
   const resetCreateForm = () =>
@@ -133,6 +155,8 @@ export default function AdminRentalsPage() {
       securityDeposit: '',
       status: 'Booked',
       notes: '',
+      manualTotal: false,
+      totalAmountOverride: '',
     });
 
   const handleCreateRental = async () => {
@@ -145,8 +169,9 @@ export default function AdminRentalsPage() {
     try {
       const monthly = Number(monthlyAmount);
       const deposit = Number(securityDeposit) || Math.round(monthly * 0.5);
-      const ms = new Date(endDate).getTime() - new Date(startDate).getTime();
-      const months = Math.max(1, Math.round(ms / (30 * 24 * 60 * 60 * 1000)));
+      const total = createForm.manualTotal && createForm.totalAmountOverride !== ''
+        ? Number(createForm.totalAmountOverride)
+        : calcRentalTotal(startDate, endDate, createForm.duration, monthly);
       const ts = Date.now();
       await RentalService.create({
         orderId: `manual-${ts}`,
@@ -162,7 +187,7 @@ export default function AdminRentalsPage() {
         endDate,
         duration: createForm.duration,
         monthlyAmount: monthly,
-        totalAmount: monthly * months,
+        totalAmount: total,
         securityDeposit: deposit,
         depositRefundStatus: 'Held in Escrow',
         status: createForm.status,
@@ -214,6 +239,8 @@ export default function AdminRentalsPage() {
       monthlyAmount: rental.monthlyAmount,
       securityDeposit: rental.securityDeposit,
       notes: rental.notes || '',
+      manualTotal: false,
+      totalAmountOverride: rental.totalAmount,
     });
   };
 
@@ -222,8 +249,9 @@ export default function AdminRentalsPage() {
     setSavingEdit(true);
     try {
       const monthly = Number(editForm.monthlyAmount) || editRental.monthlyAmount;
-      const ms = new Date(editForm.endDate).getTime() - new Date(editForm.startDate).getTime();
-      const months = Math.max(1, Math.round(ms / (30 * 24 * 60 * 60 * 1000)));
+      const total = editForm.manualTotal && editForm.totalAmountOverride !== ''
+        ? Number(editForm.totalAmountOverride)
+        : calcRentalTotal(editForm.startDate, editForm.endDate, editForm.duration, monthly);
       const updated = await RentalService.update(editRental.id, {
         customerName: editForm.customerName,
         customerPhone: editForm.customerPhone,
@@ -235,7 +263,7 @@ export default function AdminRentalsPage() {
         endDate: editForm.endDate,
         duration: editForm.duration,
         monthlyAmount: monthly,
-        totalAmount: monthly * months,
+        totalAmount: total,
         securityDeposit: Number(editForm.securityDeposit) || editRental.securityDeposit,
         notes: editForm.notes || undefined,
       });
@@ -407,7 +435,7 @@ export default function AdminRentalsPage() {
                 </td>
                 <td className="p-4">
                   <div className="font-bold text-white">
-                    ₹{rental.monthlyAmount.toLocaleString('en-IN')}/mo
+                    ₹{rental.monthlyAmount.toLocaleString('en-IN')}{RATE_LABEL[rental.duration] ?? '/mo'}
                   </div>
                   <div className="text-[10px] text-slate-400">
                     Deposit: ₹{rental.securityDeposit.toLocaleString('en-IN')} ({rental.depositRefundStatus})
@@ -710,7 +738,9 @@ export default function AdminRentalsPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block font-bold text-slate-300 mb-1">Monthly Amount (₹)</label>
+                    <label className="block font-bold text-slate-300 mb-1">
+                      Rate (₹{RATE_LABEL[editForm.duration]})
+                    </label>
                     <input type="number" value={editForm.monthlyAmount} onChange={(e) => setEditForm((f) => ({ ...f, monthlyAmount: e.target.value !== '' ? Number(e.target.value) : '' }))}
                       className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
                   </div>
@@ -719,6 +749,26 @@ export default function AdminRentalsPage() {
                     <input type="number" value={editForm.securityDeposit} onChange={(e) => setEditForm((f) => ({ ...f, securityDeposit: e.target.value !== '' ? Number(e.target.value) : '' }))}
                       className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
                   </div>
+                </div>
+                <div>
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={editForm.manualTotal}
+                      onChange={(e) => setEditForm((f) => ({ ...f, manualTotal: e.target.checked }))}
+                      className="w-3.5 h-3.5 accent-teal-500"
+                    />
+                    <span className="font-bold text-slate-300">Set total amount manually</span>
+                  </label>
+                  {editForm.manualTotal && (
+                    <input
+                      type="number"
+                      value={editForm.totalAmountOverride}
+                      onChange={(e) => setEditForm((f) => ({ ...f, totalAmountOverride: e.target.value !== '' ? Number(e.target.value) : '' }))}
+                      placeholder="Enter exact total (₹)"
+                      className="mt-1.5 w-full py-2 px-3 rounded-xl bg-slate-950 border border-teal-500 text-white text-xs focus:border-teal-400 focus:outline-none"
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -838,7 +888,9 @@ export default function AdminRentalsPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block font-bold text-slate-300 mb-1">Monthly Amount (₹) <span className="text-rose-400">*</span></label>
+                    <label className="block font-bold text-slate-300 mb-1">
+                      Rate (₹{RATE_LABEL[createForm.duration]}) <span className="text-rose-400">*</span>
+                    </label>
                     <input type="number" value={createForm.monthlyAmount}
                       onChange={(e) => setCreateForm((f) => ({ ...f, monthlyAmount: e.target.value ? Number(e.target.value) : '' }))}
                       placeholder="e.g. 3000"
@@ -851,6 +903,26 @@ export default function AdminRentalsPage() {
                       placeholder="Defaults to 50%"
                       className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
                   </div>
+                </div>
+                <div>
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={createForm.manualTotal}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, manualTotal: e.target.checked }))}
+                      className="w-3.5 h-3.5 accent-teal-500"
+                    />
+                    <span className="font-bold text-slate-300">Set total amount manually</span>
+                  </label>
+                  {createForm.manualTotal && (
+                    <input
+                      type="number"
+                      value={createForm.totalAmountOverride}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, totalAmountOverride: e.target.value ? Number(e.target.value) : '' }))}
+                      placeholder="Enter exact total (₹)"
+                      className="mt-1.5 w-full py-2 px-3 rounded-xl bg-slate-950 border border-teal-500 text-white text-xs focus:border-teal-400 focus:outline-none"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="block font-bold text-slate-300 mb-1">Initial Status</label>
@@ -876,10 +948,12 @@ export default function AdminRentalsPage() {
 
             {createForm.monthlyAmount && createForm.startDate && createForm.endDate && (
               <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs flex justify-between font-bold text-white">
-                <span className="text-slate-400">Estimated Total:</span>
+                <span className="text-slate-400">{createForm.manualTotal ? 'Total (manual):' : 'Estimated Total:'}</span>
                 <span className="text-teal-400">
-                  ₹{(Number(createForm.monthlyAmount) *
-                    Math.max(1, Math.round((new Date(createForm.endDate).getTime() - new Date(createForm.startDate).getTime()) / (30 * 24 * 60 * 60 * 1000)))
+                  ₹{(
+                    createForm.manualTotal && createForm.totalAmountOverride !== ''
+                      ? Number(createForm.totalAmountOverride)
+                      : calcRentalTotal(createForm.startDate, createForm.endDate, createForm.duration, Number(createForm.monthlyAmount))
                   ).toLocaleString('en-IN')}
                 </span>
               </div>
