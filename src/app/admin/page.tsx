@@ -48,29 +48,45 @@ export default function AdminDashboardPage() {
     load();
   }, []);
 
-  // Revenue by stream
-  const salesRevenue = orders.reduce((acc, o) => {
-    return acc + o.items
-      .filter((i) => i.orderType === 'buy')
-      .reduce((sum, item) => sum + item.totalPrice, 0);
-  }, 0);
+  // ---- Revenue: Sales ----
+  const salesTotal = orders
+    .filter((o) => o.paymentStatus !== 'Cancelled')
+    .reduce((sum, o) => sum + (o.totalAmount ?? o.total ?? 0), 0);
+  const salesPaid = orders
+    .filter((o) => String(o.paymentStatus).toLowerCase() === 'paid' || o.paymentLinkStatus === 'Paid')
+    .reduce((sum, o) => sum + (o.totalAmount ?? o.total ?? 0), 0);
+  const salesPending = orders
+    .filter((o) => String(o.paymentStatus).toLowerCase() === 'pending')
+    .reduce((sum, o) => sum + (o.totalAmount ?? o.total ?? 0), 0);
 
-  const rentalRevenueActual = rentals
-    .filter((r) => r.status !== 'Cancelled')
-    .reduce((sum, r) => sum + (r.totalAmount || 0), 0);
+  // ---- Revenue: Rentals ----
+  const rentalTotal = rentals
+    .filter((r) => r.rentalPaymentStatus !== 'Cancelled')
+    .reduce((sum, r) => sum + (r.totalAmount ?? 0), 0);
+  const rentalPaid = rentals
+    .filter((r) => r.rentalPaymentStatus === 'Paid')
+    .reduce((sum, r) => sum + (r.paymentAmount ?? r.totalAmount ?? 0), 0);
+  const rentalPending = rentals
+    .filter((r) => (r.rentalPaymentStatus ?? 'Pending') === 'Pending')
+    .reduce((sum, r) => sum + (r.paymentAmount ?? r.totalAmount ?? 0), 0);
 
-  const completedRentals = rentals.filter(
-    (r) => r.status === 'Completed' || r.status === 'Returned'
-  );
-  const completedRentalRevenue = completedRentals.reduce(
-    (sum, r) => sum + (r.totalAmount || 0), 0
-  );
-
-  const repairRevenue = repairs
-    .filter((r) => r.status !== 'Cancelled')
+  // ---- Revenue: Repairs ----
+  const repairTotal = repairs
+    .filter((r) => r.repairPaymentStatus !== 'Cancelled' && r.status !== 'Cancelled')
+    .reduce((sum, r) => sum + (r.finalCost ?? r.estimatedCost ?? 0), 0);
+  const repairPaid = repairs
+    .filter((r) => r.repairPaymentStatus === 'Paid')
+    .reduce((sum, r) => sum + (r.paymentAmount ?? r.finalCost ?? r.estimatedCost ?? 0), 0);
+  const repairPending = repairs
+    .filter((r) => (r.repairPaymentStatus ?? 'Pending') === 'Pending' && r.status !== 'Cancelled')
     .reduce((sum, r) => sum + (r.finalCost ?? r.estimatedCost ?? 0), 0);
 
-  const totalRevenue = salesRevenue + rentalRevenueActual + repairRevenue;
+  const totalRevenue = salesTotal + rentalTotal + repairTotal;
+  const totalPaid = salesPaid + rentalPaid + repairPaid;
+  const totalPending = salesPending + rentalPending + repairPending;
+
+  const completedRentals = rentals.filter((r) => r.status === 'Completed' || r.status === 'Returned');
+  const completedRentalRevenue = completedRentals.reduce((sum, r) => sum + (r.totalAmount || 0), 0);
 
   const activeRentals = rentals.filter((r) => r.status === 'Active');
   const expiringSoonRentals = rentals.filter((r) => r.status === 'Expiring Soon');
@@ -167,7 +183,7 @@ export default function AdminDashboardPage() {
 
       {/* Metric Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Revenue with Split */}
+        {/* Total Revenue with Paid/Pending split */}
         <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
@@ -180,22 +196,18 @@ export default function AdminDashboardPage() {
           <div className="text-2xl font-black text-white">
             ₹{totalRevenue.toLocaleString('en-IN')}
           </div>
-          <div className="pt-2 border-t border-slate-900 text-[11px] text-slate-400 space-y-0.5">
+          <div className="pt-2 border-t border-slate-900 text-[11px] space-y-0.5">
             <div className="flex justify-between">
-              <span>Sales</span>
-              <strong className="text-white">₹{salesRevenue.toLocaleString('en-IN')}</strong>
+              <span className="text-emerald-400">✓ Collected</span>
+              <strong className="text-emerald-400">₹{totalPaid.toLocaleString('en-IN')}</strong>
             </div>
             <div className="flex justify-between">
-              <span>Rental</span>
-              <strong className="text-teal-400">₹{rentalRevenueActual.toLocaleString('en-IN')}</strong>
+              <span className="text-amber-400">⏳ Pending</span>
+              <strong className="text-amber-400">₹{totalPending.toLocaleString('en-IN')}</strong>
             </div>
-            <div className="flex justify-between text-[10px] pl-2 text-slate-500">
-              <span>↳ Completed ({completedRentals.length})</span>
-              <span className="text-teal-600">₹{completedRentalRevenue.toLocaleString('en-IN')}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Repair</span>
-              <strong className="text-amber-400">₹{repairRevenue.toLocaleString('en-IN')}</strong>
+            <div className="flex justify-between text-slate-500 text-[10px] pt-0.5 border-t border-slate-900">
+              <span>Rentals completed ({completedRentals.length})</span>
+              <span>₹{completedRentalRevenue.toLocaleString('en-IN')}</span>
             </div>
           </div>
         </div>
@@ -253,6 +265,114 @@ export default function AdminDashboardPage() {
           <div className="text-2xl font-black text-white">{utilizationRate}%</div>
           <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
             <div className="bg-teal-400 h-full rounded-full" style={{ width: `${utilizationRate}%` }} />
+          </div>
+        </div>
+      </div>
+
+      {/* Revenue Breakdown: Sales / Rentals / Repairs */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Sales */}
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Sales</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+              <ShoppingBag className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-black text-white">₹{salesTotal.toLocaleString('en-IN')}</div>
+          <div className="pt-2 border-t border-slate-900 text-[11px] space-y-1">
+            <div className="flex justify-between items-center">
+              <span className="flex items-center gap-1 text-emerald-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" /> Paid
+              </span>
+              <strong className="text-emerald-400">₹{salesPaid.toLocaleString('en-IN')}</strong>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="flex items-center gap-1 text-amber-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" /> Pending
+              </span>
+              <strong className="text-amber-400">₹{salesPending.toLocaleString('en-IN')}</strong>
+            </div>
+            <div className="pt-1">
+              <div className="w-full bg-slate-800 rounded-full h-1 overflow-hidden flex">
+                {salesTotal > 0 && (
+                  <>
+                    <div className="bg-emerald-500 h-full" style={{ width: `${Math.round((salesPaid / salesTotal) * 100)}%` }} />
+                    <div className="bg-amber-500 h-full" style={{ width: `${Math.round((salesPending / salesTotal) * 100)}%` }} />
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Rentals */}
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Rentals</span>
+            <div className="w-8 h-8 rounded-lg bg-teal-500/10 text-teal-400 flex items-center justify-center">
+              <Sparkles className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-black text-white">₹{rentalTotal.toLocaleString('en-IN')}</div>
+          <div className="pt-2 border-t border-slate-900 text-[11px] space-y-1">
+            <div className="flex justify-between items-center">
+              <span className="flex items-center gap-1 text-emerald-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" /> Paid
+              </span>
+              <strong className="text-emerald-400">₹{rentalPaid.toLocaleString('en-IN')}</strong>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="flex items-center gap-1 text-amber-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" /> Pending
+              </span>
+              <strong className="text-amber-400">₹{rentalPending.toLocaleString('en-IN')}</strong>
+            </div>
+            <div className="pt-1">
+              <div className="w-full bg-slate-800 rounded-full h-1 overflow-hidden flex">
+                {rentalTotal > 0 && (
+                  <>
+                    <div className="bg-emerald-500 h-full" style={{ width: `${Math.round((rentalPaid / rentalTotal) * 100)}%` }} />
+                    <div className="bg-amber-500 h-full" style={{ width: `${Math.round((rentalPending / rentalTotal) * 100)}%` }} />
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Repairs */}
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Repairs</span>
+            <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
+              <TrendingUp className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-black text-white">₹{repairTotal.toLocaleString('en-IN')}</div>
+          <div className="pt-2 border-t border-slate-900 text-[11px] space-y-1">
+            <div className="flex justify-between items-center">
+              <span className="flex items-center gap-1 text-emerald-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" /> Paid
+              </span>
+              <strong className="text-emerald-400">₹{repairPaid.toLocaleString('en-IN')}</strong>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="flex items-center gap-1 text-amber-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" /> Pending
+              </span>
+              <strong className="text-amber-400">₹{repairPending.toLocaleString('en-IN')}</strong>
+            </div>
+            <div className="pt-1">
+              <div className="w-full bg-slate-800 rounded-full h-1 overflow-hidden flex">
+                {repairTotal > 0 && (
+                  <>
+                    <div className="bg-emerald-500 h-full" style={{ width: `${Math.round((repairPaid / repairTotal) * 100)}%` }} />
+                    <div className="bg-amber-500 h-full" style={{ width: `${Math.round((repairPending / repairTotal) * 100)}%` }} />
+                  </>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>

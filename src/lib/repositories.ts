@@ -575,6 +575,11 @@ export const rentalRepo = {
     r.endDate = newEndDate;
     r.totalAmount += extraAmount;
     r.status = 'Active';
+    // Reset payment status so the extension amount shows as pending on the dashboard.
+    r.rentalPaymentStatus = 'Pending';
+    r.paymentAmount = extraAmount;
+    r.paymentMethod = undefined;
+    r.paidAt = undefined;
     await prisma.rental.update({ where: { id }, data: { status: r.status, data: json(r) } });
     return r;
   },
