@@ -388,6 +388,8 @@ export const orderRepo = {
     if (String(order.paymentStatus).toLowerCase() === 'paid') return order;
 
     order.paymentStatus = 'Paid';
+    order.paymentLinkStatus = 'Paid';
+    order.paymentMethod = 'Razorpay' as Order['paymentMethod'];
     order.status = 'Confirmed';
     order.razorpayPaymentId = payment.razorpayPaymentId;
     order.updatedAt = new Date().toISOString();
@@ -436,6 +438,13 @@ export const orderRepo = {
   async getByRazorpayOrderId(razorpayOrderId: string): Promise<Order | null> {
     const rows = await prisma.order.findMany({ orderBy: { createdAt: 'desc' } });
     const match = rows.find((r) => (r.data as unknown as Order).razorpayOrderId === razorpayOrderId);
+    return match ? (match.data as unknown as Order) : null;
+  },
+
+  /** Look up an order by its admin-generated Razorpay payment link id (used by the webhook). */
+  async getByPaymentLinkId(linkId: string): Promise<Order | null> {
+    const rows = await prisma.order.findMany({ where: { isDeleted: false }, orderBy: { createdAt: 'desc' } });
+    const match = rows.find((r) => (r.data as unknown as Order).paymentLinkId === linkId);
     return match ? (match.data as unknown as Order) : null;
   },
 
@@ -606,6 +615,42 @@ export const rentalRepo = {
     record.paymentLinkUrl = url;
     record.paymentAmount = amount;
     record.rentalPaymentStatus = 'Link Sent';
+    await prisma.rental.update({ where: { id }, data: { data: json(record) } });
+    return record;
+  },
+
+  /** Look up a rental by its Razorpay payment link id (used by the webhook). */
+  async getByPaymentLinkId(linkId: string): Promise<RentalRecord | null> {
+    const all = await this.getAll();
+    return all.find((r) => r.razorpayPaymentLinkId === linkId) ?? null;
+  },
+
+  /**
+   * Mark a rental paid after a Razorpay payment-link settlement. Idempotent.
+   * `expectedLinkId` guards against settling against a mismatched link.
+   */
+  async markRentalPaid(
+    id: string,
+    payment: { razorpayPaymentId?: string; expectedLinkId?: string }
+  ): Promise<RentalRecord | null> {
+    const existing = await prisma.rental.findUnique({ where: { id } });
+    if (!existing) return null;
+    const record = existing.data as unknown as RentalRecord;
+
+    if (
+      payment.expectedLinkId &&
+      record.razorpayPaymentLinkId &&
+      record.razorpayPaymentLinkId !== payment.expectedLinkId
+    ) {
+      return null;
+    }
+
+    if (record.rentalPaymentStatus === 'Paid') return record;
+
+    record.rentalPaymentStatus = 'Paid';
+    record.razorpayRentalPaymentId = payment.razorpayPaymentId;
+    record.paymentMethod = 'Razorpay';
+    record.paidAt = new Date().toISOString();
     await prisma.rental.update({ where: { id }, data: { data: json(record) } });
     return record;
   },
@@ -1136,6 +1181,7 @@ export const repairRepo = {
 
     repair.repairPaymentStatus = 'Paid';
     repair.razorpayRepairPaymentId = payment.razorpayPaymentId;
+    repair.paymentMethod = 'Razorpay';
     repair.paidAt = new Date().toISOString();
     repair.updatedAt = repair.paidAt;
     await prisma.repairRequest.update({

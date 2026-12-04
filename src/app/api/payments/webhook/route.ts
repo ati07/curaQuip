@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { orderRepo, repairRepo } from '@/lib/repositories';
+import { orderRepo, rentalRepo, repairRepo } from '@/lib/repositories';
 import { verifyWebhookSignature } from '@/lib/razorpay';
 
 export const runtime = 'nodejs';
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
   // the events we care about. Unknown / unmatched events are acknowledged too.
   try {
     if (paymentLinkId) {
-      // Repair payment via Payment Link. Razorpay emits `payment_link.paid`.
+      // Try repair → rental → order when a payment link settles.
       const repair = await repairRepo.getByPaymentLinkId(paymentLinkId);
       if (repair) {
         if (type === 'payment_link.paid') {
@@ -58,7 +58,27 @@ export async function POST(req: Request) {
           });
         }
       } else {
-        console.warn('[payments/webhook] no local repair for payment link', paymentLinkId);
+        const rental = await rentalRepo.getByPaymentLinkId(paymentLinkId);
+        if (rental) {
+          if (type === 'payment_link.paid') {
+            await rentalRepo.markRentalPaid(rental.id, {
+              razorpayPaymentId: payment?.id,
+              expectedLinkId: paymentLinkId,
+            });
+          }
+        } else {
+          const order = await orderRepo.getByPaymentLinkId(paymentLinkId);
+          if (order) {
+            if (type === 'payment_link.paid' && payment?.id) {
+              await orderRepo.markPaid(order.id, {
+                razorpayPaymentId: payment.id,
+                expectedRazorpayOrderId: undefined,
+              });
+            }
+          } else {
+            console.warn('[payments/webhook] no local entity for payment link', paymentLinkId);
+          }
+        }
       }
     } else if (razorpayOrderId) {
       const order = await orderRepo.getByRazorpayOrderId(razorpayOrderId);
