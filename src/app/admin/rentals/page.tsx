@@ -71,12 +71,16 @@ export default function AdminRentalsPage() {
   const [manageAmount, setManageAmount] = useState<number | ''>('');
   const [savingManage, setSavingManage] = useState(false);
   const [plinkBusy, setPlinkBusy] = useState(false);
+  const [manualPayMethod, setManualPayMethod] = useState('Cash');
+  const [markPaidBusy, setMarkPaidBusy] = useState(false);
+  const [cancelPayBusy, setCancelPayBusy] = useState(false);
 
   const openManageRental = (rental: RentalRecord) => {
     setManageRental(rental);
     setManageStatus(rental.status);
     setManageNotes(rental.notes || '');
     setManageAmount('');
+    setManualPayMethod('Cash');
   };
 
   const handleSaveManage = async () => {
@@ -110,6 +114,58 @@ export default function AdminRentalsPage() {
       showToast('Could not create payment link.', 'error');
     } finally {
       setPlinkBusy(false);
+    }
+  };
+
+  const handleMarkRentalPaid = async () => {
+    if (!manageRental) return;
+    if (!manageAmount || Number(manageAmount) <= 0) { showToast('Enter a valid amount.', 'error'); return; }
+    setMarkPaidBusy(true);
+    try {
+      const updated = await RentalService.markPaid(manageRental.id, manualPayMethod, Number(manageAmount));
+      if (updated) {
+        setRentals((prev) => prev.map((r) => (r.id === manageRental.id ? updated : r)));
+        setManageRental(updated);
+      }
+      showToast('Payment recorded.', 'success');
+    } catch {
+      showToast('Failed to record payment.', 'error');
+    } finally {
+      setMarkPaidBusy(false);
+    }
+  };
+
+  const handleCancelRentalPayment = async () => {
+    if (!manageRental) return;
+    setCancelPayBusy(true);
+    try {
+      const updated = await RentalService.cancelPayment(manageRental.id);
+      if (updated) {
+        setRentals((prev) => prev.map((r) => (r.id === manageRental.id ? updated : r)));
+        setManageRental(updated);
+      }
+      showToast('Payment cancelled.', 'success');
+    } catch {
+      showToast('Failed to cancel payment.', 'error');
+    } finally {
+      setCancelPayBusy(false);
+    }
+  };
+
+  const handleResetRentalPayment = async () => {
+    if (!manageRental) return;
+    setCancelPayBusy(true);
+    try {
+      const updated = await RentalService.resetPayment(manageRental.id);
+      if (updated) {
+        setRentals((prev) => prev.map((r) => (r.id === manageRental.id ? updated : r)));
+        setManageRental(updated);
+      }
+      showToast('Payment reset to pending.', 'success');
+    } catch {
+      showToast('Failed to reset payment.', 'error');
+    } finally {
+      setCancelPayBusy(false);
     }
   };
 
@@ -447,6 +503,25 @@ export default function AdminRentalsPage() {
                   }`}>
                     Total: ₹{rental.totalAmount.toLocaleString('en-IN')}
                   </div>
+                  {(() => {
+                    const ps = rental.rentalPaymentStatus ?? 'Pending';
+                    const isPaid = ps === 'Paid';
+                    const isCancelled = ps === 'Cancelled';
+                    const isLinkSent = ps === 'Link Sent';
+                    return (
+                      <span className={`mt-1 inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
+                        isPaid ? 'bg-emerald-500/10 text-emerald-400'
+                        : isCancelled ? 'bg-slate-700 text-slate-400'
+                        : isLinkSent ? 'bg-blue-500/10 text-blue-400'
+                        : 'bg-amber-500/10 text-amber-400'
+                      }`}>
+                        {isPaid ? `Paid${rental.paymentMethod ? ` · ${rental.paymentMethod}` : ''}`
+                        : isCancelled ? 'Cancelled'
+                        : isLinkSent ? 'Link Sent'
+                        : 'Pending'}
+                      </span>
+                    );
+                  })()}
                 </td>
                 <td className="p-4">
                   <select
@@ -602,16 +677,38 @@ export default function AdminRentalsPage() {
               </div>
 
               <div className="border-t border-slate-800 pt-4">
-                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Payment Collection</p>
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Payment</p>
                 {manageRental.rentalPaymentStatus === 'Paid' ? (
                   <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span className="text-emerald-400 font-bold text-xs">Rental payment received</span>
+                    <div>
+                      <span className="text-emerald-400 font-bold text-xs">
+                        Paid{manageRental.paymentAmount ? ` ₹${manageRental.paymentAmount.toLocaleString('en-IN')}` : ''}
+                      </span>
+                      {manageRental.paymentMethod && (
+                        <span className="text-emerald-300/70 text-[10px] ml-1.5">via {manageRental.paymentMethod}</span>
+                      )}
+                    </div>
+                  </div>
+                ) : manageRental.rentalPaymentStatus === 'Cancelled' ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 p-3 rounded-xl bg-slate-800 border border-slate-700">
+                      <X className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span className="text-slate-400 font-bold text-xs">Payment cancelled</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={cancelPayBusy}
+                      onClick={handleResetRentalPayment}
+                      className="w-full py-1.5 px-3 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-600 text-slate-200 text-xs font-bold disabled:opacity-40"
+                    >
+                      Reset to Pending
+                    </button>
                   </div>
                 ) : (
                   <div className="space-y-3">
                     <div>
-                      <label className="block font-bold text-slate-300 mb-1">Amount to Collect (₹) <span className="text-rose-400">*</span></label>
+                      <label className="block font-bold text-slate-300 mb-1">Amount (₹) <span className="text-rose-400">*</span></label>
                       <input
                         type="number"
                         value={manageAmount}
@@ -648,6 +745,39 @@ export default function AdminRentalsPage() {
                     >
                       <LinkIcon className="w-3.5 h-3.5" />
                       {plinkBusy ? 'Generating…' : manageRental.paymentLinkUrl ? 'Regenerate Payment Link' : 'Generate Payment Link'}
+                    </button>
+                    <div className="flex items-center gap-2 my-0.5">
+                      <div className="flex-1 h-px bg-slate-800" />
+                      <span className="text-[10px] text-slate-500">or collect manually</span>
+                      <div className="flex-1 h-px bg-slate-800" />
+                    </div>
+                    <div className="flex gap-2">
+                      <select
+                        value={manualPayMethod}
+                        onChange={(e) => setManualPayMethod(e.target.value)}
+                        className="py-2 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                      >
+                        <option>Cash</option>
+                        <option>UPI</option>
+                        <option>Bank Transfer</option>
+                        <option>Cheque</option>
+                      </select>
+                      <button
+                        type="button"
+                        disabled={markPaidBusy}
+                        onClick={handleMarkRentalPaid}
+                        className="flex-1 py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-bold text-xs disabled:opacity-40"
+                      >
+                        {markPaidBusy ? 'Saving…' : 'Mark as Paid'}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={cancelPayBusy}
+                      onClick={handleCancelRentalPayment}
+                      className="text-[10px] text-rose-400 hover:text-rose-300 disabled:opacity-40"
+                    >
+                      Cancel Payment
                     </button>
                   </div>
                 )}

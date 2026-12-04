@@ -454,6 +454,46 @@ export const orderRepo = {
     return order;
   },
 
+  async markPaidManual(
+    id: string,
+    { method, amount }: { method: string; amount: number }
+  ): Promise<Order | null> {
+    const existing = await prisma.order.findUnique({ where: { id } });
+    if (!existing) return null;
+    const order = existing.data as unknown as Order;
+    if (String(order.paymentStatus).toLowerCase() === 'paid') return order;
+    order.paymentStatus = 'Paid';
+    order.paymentLinkStatus = 'Paid';
+    order.paymentMethod = method as Order['paymentMethod'];
+    order.updatedAt = new Date().toISOString();
+    await prisma.order.update({ where: { id }, data: { paymentStatus: 'Paid', data: json(order) } });
+    return order;
+  },
+
+  async markPaymentCancelled(id: string): Promise<Order | null> {
+    const existing = await prisma.order.findUnique({ where: { id } });
+    if (!existing) return null;
+    const order = existing.data as unknown as Order;
+    if (String(order.paymentStatus).toLowerCase() === 'paid') return order;
+    order.paymentStatus = 'Cancelled';
+    order.paymentLinkStatus = 'Cancelled';
+    order.updatedAt = new Date().toISOString();
+    await prisma.order.update({ where: { id }, data: { paymentStatus: 'Cancelled', data: json(order) } });
+    return order;
+  },
+
+  async resetPaymentToPending(id: string): Promise<Order | null> {
+    const existing = await prisma.order.findUnique({ where: { id } });
+    if (!existing) return null;
+    const order = existing.data as unknown as Order;
+    if (String(order.paymentStatus).toLowerCase() === 'paid') return order;
+    order.paymentStatus = 'Pending';
+    order.paymentLinkStatus = undefined;
+    order.updatedAt = new Date().toISOString();
+    await prisma.order.update({ where: { id }, data: { paymentStatus: 'Pending', data: json(order) } });
+    return order;
+  },
+
   async delete(id: string): Promise<boolean> {
     await prisma.order.update({ where: { id }, data: { isDeleted: true } }).catch(() => null);
     return true;
@@ -561,6 +601,42 @@ export const rentalRepo = {
     record.paymentLinkUrl = url;
     record.paymentAmount = amount;
     record.rentalPaymentStatus = 'Link Sent';
+    await prisma.rental.update({ where: { id }, data: { data: json(record) } });
+    return record;
+  },
+
+  async markPaidManual(
+    id: string,
+    { method, amount }: { method: string; amount: number }
+  ): Promise<RentalRecord | null> {
+    const existing = await prisma.rental.findUnique({ where: { id } });
+    if (!existing) return null;
+    const record = existing.data as unknown as RentalRecord;
+    if (record.rentalPaymentStatus === 'Paid') return record;
+    record.rentalPaymentStatus = 'Paid';
+    record.paymentMethod = method;
+    record.paymentAmount = amount;
+    record.paidAt = new Date().toISOString();
+    await prisma.rental.update({ where: { id }, data: { data: json(record) } });
+    return record;
+  },
+
+  async markPaymentCancelled(id: string): Promise<RentalRecord | null> {
+    const existing = await prisma.rental.findUnique({ where: { id } });
+    if (!existing) return null;
+    const record = existing.data as unknown as RentalRecord;
+    if (record.rentalPaymentStatus === 'Paid') return record;
+    record.rentalPaymentStatus = 'Cancelled';
+    await prisma.rental.update({ where: { id }, data: { data: json(record) } });
+    return record;
+  },
+
+  async resetPaymentToPending(id: string): Promise<RentalRecord | null> {
+    const existing = await prisma.rental.findUnique({ where: { id } });
+    if (!existing) return null;
+    const record = existing.data as unknown as RentalRecord;
+    if (record.rentalPaymentStatus === 'Paid') return record;
+    record.rentalPaymentStatus = 'Pending';
     await prisma.rental.update({ where: { id }, data: { data: json(record) } });
     return record;
   },
@@ -1080,6 +1156,37 @@ export const repairRepo = {
     if (!existing) return null;
     if (existing.repairPaymentStatus === 'Paid') return existing;
     return this.update(id, { repairPaymentStatus: 'Failed' });
+  },
+
+  async markPaidManual(
+    id: string,
+    { method, amount }: { method: string; amount: number }
+  ): Promise<RepairRequest | null> {
+    const existing = await prisma.repairRequest.findUnique({ where: { id } });
+    if (!existing) return null;
+    const repair = existing.data as unknown as RepairRequest;
+    if (repair.repairPaymentStatus === 'Paid') return repair;
+    repair.repairPaymentStatus = 'Paid';
+    repair.paymentMethod = method;
+    repair.paymentAmount = amount;
+    repair.paidAt = new Date().toISOString();
+    repair.updatedAt = repair.paidAt;
+    await prisma.repairRequest.update({ where: { id }, data: { data: json(repair) } });
+    return repair;
+  },
+
+  async markPaymentCancelled(id: string): Promise<RepairRequest | null> {
+    const existing = await this.getById(id);
+    if (!existing) return null;
+    if (existing.repairPaymentStatus === 'Paid') return existing;
+    return this.update(id, { repairPaymentStatus: 'Cancelled' });
+  },
+
+  async resetPaymentToPending(id: string): Promise<RepairRequest | null> {
+    const existing = await this.getById(id);
+    if (!existing) return null;
+    if (existing.repairPaymentStatus === 'Paid') return existing;
+    return this.update(id, { repairPaymentStatus: 'Pending' });
   },
 
   async delete(id: string): Promise<boolean> {

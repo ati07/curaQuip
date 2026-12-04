@@ -55,6 +55,10 @@ export default function AdminRepairsPage() {
   const [modalFinalCost, setModalFinalCost] = useState<number | ''>('');
   const [saving, setSaving] = useState(false);
   const [plinkBusy, setPlinkBusy] = useState(false);
+  const [manualPayMethod, setManualPayMethod] = useState('Cash');
+  const [manualPayAmount, setManualPayAmount] = useState<number | ''>('');
+  const [markPaidBusy, setMarkPaidBusy] = useState(false);
+  const [cancelPayBusy, setCancelPayBusy] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -204,6 +208,8 @@ export default function AdminRepairsPage() {
     setModalNotes(ticket.diagnosticNotes || '');
     setModalEstCost(ticket.estimatedCost || '');
     setModalFinalCost(ticket.finalCost || '');
+    setManualPayMethod('Cash');
+    setManualPayAmount(ticket.finalCost ?? ticket.estimatedCost ?? '');
   };
 
   const openEditInfo = (ticket: RepairRequest) => {
@@ -332,6 +338,59 @@ export default function AdminRepairsPage() {
       showToast('Payment link copied.', 'success');
     } catch {
       showToast('Could not copy — select and copy the link manually.', 'error');
+    }
+  };
+
+  const handleMarkRepairPaid = async () => {
+    if (!selectedTicket) return;
+    const amount = Number(manualPayAmount || modalFinalCost || modalEstCost || 0);
+    if (amount <= 0) { showToast('Enter a valid amount.', 'error'); return; }
+    setMarkPaidBusy(true);
+    try {
+      const updated = await RepairService.markPaid(selectedTicket.id, manualPayMethod, amount);
+      if (updated) {
+        setSelectedTicket(updated);
+        await loadRepairs();
+      }
+      showToast('Payment recorded.', 'success');
+    } catch {
+      showToast('Failed to record payment.', 'error');
+    } finally {
+      setMarkPaidBusy(false);
+    }
+  };
+
+  const handleCancelRepairPayment = async () => {
+    if (!selectedTicket) return;
+    setCancelPayBusy(true);
+    try {
+      const updated = await RepairService.cancelPayment(selectedTicket.id);
+      if (updated) {
+        setSelectedTicket(updated);
+        await loadRepairs();
+      }
+      showToast('Payment cancelled.', 'success');
+    } catch {
+      showToast('Failed to cancel payment.', 'error');
+    } finally {
+      setCancelPayBusy(false);
+    }
+  };
+
+  const handleResetRepairPayment = async () => {
+    if (!selectedTicket) return;
+    setCancelPayBusy(true);
+    try {
+      const updated = await RepairService.resetPayment(selectedTicket.id);
+      if (updated) {
+        setSelectedTicket(updated);
+        await loadRepairs();
+      }
+      showToast('Payment reset to pending.', 'success');
+    } catch {
+      showToast('Failed to reset payment.', 'error');
+    } finally {
+      setCancelPayBusy(false);
     }
   };
 
@@ -590,21 +649,20 @@ export default function AdminRepairsPage() {
                     <div className="font-bold text-slate-200">
                       {r.finalCost ? `₹${r.finalCost}` : r.estimatedCost ? `₹${r.estimatedCost} (Est)` : '—'}
                     </div>
-                    {r.repairPaymentStatus && (
-                      <span
-                        className={`mt-1 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          r.repairPaymentStatus === 'Paid'
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                            : r.repairPaymentStatus === 'Link Sent'
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                            : r.repairPaymentStatus === 'Failed'
-                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                            : 'bg-slate-800 text-slate-400'
-                        }`}
-                      >
-                        {r.repairPaymentStatus}
-                      </span>
-                    )}
+                    {(() => {
+                      const ps = r.repairPaymentStatus ?? 'Pending';
+                      return (
+                        <span className={`mt-1 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          ps === 'Paid' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                          : ps === 'Cancelled' ? 'bg-slate-700 text-slate-400 border border-slate-600'
+                          : ps === 'Link Sent' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                          : ps === 'Failed' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                          : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                        }`}>
+                          {ps === 'Paid' && r.paymentMethod ? `Paid · ${r.paymentMethod}` : ps}
+                        </span>
+                      );
+                    })()}
                   </td>
 
                   <td className="py-3.5 px-4 text-right">
@@ -1171,33 +1229,48 @@ export default function AdminRepairsPage() {
                 </div>
               </div>
 
-              {/* Payment collection via Razorpay Payment Link */}
+              {/* Payment */}
               <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <label className="font-bold text-slate-300 flex items-center gap-1.5">
                     <DollarSign className="w-3.5 h-3.5 text-teal-400" /> Payment
                   </label>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      selectedTicket.repairPaymentStatus === 'Paid'
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                        : selectedTicket.repairPaymentStatus === 'Link Sent'
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                        : selectedTicket.repairPaymentStatus === 'Failed'
-                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                        : 'bg-slate-800 text-slate-400'
-                    }`}
-                  >
-                    {selectedTicket.repairPaymentStatus || 'Unpaid'}
-                  </span>
+                  {(() => {
+                    const ps = selectedTicket.repairPaymentStatus ?? 'Pending';
+                    return (
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        ps === 'Paid' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : ps === 'Cancelled' ? 'bg-slate-700 text-slate-400 border border-slate-600'
+                        : ps === 'Link Sent' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                        : ps === 'Failed' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                        : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                      }`}>
+                        {ps === 'Paid' && selectedTicket.paymentMethod ? `Paid · ${selectedTicket.paymentMethod}` : ps}
+                      </span>
+                    );
+                  })()}
                 </div>
 
                 {selectedTicket.repairPaymentStatus === 'Paid' ? (
-                  <div className="text-[11px] text-emerald-300">
-                    Paid{selectedTicket.paymentAmount ? ` ₹${selectedTicket.paymentAmount.toLocaleString('en-IN')}` : ''}
+                  <div className="flex items-center gap-1.5 text-[11px] text-emerald-300">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    Paid ₹{(selectedTicket.paymentAmount ?? 0).toLocaleString('en-IN')}
+                    {selectedTicket.paymentMethod && <span className="text-emerald-300/70">via {selectedTicket.paymentMethod}</span>}
                     {selectedTicket.razorpayRepairPaymentId && (
                       <span className="text-slate-500"> · {selectedTicket.razorpayRepairPaymentId}</span>
                     )}
+                  </div>
+                ) : selectedTicket.repairPaymentStatus === 'Cancelled' ? (
+                  <div className="space-y-2">
+                    <p className="text-[11px] text-slate-400">Payment cancelled</p>
+                    <button
+                      type="button"
+                      disabled={cancelPayBusy}
+                      onClick={handleResetRepairPayment}
+                      className="w-full py-1.5 px-3 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-600 text-slate-200 text-xs font-bold disabled:opacity-40"
+                    >
+                      Reset to Pending
+                    </button>
                   </div>
                 ) : (
                   <>
@@ -1230,9 +1303,49 @@ export default function AdminRepairsPage() {
                         : 'Generate & send payment link'}
                     </button>
                     <p className="text-[10px] text-slate-500">
-                      Saves the quote, then creates a Razorpay link for{' '}
-                      ₹{Number(modalFinalCost || modalEstCost || 0).toLocaleString('en-IN')} and texts/emails it to the customer.
+                      Saves quote, creates Razorpay link for ₹{Number(modalFinalCost || modalEstCost || 0).toLocaleString('en-IN')} and texts it to the customer.
                     </p>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-px bg-slate-800" />
+                      <span className="text-[10px] text-slate-500">or collect manually</span>
+                      <div className="flex-1 h-px bg-slate-800" />
+                    </div>
+                    <div className="flex gap-2">
+                      <select
+                        value={manualPayMethod}
+                        onChange={(e) => setManualPayMethod(e.target.value)}
+                        className="py-1.5 px-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                      >
+                        <option>Cash</option>
+                        <option>UPI</option>
+                        <option>Bank Transfer</option>
+                        <option>Cheque</option>
+                      </select>
+                      <input
+                        type="number"
+                        value={manualPayAmount}
+                        onChange={(e) => setManualPayAmount(e.target.value !== '' ? Number(e.target.value) : '')}
+                        placeholder="₹ amount"
+                        min={1}
+                        className="w-24 py-1.5 px-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={markPaidBusy}
+                        onClick={handleMarkRepairPaid}
+                        className="flex-1 py-1.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-bold text-xs disabled:opacity-40"
+                      >
+                        {markPaidBusy ? 'Saving…' : 'Mark Paid'}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={cancelPayBusy}
+                      onClick={handleCancelRepairPayment}
+                      className="text-[10px] text-rose-400 hover:text-rose-300 disabled:opacity-40"
+                    >
+                      Cancel Payment
+                    </button>
                   </>
                 )}
               </div>

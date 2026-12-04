@@ -174,6 +174,18 @@ export const OrderService = {
     );
   },
 
+  async markPaid(id: string, method: string, amount: number): Promise<Order | null> {
+    return apiSend<Order | null>(`/api/orders/${id}/mark-paid`, 'POST', { method, amount });
+  },
+
+  async cancelPayment(id: string): Promise<Order | null> {
+    return apiSend<Order | null>(`/api/orders/${id}/cancel-payment`, 'POST');
+  },
+
+  async resetPayment(id: string): Promise<Order | null> {
+    return apiSend<Order | null>(`/api/orders/${id}/cancel-payment`, 'DELETE');
+  },
+
   async delete(id: string): Promise<boolean> {
     await apiSend<{ deleted: boolean }>(`/api/orders/${id}`, 'DELETE');
     return true;
@@ -241,6 +253,18 @@ export const RentalService = {
 
   async createPaymentLink(id: string, amountRupees: number): Promise<{ shortUrl: string; status: string }> {
     return apiSend<{ shortUrl: string; status: string }>(`/api/rentals/${id}/payment-link`, 'POST', { amountRupees });
+  },
+
+  async markPaid(id: string, method: string, amount: number): Promise<RentalRecord | null> {
+    return apiSend<RentalRecord | null>(`/api/rentals/${id}/mark-paid`, 'POST', { method, amount });
+  },
+
+  async cancelPayment(id: string): Promise<RentalRecord | null> {
+    return apiSend<RentalRecord | null>(`/api/rentals/${id}/cancel-payment`, 'POST');
+  },
+
+  async resetPayment(id: string): Promise<RentalRecord | null> {
+    return apiSend<RentalRecord | null>(`/api/rentals/${id}/cancel-payment`, 'DELETE');
   },
 
   async delete(id: string): Promise<boolean> {
@@ -412,6 +436,18 @@ export const RepairService = {
   // Razorpay also delivers the link to the customer over SMS + email.
   async createPaymentLink(id: string): Promise<{ shortUrl: string; status: string }> {
     return apiSend<{ shortUrl: string; status: string }>(`/api/repairs/${id}/payment-link`, 'POST');
+  },
+
+  async markPaid(id: string, method: string, amount: number): Promise<RepairRequest | null> {
+    return apiSend<RepairRequest | null>(`/api/repairs/${id}/mark-paid`, 'POST', { method, amount });
+  },
+
+  async cancelPayment(id: string): Promise<RepairRequest | null> {
+    return apiSend<RepairRequest | null>(`/api/repairs/${id}/cancel-payment`, 'POST');
+  },
+
+  async resetPayment(id: string): Promise<RepairRequest | null> {
+    return apiSend<RepairRequest | null>(`/api/repairs/${id}/cancel-payment`, 'DELETE');
   },
 
   async delete(id: string): Promise<boolean> {

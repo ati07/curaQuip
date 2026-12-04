@@ -48,12 +48,16 @@ export default function AdminOrdersPage() {
   const [manageAmount, setManageAmount] = useState(0);
   const [savingManage, setSavingManage] = useState(false);
   const [plinkBusy, setPlinkBusy] = useState(false);
+  const [manualPayMethod, setManualPayMethod] = useState('Cash');
+  const [markPaidBusy, setMarkPaidBusy] = useState(false);
+  const [cancelPayBusy, setCancelPayBusy] = useState(false);
 
   const openManageOrder = (order: Order) => {
     setManageOrder(order);
     setManageStatus(order.status);
     setManageNotes(order.notes || '');
     setManageAmount(order.totalAmount ?? order.total);
+    setManualPayMethod('Cash');
   };
 
   const handleSaveManage = async () => {
@@ -87,6 +91,58 @@ export default function AdminOrdersPage() {
       showToast('Could not create payment link.', 'error');
     } finally {
       setPlinkBusy(false);
+    }
+  };
+
+  const handleMarkOrderPaid = async () => {
+    if (!manageOrder) return;
+    if (manageAmount <= 0) { showToast('Enter a valid amount.', 'error'); return; }
+    setMarkPaidBusy(true);
+    try {
+      const updated = await OrderService.markPaid(manageOrder.id, manualPayMethod, manageAmount);
+      if (updated) {
+        setOrders((prev) => prev.map((o) => (o.id === manageOrder.id ? updated : o)));
+        setManageOrder(updated);
+      }
+      showToast('Payment recorded.', 'success');
+    } catch {
+      showToast('Failed to record payment.', 'error');
+    } finally {
+      setMarkPaidBusy(false);
+    }
+  };
+
+  const handleCancelOrderPayment = async () => {
+    if (!manageOrder) return;
+    setCancelPayBusy(true);
+    try {
+      const updated = await OrderService.cancelPayment(manageOrder.id);
+      if (updated) {
+        setOrders((prev) => prev.map((o) => (o.id === manageOrder.id ? updated : o)));
+        setManageOrder(updated);
+      }
+      showToast('Payment cancelled.', 'success');
+    } catch {
+      showToast('Failed to cancel payment.', 'error');
+    } finally {
+      setCancelPayBusy(false);
+    }
+  };
+
+  const handleResetOrderPayment = async () => {
+    if (!manageOrder) return;
+    setCancelPayBusy(true);
+    try {
+      const updated = await OrderService.resetPayment(manageOrder.id);
+      if (updated) {
+        setOrders((prev) => prev.map((o) => (o.id === manageOrder.id ? updated : o)));
+        setManageOrder(updated);
+      }
+      showToast('Payment reset to pending.', 'success');
+    } catch {
+      showToast('Failed to reset payment.', 'error');
+    } finally {
+      setCancelPayBusy(false);
     }
   };
 
@@ -410,15 +466,24 @@ export default function AdminOrdersPage() {
                   ₹{(order.totalAmount ?? order.total).toLocaleString('en-IN')}
                 </td>
                 <td className="p-4">
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
-                      order.paymentStatus === 'Paid'
-                        ? 'bg-emerald-500/10 text-emerald-400'
+                  {(() => {
+                    const isPaid = String(order.paymentStatus).toLowerCase() === 'paid' || order.paymentLinkStatus === 'Paid';
+                    const isCancelled = order.paymentStatus === 'Cancelled';
+                    const isLinkSent = !isPaid && order.paymentLinkStatus === 'Link Sent';
+                    return (
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
+                        isPaid ? 'bg-emerald-500/10 text-emerald-400'
+                        : isCancelled ? 'bg-slate-700 text-slate-400'
+                        : isLinkSent ? 'bg-blue-500/10 text-blue-400'
                         : 'bg-amber-500/10 text-amber-400'
-                    }`}
-                  >
-                    {order.paymentMethod} ({order.paymentStatus})
-                  </span>
+                      }`}>
+                        {isPaid ? `Paid · ${order.paymentMethod}`
+                        : isCancelled ? 'Cancelled'
+                        : isLinkSent ? `${order.paymentMethod} · Link Sent`
+                        : `${order.paymentMethod} · Pending`}
+                      </span>
+                    );
+                  })()}
                 </td>
                 <td className="p-4">
                   <select
@@ -850,11 +915,33 @@ export default function AdminOrdersPage() {
               </div>
 
               <div className="border-t border-slate-800 pt-4">
-                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Payment Collection</p>
-                {manageOrder.paymentLinkStatus === 'Paid' ? (
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Payment</p>
+                {String(manageOrder.paymentStatus).toLowerCase() === 'paid' || manageOrder.paymentLinkStatus === 'Paid' ? (
                   <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span className="text-emerald-400 font-bold text-xs">Order paid via payment link</span>
+                    <div>
+                      <span className="text-emerald-400 font-bold text-xs">
+                        Paid{manageOrder.totalAmount ? ` ₹${(manageOrder.totalAmount).toLocaleString('en-IN')}` : ''}
+                      </span>
+                      {manageOrder.paymentMethod && (
+                        <span className="text-emerald-300/70 text-[10px] ml-1.5">via {manageOrder.paymentMethod}</span>
+                      )}
+                    </div>
+                  </div>
+                ) : manageOrder.paymentStatus === 'Cancelled' ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 p-3 rounded-xl bg-slate-800 border border-slate-700">
+                      <X className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span className="text-slate-400 font-bold text-xs">Payment cancelled</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={cancelPayBusy}
+                      onClick={handleResetOrderPayment}
+                      className="w-full py-1.5 px-3 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-600 text-slate-200 text-xs font-bold disabled:opacity-40"
+                    >
+                      Reset to Pending
+                    </button>
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -892,6 +979,39 @@ export default function AdminOrdersPage() {
                     >
                       <LinkIcon className="w-3.5 h-3.5" />
                       {plinkBusy ? 'Generating…' : manageOrder.paymentLinkUrl ? 'Regenerate Payment Link' : 'Generate Payment Link'}
+                    </button>
+                    <div className="flex items-center gap-2 my-0.5">
+                      <div className="flex-1 h-px bg-slate-800" />
+                      <span className="text-[10px] text-slate-500">or collect manually</span>
+                      <div className="flex-1 h-px bg-slate-800" />
+                    </div>
+                    <div className="flex gap-2">
+                      <select
+                        value={manualPayMethod}
+                        onChange={(e) => setManualPayMethod(e.target.value)}
+                        className="py-2 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                      >
+                        <option>Cash</option>
+                        <option>UPI</option>
+                        <option>Bank Transfer</option>
+                        <option>Cheque</option>
+                      </select>
+                      <button
+                        type="button"
+                        disabled={markPaidBusy}
+                        onClick={handleMarkOrderPaid}
+                        className="flex-1 py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-bold text-xs disabled:opacity-40"
+                      >
+                        {markPaidBusy ? 'Saving…' : 'Mark as Paid'}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={cancelPayBusy}
+                      onClick={handleCancelOrderPayment}
+                      className="text-[10px] text-rose-400 hover:text-rose-300 disabled:opacity-40"
+                    >
+                      Cancel Payment
                     </button>
                   </div>
                 )}

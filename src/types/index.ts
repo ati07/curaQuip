@@ -198,7 +198,7 @@ export type PaymentMethod =
   | 'Card'
   | 'COD'
   | 'NetBanking';
-export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded' | 'Paid' | 'Pending';
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded' | 'Paid' | 'Pending' | 'Cancelled';
 
 export interface ShippingAddress {
   id?: string;
@@ -257,7 +257,7 @@ export interface Order {
   razorpayPaymentId?: string;
   paymentLinkId?: string;
   paymentLinkUrl?: string;
-  paymentLinkStatus?: 'Unpaid' | 'Link Sent' | 'Paid' | 'Failed';
+  paymentLinkStatus?: 'Unpaid' | 'Pending' | 'Link Sent' | 'Paid' | 'Failed' | 'Cancelled';
   rentalStartDate?: string;
   rentalDuration?: RentalDuration;
   notes?: string;
@@ -306,8 +306,9 @@ export interface RentalRecord {
   status: RentalStatus;
   deliveryAddress: string;
   notes?: string;
-  rentalPaymentStatus?: 'Unpaid' | 'Link Sent' | 'Paid' | 'Failed';
+  rentalPaymentStatus?: 'Unpaid' | 'Pending' | 'Link Sent' | 'Paid' | 'Failed' | 'Cancelled';
   paymentAmount?: number;
+  paymentMethod?: string;
   razorpayPaymentLinkId?: string;
   paymentLinkUrl?: string;
   razorpayRentalPaymentId?: string;
@@ -515,11 +516,12 @@ export interface RepairRequest {
   status: RepairStatus;
   // Razorpay Payment Link settlement (stored in the jsonb blob — no migration).
   // Repairs are quoted manually, then collected via a payment link on the quote.
-  repairPaymentStatus?: 'Unpaid' | 'Link Sent' | 'Paid' | 'Failed';
-  paymentAmount?: number; // ₹ the link was created for (snapshot of the quote)
-  razorpayPaymentLinkId?: string; // plink_xxx
-  paymentLinkUrl?: string; // short_url handed to the customer
-  razorpayRepairPaymentId?: string; // pay_xxx once captured
+  repairPaymentStatus?: 'Unpaid' | 'Pending' | 'Link Sent' | 'Paid' | 'Failed' | 'Cancelled';
+  paymentAmount?: number;
+  paymentMethod?: string;
+  razorpayPaymentLinkId?: string;
+  paymentLinkUrl?: string;
+  razorpayRepairPaymentId?: string;
   paidAt?: string;
   createdAt: string;
   updatedAt: string;
