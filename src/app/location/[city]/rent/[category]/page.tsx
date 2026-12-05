@@ -205,7 +205,7 @@ export default async function CityCategoryRentPage({ params }: Props) {
                 <TrackedLink
                   href={waUrl}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="nofollow noopener noreferrer"
                   event="whatsapp_click"
                   params={{ source: 'city_rent_category_hero', city: city.slug, category: categorySlug }}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white text-xs font-bold transition-colors"
@@ -378,7 +378,7 @@ export default async function CityCategoryRentPage({ params }: Props) {
                 <TrackedLink
                   href={waUrl}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="nofollow noopener noreferrer"
                   event="whatsapp_click"
                   params={{ source: 'city_rent_category_cta', city: city.slug, category: categorySlug }}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white font-bold text-sm transition-colors"

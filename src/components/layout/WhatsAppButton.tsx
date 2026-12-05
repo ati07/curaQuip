@@ -17,7 +17,7 @@ export default function WhatsAppButton() {
     <a
       href={href}
       target="_blank"
-      rel="noopener noreferrer"
+      rel="nofollow noopener noreferrer"
       aria-label="Chat on WhatsApp"
       onClick={() => logWaClick('floating_button')}
       className="fixed bottom-6 right-5 z-50 flex items-center justify-center w-14 h-14 rounded-full shadow-lg transition-transform hover:scale-110 active:scale-95"

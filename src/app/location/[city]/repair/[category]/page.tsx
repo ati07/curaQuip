@@ -177,7 +177,7 @@ export default async function CityCategoryRepairPage({ params }: Props) {
                 <TrackedLink
                   href={waUrl}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="nofollow noopener noreferrer"
                   event="whatsapp_click"
                   params={{ source: 'city_repair_category_hero', city: city.slug, category: categorySlug }}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white text-sm font-bold transition-colors"
@@ -370,7 +370,7 @@ export default async function CityCategoryRepairPage({ params }: Props) {
                 <TrackedLink
                   href={waUrl}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="nofollow noopener noreferrer"
                   event="whatsapp_click"
                   params={{ source: 'city_repair_category_cta', city: city.slug, category: categorySlug }}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe59] text-white text-sm font-bold transition-colors"
