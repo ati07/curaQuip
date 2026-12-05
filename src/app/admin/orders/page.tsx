@@ -489,6 +489,7 @@ export default function AdminOrdersPage() {
               <th className="p-4">Patient / Customer</th>
               <th className="p-4">Items Summary</th>
               <th className="p-4">Order Total</th>
+              <th className="p-4">Profit</th>
               <th className="p-4">Payment</th>
               <th className="p-4">Status Transition</th>
               <th className="p-4 text-right">Details</th>
@@ -512,6 +513,18 @@ export default function AdminOrdersPage() {
                 </td>
                 <td className="p-4 font-bold text-white">
                   ₹{(order.totalAmount ?? order.total).toLocaleString('en-IN')}
+                </td>
+                <td className="p-4">
+                  {(() => {
+                    const p = order.items.reduce((s, item) =>
+                      item.mrp != null ? s + (item.unitPrice - item.mrp) * item.quantity : s, 0);
+                    if (p === 0) return <span className="text-slate-600">—</span>;
+                    return (
+                      <span className={`font-bold text-[11px] ${p >= 0 ? 'text-violet-400' : 'text-rose-400'}`}>
+                        {p >= 0 ? '+' : ''}₹{p.toLocaleString('en-IN')}
+                      </span>
+                    );
+                  })()}
                 </td>
                 <td className="p-4">
                   {(() => {
