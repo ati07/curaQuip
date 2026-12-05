@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Order } from '@/types';
 import { OrderService } from '@/services';
 import { COMPANY } from '@/lib/company';
+import Image from 'next/image';
 import { Printer, ArrowLeft, FileText } from 'lucide-react';
 
 interface ReceiptPageProps {
@@ -124,6 +125,13 @@ export default function AdminOrderReceiptPage({ params }: ReceiptPageProps) {
             <p className="text-[11px] text-slate-500 mt-1">GST No: {COMPANY.gstIn}</p>
           </div>
           <div className="sm:text-right shrink-0">
+            <Image
+              src="/logo.png"
+              alt="Zimedcare"
+              width={160}
+              height={44}
+              className="h-10 w-auto mb-2 sm:ml-auto"
+            />
             <div className="text-lg font-black tracking-tight text-teal-700 uppercase">Invoice</div>
             <div className="text-xs text-slate-600 mt-2 space-y-0.5">
               <div><span className="text-slate-400">Invoice No:</span> <strong className="text-slate-900">{invoiceNo}</strong></div>

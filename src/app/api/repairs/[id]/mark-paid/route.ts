@@ -31,5 +31,5 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     metadata: { repairId: id, ticketNumber: repair.ticketNumber, amount, method },
   });
 
-  return NextResponse.json({ repair: updated });
+  return NextResponse.json(updated);
 }

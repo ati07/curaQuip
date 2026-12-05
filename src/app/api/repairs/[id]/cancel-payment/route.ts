@@ -26,7 +26,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     metadata: { repairId: id, ticketNumber: repair.ticketNumber },
   });
 
-  return NextResponse.json({ repair: updated });
+  return NextResponse.json(updated);
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -46,5 +46,5 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     metadata: { repairId: id, ticketNumber: repair.ticketNumber },
   });
 
-  return NextResponse.json({ repair: updated });
+  return NextResponse.json(updated);
 }
