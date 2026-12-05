@@ -123,34 +123,55 @@ function LocationIdForm({
 }) {
   const [locationId, setLocationId] = useState(current);
   const [locationName, setLocationName] = useState('');
+  const [accountIdInput, setAccountIdInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [detecting, setDetecting] = useState(false);
   const [locations, setLocations] = useState<{ name: string; title: string }[]>([]);
+
+  const handleDetectResponse = async (data: { error?: string; locations?: { name: string; title: string }[]; method?: string }) => {
+    if (data.error) {
+      onBanner({ type: 'error', msg: `Auto-detect failed: ${data.error}` });
+      return;
+    }
+    if (!data.locations?.length) {
+      onBanner({ type: 'error', msg: 'No locations found on this account.' });
+      return;
+    }
+    setLocations(data.locations);
+    if (data.locations.length === 1) {
+      setLocationId(data.locations[0].name);
+      setLocationName(data.locations[0].title);
+      onBanner({ type: 'success', msg: `Found: ${data.locations[0].title} — saved automatically.` });
+      await onSaved();
+    }
+  };
 
   const detect = async () => {
     setDetecting(true);
     setLocations([]);
     try {
       const res = await fetch('/api/gbp/detect-location', { method: 'POST' });
-      const data = await res.json();
-      if (data.error) {
-        onBanner({ type: 'error', msg: `Auto-detect failed: ${data.error}` });
-        return;
-      }
-      if (!data.locations?.length) {
-        onBanner({ type: 'error', msg: 'No locations found on this account.' });
-        return;
-      }
-      setLocations(data.locations);
-      // If only one location, auto-fill
-      if (data.locations.length === 1) {
-        setLocationId(data.locations[0].name);
-        setLocationName(data.locations[0].title);
-        onBanner({ type: 'success', msg: `Found: ${data.locations[0].title} — click Save to confirm.` });
-        if (data.locations.length === 1) await onSaved(); // already auto-saved server-side
-      }
+      await handleDetectResponse(await res.json());
     } catch {
       onBanner({ type: 'error', msg: 'Auto-detect request failed.' });
+    } finally {
+      setDetecting(false);
+    }
+  };
+
+  const detectWithAccountId = async () => {
+    if (!accountIdInput.trim()) return;
+    setDetecting(true);
+    setLocations([]);
+    try {
+      const res = await fetch('/api/gbp/detect-location', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accountId: accountIdInput.trim() }),
+      });
+      await handleDetectResponse(await res.json());
+    } catch {
+      onBanner({ type: 'error', msg: 'Account ID lookup failed.' });
     } finally {
       setDetecting(false);
     }
@@ -191,6 +212,30 @@ function LocationIdForm({
           {detecting ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
           Auto-detect
         </button>
+      </div>
+
+      {/* Account ID shortcut */}
+      <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-3 space-y-2">
+        <div className="text-[11px] text-amber-400 font-bold">Know your Account ID?</div>
+        <div className="text-[11px] text-slate-500">
+          Enter your Google account ID (e.g. <span className="font-mono">5918175023</span>) to fetch locations directly — bypasses quota limits.
+        </div>
+        <div className="flex gap-2">
+          <input
+            value={accountIdInput}
+            onChange={(e) => setAccountIdInput(e.target.value)}
+            placeholder="e.g. 5918175023"
+            className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-amber-500 font-mono"
+          />
+          <button
+            type="button"
+            onClick={detectWithAccountId}
+            disabled={detecting || !accountIdInput.trim()}
+            className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-xs font-bold border border-amber-500/20 transition-colors disabled:opacity-50"
+          >
+            {detecting ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Fetch'}
+          </button>
+        </div>
       </div>
 
       {/* Dropdown if multiple locations found */}

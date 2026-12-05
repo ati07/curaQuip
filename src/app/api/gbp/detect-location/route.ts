@@ -5,10 +5,39 @@ import { COMPANY } from '@/lib/company';
 
 export const dynamic = 'force-dynamic';
 
-export async function POST() {
+export async function POST(req: Request) {
   return handle(async () => {
     const conn = await prisma.gBPConnection.findUnique({ where: { id: 'default' } });
     if (!conn) return { error: 'Not connected' };
+
+    const body = await req.json().catch(() => ({}));
+    const manualAccountId: string | undefined = body.accountId
+      ? (String(body.accountId).startsWith('accounts/')
+          ? body.accountId
+          : `accounts/${body.accountId}`)
+      : undefined;
+
+    // Strategy 1a: Direct listLocations with known account ID (Business Info API, different quota)
+    if (manualAccountId) {
+      try {
+        const locationsRes = await listLocations(conn.accessToken, manualAccountId);
+        const locations = locationsRes?.locations ?? [];
+        if (locations.length === 1) {
+          await prisma.gBPConnection.update({
+            where: { id: 'default' },
+            data: {
+              accountId: manualAccountId,
+              locationId: locations[0].name,
+              locationName: locations[0].title,
+            },
+          });
+        }
+        return { method: 'direct_account', error: null, accountId: manualAccountId, locations };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return { error: `Direct account lookup failed: ${msg.slice(0, 300)}`, locations: [] };
+      }
+    }
 
     // Strategy 1: Account Management API (requires approved quota)
     try {
