@@ -112,6 +112,72 @@ function ExpandablePost({ post }: { post: PostLog }) {
   );
 }
 
+function LocationIdForm({
+  current,
+  onSaved,
+  onBanner,
+}: {
+  current: string;
+  onSaved: () => void;
+  onBanner: (b: { type: 'success' | 'error'; msg: string }) => void;
+}) {
+  const [locationId, setLocationId] = useState(current);
+  const [locationName, setLocationName] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (!locationId.trim()) return;
+    setSaving(true);
+    try {
+      const res = await fetch('/api/gbp/connection', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ locationId: locationId.trim(), locationName: locationName.trim() || locationId.trim() }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      onBanner({ type: 'success', msg: 'Location ID saved.' });
+      onSaved();
+    } catch {
+      onBanner({ type: 'error', msg: 'Failed to save location ID.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="border-t border-slate-700/60 pt-4 space-y-3">
+      <div>
+        <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">Location ID</div>
+        <div className="text-[11px] text-slate-500">
+          Find it in GBP dashboard URL: <span className="text-slate-400 font-mono">business.google.com/dashboard/l/<span className="text-amber-400">LOCATION_ID</span>/home</span>
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <input
+          value={locationId}
+          onChange={(e) => setLocationId(e.target.value)}
+          placeholder="e.g. accounts/123456789/locations/987654321"
+          className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-teal-500 font-mono"
+        />
+        <button
+          type="button"
+          onClick={save}
+          disabled={saving || !locationId.trim()}
+          className="px-3 py-2 rounded-xl bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold border border-teal-500/20 disabled:opacity-50"
+        >
+          {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save'}
+        </button>
+      </div>
+      <input
+        value={locationName}
+        onChange={(e) => setLocationName(e.target.value)}
+        placeholder="Display name e.g. Zimedcare – Bhayandar East (optional)"
+        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-teal-500"
+      />
+    </div>
+  );
+}
+
 export default function GBPAgentPage() {
   const searchParams = useSearchParams();
   const [state, setState] = useState<{
@@ -329,11 +395,11 @@ export default function GBPAgentPage() {
       ) : (
         <>
           {/* ── Connection info ── */}
-          <div className="bg-slate-800/40 border border-slate-700 rounded-2xl p-5">
+          <div className="bg-slate-800/40 border border-slate-700 rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
                 <div className="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1">Connected Profile</div>
-                <div className="text-white font-bold">{connection?.locationName}</div>
+                <div className="text-white font-bold">{connection?.locationName ?? 'Not configured'}</div>
                 <div className="text-xs text-slate-500 mt-0.5">Last synced {connection ? fmt(connection.updatedAt) : '—'}</div>
               </div>
               <a
@@ -343,6 +409,13 @@ export default function GBPAgentPage() {
                 Reconnect
               </a>
             </div>
+
+            {/* Manual location ID — needed until GBP API quota is approved */}
+            <LocationIdForm
+              current={connection?.locationId ?? ''}
+              onSaved={load}
+              onBanner={setBanner}
+            />
           </div>
 
           {/* ── Master switch + AI provider ── */}

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { exchangeCode, listAccounts, listLocations } from '@/lib/gbp';
+import { exchangeCode } from '@/lib/gbp';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,40 +18,22 @@ export async function GET(req: Request) {
     const redirectUri = `${origin}/api/gbp/callback`;
     const tokens = await exchangeCode(code, redirectUri);
 
-    step = 'list_accounts';
-    const accountsRes = await listAccounts(tokens.access_token);
-    const accounts = accountsRes?.accounts;
-    if (!accounts?.length) {
-      return NextResponse.redirect(`${origin}/admin/gbp-agent?error=no_accounts`);
-    }
-    const account = accounts[0];
-
-    step = 'list_locations';
-    const locationsRes = await listLocations(tokens.access_token, account.name);
-    const locations = locationsRes?.locations;
-    if (!locations?.length) {
-      return NextResponse.redirect(`${origin}/admin/gbp-agent?error=no_locations`);
-    }
-    const location = locations[0];
-
     step = 'save_db';
+    // Store tokens — location ID will be entered manually in the dashboard
     await prisma.gBPConnection.upsert({
       where: { id: 'default' },
       create: {
         accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
-        expiresAt: new Date(Date.now() + tokens.expires_in * 1000),
-        accountId: account.name,
-        locationId: location.name,
-        locationName: location.title,
+        refreshToken: tokens.refresh_token ?? '',
+        expiresAt: new Date(Date.now() + (tokens.expires_in ?? 3600) * 1000),
+        accountId: '',
+        locationId: '',
+        locationName: 'Not configured',
       },
       update: {
         accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
-        expiresAt: new Date(Date.now() + tokens.expires_in * 1000),
-        accountId: account.name,
-        locationId: location.name,
-        locationName: location.title,
+        refreshToken: tokens.refresh_token ?? '',
+        expiresAt: new Date(Date.now() + (tokens.expires_in ?? 3600) * 1000),
       },
     });
 
