@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: 'Zimedcare Medical - Medical Equipment Repair, Buy & Rentals',
-    template: '%s | Zimedcare Medical',
+    template: '%s',
   },
   description:
     'Modern medical equipment e-commerce, rental, and repair platform for hospital beds, oxygen concentrators, wheelchairs, ICU monitors, and home recovery care.',
