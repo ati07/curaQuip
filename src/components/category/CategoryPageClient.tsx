@@ -394,6 +394,41 @@ export default function CategoryPageClient({ category, products }: CategoryPageC
           </div>
         </section>
 
+        {/* City × Category Internal Links */}
+        <div className="mt-12 p-6 bg-white rounded-2xl border border-slate-200">
+          <div className="flex items-center gap-2 mb-5">
+            <MapPin className="w-5 h-5 text-teal-600" />
+            <h2 className="text-lg font-black text-slate-900 tracking-tight">
+              {category.name} Services by City
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {([
+              { slug: 'mumbai', name: 'Mumbai' },
+              { slug: 'pune', name: 'Pune' },
+              { slug: 'lucknow', name: 'Lucknow' },
+            ]).map((city) => (
+              <div key={city.slug} className="space-y-2">
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">{city.name}</div>
+                <div className="flex gap-2">
+                  <Link
+                    href={`/location/${city.slug}/rent/${category.slug}`}
+                    className="flex-1 text-center text-xs font-bold py-2 px-3 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 transition-colors"
+                  >
+                    Rent
+                  </Link>
+                  <Link
+                    href={`/location/${city.slug}/repair/${category.slug}`}
+                    className="flex-1 text-center text-xs font-bold py-2 px-3 rounded-xl bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200 transition-colors"
+                  >
+                    Repair
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Category FAQs */}
         {category.faqs && category.faqs.length > 0 && (
           <div className="mt-16">
