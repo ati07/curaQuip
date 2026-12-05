@@ -441,6 +441,7 @@ export default function AdminDashboardPage() {
                   <th className="pb-3">Equipment</th>
                   <th className="pb-3">Type</th>
                   <th className="pb-3">Total</th>
+                  <th className="pb-3">Profit</th>
                   <th className="pb-3">Status</th>
                 </tr>
               </thead>
@@ -465,6 +466,18 @@ export default function AdminDashboardPage() {
                     </td>
                     <td className="py-3 font-bold text-white">
                       ₹{(order.totalAmount ?? order.total).toLocaleString('en-IN')}
+                    </td>
+                    <td className="py-3">
+                      {(() => {
+                        const p = order.items.reduce((s, item) =>
+                          item.mrp != null ? s + (item.unitPrice - item.mrp) * item.quantity : s, 0);
+                        if (p === 0) return <span className="text-slate-600">—</span>;
+                        return (
+                          <span className={`font-bold text-[11px] ${p >= 0 ? 'text-violet-400' : 'text-rose-400'}`}>
+                            {p >= 0 ? '+' : ''}₹{p.toLocaleString('en-IN')}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="py-3">
                       <span
