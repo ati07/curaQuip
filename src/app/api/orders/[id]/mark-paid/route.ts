@@ -31,5 +31,5 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     metadata: { orderId: id, orderNumber: order.orderNumber, amount, method },
   });
 
-  return NextResponse.json({ order: updated });
+  return NextResponse.json(updated);
 }

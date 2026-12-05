@@ -31,5 +31,5 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     metadata: { rentalId: id, rentalNumber: rental.rentalId, amount, method },
   });
 
-  return NextResponse.json({ rental: updated });
+  return NextResponse.json(updated);
 }
