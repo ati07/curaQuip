@@ -318,7 +318,7 @@ export const orderRepo = {
         duration: rentalItem.rentalDuration || 'monthly',
         monthlyAmount: rentalItem.unitPrice,
         totalAmount: rentalItem.totalPrice,
-        securityDeposit: Math.round(rentalItem.unitPrice * 0.5),
+        securityDeposit: 0,
         status: 'Upcoming',
         deliveryAddress: `${order.shippingAddress.addressLine1}, ${order.shippingAddress.city}`,
         notes: order.notes,

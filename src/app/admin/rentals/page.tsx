@@ -321,7 +321,7 @@ export default function AdminRentalsPage() {
         duration: editForm.duration,
         monthlyAmount: monthly,
         totalAmount: total,
-        securityDeposit: Number(editForm.securityDeposit) || editRental.securityDeposit,
+        securityDeposit: editForm.securityDeposit !== '' ? Number(editForm.securityDeposit) : editRental.securityDeposit,
         notes: editForm.notes || undefined,
       });
       if (updated) setRentals((prev) => prev.map((r) => (r.id === editRental.id ? updated : r)));
