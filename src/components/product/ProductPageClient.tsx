@@ -226,7 +226,7 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
                     }`}
                   >
                     {m.type === 'image' ? (
-                      <Image src={m.url} alt={m.alt} fill className="object-cover" referrerPolicy="no-referrer" />
+                      <Image src={m.url} alt={m.alt || product.name} fill className="object-cover" referrerPolicy="no-referrer" />
                     ) : m.type === 'video' ? (
                       <>
                         <video src={m.url} className="absolute inset-0 h-full w-full object-cover" muted playsInline preload="metadata" />

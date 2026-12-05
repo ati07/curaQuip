@@ -91,7 +91,7 @@ export default function QuickViewModal({ product, isOpen, onClose }: QuickViewMo
                     activeImageIdx === i ? 'border-teal-600 shadow-sm' : 'border-slate-200 opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <Image src={img.url} alt={img.alt} fill className="object-cover" referrerPolicy="no-referrer" />
+                  <Image src={img.url} alt={img.alt || product.name} fill className="object-cover" referrerPolicy="no-referrer" />
                 </button>
               ))}
             </div>
