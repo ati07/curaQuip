@@ -124,6 +124,37 @@ function LocationIdForm({
   const [locationId, setLocationId] = useState(current);
   const [locationName, setLocationName] = useState('');
   const [saving, setSaving] = useState(false);
+  const [detecting, setDetecting] = useState(false);
+  const [locations, setLocations] = useState<{ name: string; title: string }[]>([]);
+
+  const detect = async () => {
+    setDetecting(true);
+    setLocations([]);
+    try {
+      const res = await fetch('/api/gbp/detect-location', { method: 'POST' });
+      const data = await res.json();
+      if (data.error) {
+        onBanner({ type: 'error', msg: `Auto-detect failed: ${data.error}` });
+        return;
+      }
+      if (!data.locations?.length) {
+        onBanner({ type: 'error', msg: 'No locations found on this account.' });
+        return;
+      }
+      setLocations(data.locations);
+      // If only one location, auto-fill
+      if (data.locations.length === 1) {
+        setLocationId(data.locations[0].name);
+        setLocationName(data.locations[0].title);
+        onBanner({ type: 'success', msg: `Found: ${data.locations[0].title} — click Save to confirm.` });
+        if (data.locations.length === 1) await onSaved(); // already auto-saved server-side
+      }
+    } catch {
+      onBanner({ type: 'error', msg: 'Auto-detect request failed.' });
+    } finally {
+      setDetecting(false);
+    }
+  };
 
   const save = async () => {
     if (!locationId.trim()) return;
@@ -146,12 +177,44 @@ function LocationIdForm({
 
   return (
     <div className="border-t border-slate-700/60 pt-4 space-y-3">
-      <div>
-        <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">Location ID</div>
-        <div className="text-[11px] text-slate-500">
-          Find it in GBP dashboard URL: <span className="text-slate-400 font-mono">business.google.com/dashboard/l/<span className="text-amber-400">LOCATION_ID</span>/home</span>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">Location ID</div>
+          <div className="text-[11px] text-slate-500">Required to publish posts, photos and reply to reviews.</div>
         </div>
+        <button
+          type="button"
+          onClick={detect}
+          disabled={detecting}
+          className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 text-xs font-bold border border-indigo-500/20 transition-colors disabled:opacity-50"
+        >
+          {detecting ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+          Auto-detect
+        </button>
       </div>
+
+      {/* Dropdown if multiple locations found */}
+      {locations.length > 1 && (
+        <div className="space-y-1">
+          <div className="text-[11px] text-slate-400 font-bold">Select your location:</div>
+          {locations.map((loc) => (
+            <button
+              key={loc.name}
+              type="button"
+              onClick={() => { setLocationId(loc.name); setLocationName(loc.title); }}
+              className={`w-full text-left px-3 py-2 rounded-xl text-xs border transition-colors ${
+                locationId === loc.name
+                  ? 'bg-teal-500/15 text-teal-400 border-teal-500/30'
+                  : 'text-slate-300 border-slate-700 hover:border-slate-500'
+              }`}
+            >
+              <div className="font-bold">{loc.title}</div>
+              <div className="font-mono text-slate-500 text-[10px]">{loc.name}</div>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="flex gap-2">
         <input
           value={locationId}
