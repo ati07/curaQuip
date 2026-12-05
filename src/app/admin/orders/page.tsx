@@ -35,10 +35,17 @@ export default function AdminOrdersPage() {
   const [deleting, setDeleting] = useState(false);
 
   const [editOrder, setEditOrder] = useState<Order | null>(null);
+  const blankEditItem = { productName: '', orderType: 'buy' as 'buy' | 'rent', quantity: 1, actualPrice: '' as number | '', salePrice: '' as number | '' };
   const [editForm, setEditForm] = useState({
     customerName: '', customerPhone: '', customerEmail: '',
     addressLine1: '', city: '', state: '', postalCode: '', landmark: '',
+    paymentMethod: 'COD' as PaymentMethod,
+    paymentStatus: 'Pending' as PaymentStatus,
+    status: 'Pending' as OrderStatus,
+    deliveryFee: 0,
+    discount: 0,
     notes: '',
+    items: [blankEditItem],
   });
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -150,7 +157,7 @@ export default function AdminOrdersPage() {
   // Create order modal
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [creating, setCreating] = useState(false);
-  const blankItem = { productName: '', orderType: 'buy' as 'buy' | 'rent', quantity: 1, unitPrice: '' as number | '' };
+  const blankItem = { productName: '', orderType: 'buy' as 'buy' | 'rent', quantity: 1, actualPrice: '' as number | '', salePrice: '' as number | '' };
   const [createForm, setCreateForm] = useState({
     customerName: '', customerPhone: '', customerEmail: '',
     addressLine1: '', city: '', state: '', postalCode: '', landmark: '',
@@ -160,7 +167,7 @@ export default function AdminOrdersPage() {
     deliveryFee: 0,
     discount: 0,
     notes: '',
-    items: [{ productName: '', orderType: 'buy' as 'buy' | 'rent', quantity: 1, unitPrice: '' as number | '' }],
+    items: [{ productName: '', orderType: 'buy' as 'buy' | 'rent', quantity: 1, actualPrice: '' as number | '', salePrice: '' as number | '' }],
   });
 
   const resetCreateForm = () =>
@@ -173,7 +180,7 @@ export default function AdminOrdersPage() {
       deliveryFee: 0,
       discount: 0,
       notes: '',
-      items: [{ productName: '', orderType: 'buy', quantity: 1, unitPrice: '' }],
+      items: [{ productName: '', orderType: 'buy', quantity: 1, actualPrice: '', salePrice: '' }],
     });
 
   useEffect(() => {
@@ -197,7 +204,21 @@ export default function AdminOrdersPage() {
       state: order.shippingAddress.state,
       postalCode: order.shippingAddress.postalCode,
       landmark: order.shippingAddress.landmark || '',
+      paymentMethod: (order.paymentMethod as PaymentMethod) || 'COD',
+      paymentStatus: (order.paymentStatus as PaymentStatus) || 'Pending',
+      status: order.status,
+      deliveryFee: order.deliveryFee ?? 0,
+      discount: order.discount ?? 0,
       notes: order.notes || '',
+      items: order.items.length > 0
+        ? order.items.map((i) => ({
+            productName: i.productName,
+            orderType: i.orderType,
+            quantity: i.quantity,
+            actualPrice: i.mrp ?? ('' as number | ''),
+            salePrice: i.unitPrice as number | '',
+          }))
+        : [blankEditItem],
     });
   };
 
@@ -205,6 +226,22 @@ export default function AdminOrdersPage() {
     if (!editOrder) return;
     setSavingEdit(true);
     try {
+      const ts = Date.now();
+      const orderItems: OrderItemSummary[] = editForm.items
+        .filter((i) => i.productName && i.salePrice !== '')
+        .map((i) => ({
+          productId: `manual-${ts}-${Math.random().toString(36).slice(2, 7)}`,
+          productName: i.productName,
+          productImage: '',
+          orderType: i.orderType,
+          quantity: i.quantity,
+          mrp: i.actualPrice !== '' ? Number(i.actualPrice) : undefined,
+          unitPrice: Number(i.salePrice),
+          totalPrice: i.quantity * Number(i.salePrice),
+        }));
+      const itemsToSave = orderItems.length > 0 ? orderItems : editOrder.items;
+      const subtotal = itemsToSave.reduce((s, i) => s + i.totalPrice, 0);
+      const total = subtotal + editForm.deliveryFee - editForm.discount;
       const updated = await OrderService.update(editOrder.id, {
         customerName: editForm.customerName,
         customerPhone: editForm.customerPhone,
@@ -217,6 +254,15 @@ export default function AdminOrdersPage() {
           postalCode: editForm.postalCode,
           landmark: editForm.landmark || undefined,
         },
+        items: itemsToSave,
+        subtotal,
+        deliveryFee: editForm.deliveryFee,
+        discount: editForm.discount,
+        total,
+        totalAmount: total,
+        paymentMethod: editForm.paymentMethod,
+        paymentStatus: editForm.paymentStatus,
+        status: editForm.status,
         notes: editForm.notes || undefined,
       });
       if (updated) {
@@ -264,9 +310,9 @@ export default function AdminOrdersPage() {
       showToast('Fill in all required customer and address fields.', 'error');
       return;
     }
-    const validItems = createForm.items.filter((i) => i.productName && i.unitPrice !== '');
+    const validItems = createForm.items.filter((i) => i.productName && i.salePrice !== '');
     if (!validItems.length) {
-      showToast('Add at least one item with a name and price.', 'error');
+      showToast('Add at least one item with a name and sale price.', 'error');
       return;
     }
     setCreating(true);
@@ -278,8 +324,9 @@ export default function AdminOrdersPage() {
         productImage: '',
         orderType: i.orderType,
         quantity: i.quantity,
-        unitPrice: Number(i.unitPrice),
-        totalPrice: i.quantity * Number(i.unitPrice),
+        mrp: i.actualPrice !== '' ? Number(i.actualPrice) : undefined,
+        unitPrice: Number(i.salePrice),
+        totalPrice: i.quantity * Number(i.salePrice),
       }));
       const subtotal = orderItems.reduce((s, i) => s + i.totalPrice, 0);
       const total = subtotal + createForm.deliveryFee - createForm.discount;
@@ -582,11 +629,13 @@ export default function AdminOrdersPage() {
       {/* Edit Order Modal */}
       {editOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-xl w-full text-white space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div>
-                <h3 className="text-base font-bold text-white">Edit Order #{editOrder.orderNumber}</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Update customer or delivery details</p>
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Pencil className="w-5 h-5 text-teal-400" /> Edit Order #{editOrder.orderNumber}
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">Update customer, items, pricing and payment details</p>
               </div>
               <button type="button" onClick={() => setEditOrder(null)} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
                 <X className="w-5 h-5" />
@@ -594,6 +643,7 @@ export default function AdminOrdersPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              {/* Customer */}
               <div className="space-y-3">
                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Customer</p>
                 <div>
@@ -611,8 +661,42 @@ export default function AdminOrdersPage() {
                   <input type="email" value={editForm.customerEmail} onChange={(e) => setEditForm((f) => ({ ...f, customerEmail: e.target.value }))}
                     className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
                 </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Payment Method</label>
+                  <select value={editForm.paymentMethod} onChange={(e) => setEditForm((f) => ({ ...f, paymentMethod: e.target.value as PaymentMethod }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
+                    <option value="COD">Cash on Delivery (COD)</option>
+                    <option value="UPI">UPI</option>
+                    <option value="Card">Card</option>
+                    <option value="NetBanking">Net Banking</option>
+                    <option value="hospital_invoice">Hospital Invoice</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Payment Status</label>
+                  <select value={editForm.paymentStatus} onChange={(e) => setEditForm((f) => ({ ...f, paymentStatus: e.target.value as PaymentStatus }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
+                    <option value="Pending">Pending</option>
+                    <option value="Paid">Paid</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Order Status</label>
+                  <select value={editForm.status} onChange={(e) => setEditForm((f) => ({ ...f, status: e.target.value as OrderStatus }))}
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
+                    <option value="Pending">Pending</option>
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Processing">Processing</option>
+                    <option value="Dispatched">Dispatched</option>
+                    <option value="Out for Delivery">Out for Delivery</option>
+                    <option value="Delivered">Delivered</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Cancelled">Cancelled</option>
+                  </select>
+                </div>
               </div>
 
+              {/* Delivery Address */}
               <div className="space-y-3">
                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Delivery Address</p>
                 <div>
@@ -645,7 +729,80 @@ export default function AdminOrdersPage() {
                       className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
                   </div>
                 </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">Delivery Fee (₹)</label>
+                    <input type="number" value={editForm.deliveryFee} onChange={(e) => setEditForm((f) => ({ ...f, deliveryFee: Number(e.target.value) || 0 }))}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-300 mb-1">Discount (₹)</label>
+                    <input type="number" value={editForm.discount} onChange={(e) => setEditForm((f) => ({ ...f, discount: Number(e.target.value) || 0 }))}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                  </div>
+                </div>
               </div>
+            </div>
+
+            {/* Items */}
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Items</p>
+                <button type="button"
+                  onClick={() => setEditForm((f) => ({ ...f, items: [...f.items, { productName: '', orderType: 'buy', quantity: 1, actualPrice: '', salePrice: '' }] }))}
+                  className="text-teal-400 hover:text-teal-300 text-[11px] font-bold">
+                  + Add Item
+                </button>
+              </div>
+              {editForm.items.map((item, idx) => {
+                const actual = Number(item.actualPrice || 0);
+                const sale = Number(item.salePrice || 0);
+                const profit = (sale - actual) * item.quantity;
+                const hasProfit = actual > 0 && sale > 0;
+                return (
+                  <div key={idx} className="space-y-1.5 p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+                    <div className="grid grid-cols-[1fr_70px_50px_28px] gap-2 items-center">
+                      <input type="text" value={item.productName}
+                        onChange={(e) => setEditForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], productName: e.target.value }; return { ...f, items }; })}
+                        placeholder="Product / equipment name"
+                        className="py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                      <select value={item.orderType}
+                        onChange={(e) => setEditForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], orderType: e.target.value as 'buy' | 'rent' }; return { ...f, items }; })}
+                        className="py-2 px-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
+                        <option value="buy">Buy</option>
+                        <option value="rent">Rent</option>
+                      </select>
+                      <input type="number" value={item.quantity} min={1}
+                        onChange={(e) => setEditForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], quantity: Math.max(1, Number(e.target.value)) }; return { ...f, items }; })}
+                        className="py-2 px-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs text-center focus:border-teal-500 focus:outline-none" />
+                      {editForm.items.length > 1 ? (
+                        <button type="button"
+                          onClick={() => setEditForm((f) => ({ ...f, items: f.items.filter((_, i) => i !== idx) }))}
+                          className="text-rose-500 hover:text-rose-400 text-[13px] font-bold leading-none">×</button>
+                      ) : <div />}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] text-slate-500 mb-0.5">Actual / Cost Price (₹)</label>
+                        <input type="number" value={item.actualPrice} placeholder="Your cost"
+                          onChange={(e) => setEditForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], actualPrice: e.target.value !== '' ? Number(e.target.value) : '' }; return { ...f, items }; })}
+                          className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-500 mb-0.5">Sale Price (₹)</label>
+                        <input type="number" value={item.salePrice} placeholder="Customer pays"
+                          onChange={(e) => setEditForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], salePrice: e.target.value !== '' ? Number(e.target.value) : '' }; return { ...f, items }; })}
+                          className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                      </div>
+                    </div>
+                    {hasProfit && (
+                      <div className={`text-[10px] font-bold ${profit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                        Profit: {profit >= 0 ? '+' : ''}₹{profit.toLocaleString('en-IN')} {profit < 0 ? '(loss)' : ''}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             <div className="text-xs">
@@ -654,6 +811,41 @@ export default function AdminOrdersPage() {
                 placeholder="optional"
                 className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
             </div>
+
+            {(() => {
+              const subtotal = editForm.items.reduce((s, i) => s + (i.quantity * Number(i.salePrice || 0)), 0);
+              const totalProfit = editForm.items.reduce((s, i) => {
+                const a = Number(i.actualPrice || 0);
+                const p = Number(i.salePrice || 0);
+                return s + (a > 0 && p > 0 ? (p - a) * i.quantity : 0);
+              }, 0);
+              const total = subtotal + editForm.deliveryFee - editForm.discount;
+              return subtotal > 0 ? (
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1.5">
+                  <div className="flex justify-between text-slate-400">
+                    <span>Subtotal</span><span className="text-white font-medium">₹{subtotal.toLocaleString('en-IN')}</span>
+                  </div>
+                  {editForm.deliveryFee > 0 && (
+                    <div className="flex justify-between text-slate-400">
+                      <span>Delivery Fee</span><span className="text-white font-medium">+₹{editForm.deliveryFee.toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  {editForm.discount > 0 && (
+                    <div className="flex justify-between text-emerald-400">
+                      <span>Discount</span><span className="font-medium">−₹{editForm.discount.toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  {totalProfit !== 0 && (
+                    <div className={`flex justify-between font-bold ${totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      <span>Total Profit</span><span>{totalProfit >= 0 ? '+' : ''}₹{totalProfit.toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-black text-sm text-teal-400 border-t border-slate-800 pt-1.5 mt-1">
+                    <span>Order Total</span><span>₹{total.toLocaleString('en-IN')}</span>
+                  </div>
+                </div>
+              ) : null;
+            })()}
 
             <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
               <button type="button" onClick={() => setEditOrder(null)} className="py-2 px-4 rounded-xl text-slate-400 hover:text-white text-xs font-bold">Cancel</button>
@@ -802,36 +994,60 @@ export default function AdminOrdersPage() {
               <div className="flex items-center justify-between">
                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Items <span className="text-rose-400">*</span></p>
                 <button type="button"
-                  onClick={() => setCreateForm((f) => ({ ...f, items: [...f.items, { productName: '', orderType: 'buy', quantity: 1, unitPrice: '' }] }))}
+                  onClick={() => setCreateForm((f) => ({ ...f, items: [...f.items, { productName: '', orderType: 'buy', quantity: 1, actualPrice: '', salePrice: '' }] }))}
                   className="text-teal-400 hover:text-teal-300 text-[11px] font-bold">
                   + Add Item
                 </button>
               </div>
-              {createForm.items.map((item, idx) => (
-                <div key={idx} className="grid grid-cols-[1fr_80px_80px_80px_28px] gap-2 items-center">
-                  <input type="text" value={item.productName}
-                    onChange={(e) => setCreateForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], productName: e.target.value }; return { ...f, items }; })}
-                    placeholder="Product / equipment name"
-                    className="py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
-                  <select value={item.orderType}
-                    onChange={(e) => setCreateForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], orderType: e.target.value as 'buy' | 'rent' }; return { ...f, items }; })}
-                    className="py-2 px-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
-                    <option value="buy">Buy</option>
-                    <option value="rent">Rent</option>
-                  </select>
-                  <input type="number" value={item.quantity} min={1}
-                    onChange={(e) => setCreateForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], quantity: Math.max(1, Number(e.target.value)) }; return { ...f, items }; })}
-                    className="py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs text-center focus:border-teal-500 focus:outline-none" />
-                  <input type="number" value={item.unitPrice} placeholder="₹"
-                    onChange={(e) => setCreateForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], unitPrice: e.target.value !== '' ? Number(e.target.value) : '' }; return { ...f, items }; })}
-                    className="py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
-                  {createForm.items.length > 1 && (
-                    <button type="button"
-                      onClick={() => setCreateForm((f) => ({ ...f, items: f.items.filter((_, i) => i !== idx) }))}
-                      className="text-rose-500 hover:text-rose-400 text-[13px] font-bold leading-none">×</button>
-                  )}
-                </div>
-              ))}
+              {createForm.items.map((item, idx) => {
+                const actual = Number(item.actualPrice || 0);
+                const sale = Number(item.salePrice || 0);
+                const profit = (sale - actual) * item.quantity;
+                const hasProfit = actual > 0 && sale > 0;
+                return (
+                  <div key={idx} className="space-y-1.5 p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+                    <div className="grid grid-cols-[1fr_70px_50px_28px] gap-2 items-center">
+                      <input type="text" value={item.productName}
+                        onChange={(e) => setCreateForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], productName: e.target.value }; return { ...f, items }; })}
+                        placeholder="Product / equipment name"
+                        className="py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                      <select value={item.orderType}
+                        onChange={(e) => setCreateForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], orderType: e.target.value as 'buy' | 'rent' }; return { ...f, items }; })}
+                        className="py-2 px-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
+                        <option value="buy">Buy</option>
+                        <option value="rent">Rent</option>
+                      </select>
+                      <input type="number" value={item.quantity} min={1}
+                        onChange={(e) => setCreateForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], quantity: Math.max(1, Number(e.target.value)) }; return { ...f, items }; })}
+                        className="py-2 px-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs text-center focus:border-teal-500 focus:outline-none" />
+                      {createForm.items.length > 1 ? (
+                        <button type="button"
+                          onClick={() => setCreateForm((f) => ({ ...f, items: f.items.filter((_, i) => i !== idx) }))}
+                          className="text-rose-500 hover:text-rose-400 text-[13px] font-bold leading-none">×</button>
+                      ) : <div />}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 items-center">
+                      <div>
+                        <label className="block text-[10px] text-slate-500 mb-0.5">Actual / Cost Price (₹)</label>
+                        <input type="number" value={item.actualPrice} placeholder="Your cost"
+                          onChange={(e) => setCreateForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], actualPrice: e.target.value !== '' ? Number(e.target.value) : '' }; return { ...f, items }; })}
+                          className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-500 mb-0.5">Sale Price (₹) <span className="text-rose-400">*</span></label>
+                        <input type="number" value={item.salePrice} placeholder="Customer pays"
+                          onChange={(e) => setCreateForm((f) => { const items = [...f.items]; items[idx] = { ...items[idx], salePrice: e.target.value !== '' ? Number(e.target.value) : '' }; return { ...f, items }; })}
+                          className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                      </div>
+                    </div>
+                    {hasProfit && (
+                      <div className={`text-[10px] font-bold ${profit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                        Profit: {profit >= 0 ? '+' : ''}₹{profit.toLocaleString('en-IN')} {profit < 0 ? '(loss)' : ''}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             {/* Notes + Total preview */}
@@ -844,12 +1060,36 @@ export default function AdminOrdersPage() {
             </div>
 
             {(() => {
-              const subtotal = createForm.items.reduce((s, i) => s + (i.quantity * Number(i.unitPrice || 0)), 0);
+              const subtotal = createForm.items.reduce((s, i) => s + (i.quantity * Number(i.salePrice || 0)), 0);
+              const totalProfit = createForm.items.reduce((s, i) => {
+                const a = Number(i.actualPrice || 0);
+                const p = Number(i.salePrice || 0);
+                return s + (a > 0 && p > 0 ? (p - a) * i.quantity : 0);
+              }, 0);
               const total = subtotal + createForm.deliveryFee - createForm.discount;
               return subtotal > 0 ? (
-                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs flex justify-between font-bold text-white">
-                  <span className="text-slate-400">Order Total:</span>
-                  <span className="text-teal-400">₹{total.toLocaleString('en-IN')}</span>
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1.5">
+                  <div className="flex justify-between text-slate-400">
+                    <span>Subtotal</span><span className="text-white font-medium">₹{subtotal.toLocaleString('en-IN')}</span>
+                  </div>
+                  {createForm.deliveryFee > 0 && (
+                    <div className="flex justify-between text-slate-400">
+                      <span>Delivery Fee</span><span className="text-white font-medium">+₹{createForm.deliveryFee.toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  {createForm.discount > 0 && (
+                    <div className="flex justify-between text-emerald-400">
+                      <span>Discount</span><span className="font-medium">−₹{createForm.discount.toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  {totalProfit !== 0 && (
+                    <div className={`flex justify-between font-bold ${totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      <span>Total Profit</span><span>{totalProfit >= 0 ? '+' : ''}₹{totalProfit.toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-black text-sm text-teal-400 border-t border-slate-800 pt-1.5 mt-1">
+                    <span>Order Total</span><span>₹{total.toLocaleString('en-IN')}</span>
+                  </div>
                 </div>
               ) : null;
             })()}

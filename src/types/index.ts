@@ -225,6 +225,7 @@ export interface OrderItemSummary {
   orderType: 'buy' | 'rent';
   rentalDuration?: RentalDuration;
   quantity: number;
+  mrp?: number;
   unitPrice: number;
   totalPrice: number;
 }
