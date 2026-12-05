@@ -50,16 +50,22 @@ interface Props {
 export default function ProductMediaViewer({ media, productName }: Props) {
   const isModel = media?.type === 'model';
   const modelReady = useModelViewerLoaded(isModel);
+  const [src, setSrc] = useState(media?.url || FALLBACK_IMAGE);
+
+  useEffect(() => {
+    setSrc(media?.url || FALLBACK_IMAGE);
+  }, [media?.url]);
 
   if (!media || media.type === 'image') {
     return (
       <Image
-        src={media?.url || FALLBACK_IMAGE}
+        src={src}
         alt={media?.alt || productName}
         fill
         priority
         className="object-cover"
         referrerPolicy="no-referrer"
+        onError={() => setSrc(FALLBACK_IMAGE)}
       />
     );
   }

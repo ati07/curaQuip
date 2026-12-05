@@ -23,6 +23,8 @@ export default function ProductCard({ product, featuredBadge }: ProductCardProps
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [imgIndex, setImgIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [erroredImgIds, setErroredImgIds] = useState<Set<string>>(new Set());
+  const CARD_FALLBACK = 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?auto=format&fit=crop&w=800&q=80';
 
   const inWish = isInWishlist(product.id);
   const hasPurchase = product.purchase?.enabled;
@@ -132,12 +134,13 @@ export default function ProductCard({ product, featuredBadge }: ProductCardProps
               className={`absolute inset-0 transition-opacity duration-300 ${i === imgIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
             >
               <Image
-                src={img.url}
+                src={erroredImgIds.has(img.id) ? CARD_FALLBACK : img.url}
                 alt={img.alt || product.name}
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                 className="object-cover"
                 referrerPolicy="no-referrer"
+                onError={() => setErroredImgIds((prev) => { const s = new Set(prev); s.add(img.id); return s; })}
               />
             </div>
           ))}
