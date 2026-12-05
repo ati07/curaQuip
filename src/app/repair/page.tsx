@@ -85,8 +85,11 @@ export default function RepairPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       <Suspense
         fallback={
-          <div className="min-h-screen bg-slate-50 flex items-center justify-center text-teal-800 font-bold text-sm">
-            Loading biomedical repair center...
+          <div className="min-h-screen bg-slate-50 flex flex-col">
+            <div className="flex-1 flex flex-col items-center justify-center gap-2">
+              <h1 className="text-teal-800 font-bold text-sm">Medical Equipment Repair &amp; Calibration Services</h1>
+              <span className="text-slate-500 text-xs">Loading biomedical repair center…</span>
+            </div>
           </div>
         }
       >

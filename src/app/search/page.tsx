@@ -178,7 +178,13 @@ function SearchResultsContent() {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+    <Suspense fallback={
+      <div className="min-h-screen bg-slate-50 flex flex-col">
+        <div className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 w-full">
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Medical Equipment Search</h1>
+        </div>
+      </div>
+    }>
       <SearchResultsContent />
     </Suspense>
   );
