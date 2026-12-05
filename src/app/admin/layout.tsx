@@ -106,10 +106,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const allNavItems = visibleGroups.flatMap((g) => g.items);
 
   return (
-    <div className="min-h-screen flex bg-slate-900 text-slate-100">
+    <div className="min-h-screen flex bg-slate-900 text-slate-100 print:block print:bg-white">
       <FaviconNotifier />
       {/* Sidebar */}
-      <aside className="w-64 bg-slate-950 border-r border-slate-800 flex-col justify-between shrink-0 hidden md:flex h-screen sticky top-0">
+      <aside className="w-64 bg-slate-950 border-r border-slate-800 flex-col justify-between shrink-0 hidden md:flex h-screen sticky top-0 print:hidden">
         <div className="flex-1 min-h-0 flex flex-col">
           {/* Admin Brand */}
           <div className="p-6 border-b border-slate-800 flex items-center justify-between">
@@ -184,9 +184,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 bg-slate-900">
+      <div className="flex-1 flex flex-col min-w-0 bg-slate-900 print:bg-white">
         {/* Top Header Bar */}
-        <header className="h-16 bg-slate-950/80 backdrop-blur-md border-b border-slate-800 px-6 flex items-center justify-between sticky top-0 z-30">
+        <header className="h-16 bg-slate-950/80 backdrop-blur-md border-b border-slate-800 px-6 flex items-center justify-between sticky top-0 z-30 print:hidden">
           <div className="flex items-center gap-4">
             <div className="md:hidden flex items-center gap-2">
               <span className="font-black text-sm text-teal-400">CQ Admin</span>
@@ -210,7 +210,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </header>
 
         {/* Mobile Navigation bar */}
-        <div className="md:hidden flex overflow-x-auto bg-slate-950 border-b border-slate-800 p-2 gap-1 text-xs">
+        <div className="md:hidden flex overflow-x-auto bg-slate-950 border-b border-slate-800 p-2 gap-1 text-xs print:hidden">
           {allNavItems.map((item) => {
             const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
             return (
