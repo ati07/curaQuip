@@ -20,7 +20,9 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@google/genai": "^2.4.0",
+    "@google/generative-ai": "^0.24.1",
     "@google/model-viewer": "^4.3.1",
     "@hookform/resolvers": "^5.2.1",
     "@prisma/client": "^6.19.3",

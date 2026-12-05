@@ -317,6 +317,71 @@ model ActivityLog {
   @@index([event])
 }
 
+// GBP AI Agent — stores the OAuth tokens for the connected Google Business Profile.
+// Singleton: only one row (id = "default").
+model GBPConnection {
+  id           String   @id @default("default")
+  accessToken  String
+  refreshToken String
+  expiresAt    DateTime
+  accountId    String   // Google account e.g. "accounts/123456"
+  locationId   String   // GBP location e.g. "accounts/123456/locations/789"
+  locationName String   // human-readable display name
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// GBP AI Agent — settings and toggles for each automation module.
+// Singleton: only one row (id = "default").
+model GBPAgentSettings {
+  id              String   @id @default("default")
+  agentEnabled    Boolean  @default(true)            // master on/off switch
+  aiProvider      String   @default("gemini")        // gemini | anthropic
+  reviewsEnabled  Boolean  @default(true)
+  postsEnabled    Boolean  @default(false)
+  photosEnabled   Boolean  @default(false)
+  replyTone       String   @default("professional")  // professional | friendly | formal
+  postTopics      Json     @default("[]")            // string[] of topic hints
+  updatedAt       DateTime @updatedAt
+}
+
+// GBP AI Agent — log of every review the agent has replied to.
+model GBPReviewLog {
+  id          String   @id @default(cuid())
+  reviewId    String   @unique // Google review name e.g. "accounts/.../reviews/xyz"
+  authorName  String
+  starRating  Int      // 1-5
+  reviewText  String?
+  aiReply     String
+  status      String   @default("sent") // sent | failed | skipped
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+}
+
+// GBP AI Agent — log of every post the agent has published.
+model GBPPostLog {
+  id          String   @id @default(cuid())
+  googlePostId String?
+  content     String
+  photoUrl    String?
+  status      String   @default("sent") // sent | failed
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+}
+
+// GBP AI Agent — photo gallery that the agent picks from when publishing photos.
+model GBPPhoto {
+  id          String   @id @default(cuid())
+  url         String   // Vercel Blob URL
+  caption     String?
+  usedAt      DateTime?
+  uploadedAt  DateTime @default(now())
+
+  @@index([usedAt])
+}
+
 // One-time tokens for email verification and password reset. Only the SHA-256
 // hash of the token is stored; the raw token is emailed and never persisted.
 model VerificationToken {

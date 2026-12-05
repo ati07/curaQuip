@@ -33,6 +33,7 @@ import {
   Radio,
   BarChart2,
   Activity,
+  Bot,
 } from 'lucide-react';
 
 const NAV_GROUPS: {
@@ -77,6 +78,7 @@ const NAV_GROUPS: {
       { href: '/admin/callback-requests', label: 'Callback Requests', icon: PhoneCall },
       { href: '/admin/coupons', label: 'Coupons', icon: Ticket },
       { href: '/admin/promotions', label: 'Promotions', icon: Megaphone },
+      { href: '/admin/gbp-agent', label: 'GBP AI Agent', icon: Bot },
     ],
   },
   {
