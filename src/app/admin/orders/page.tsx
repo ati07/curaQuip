@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   ShoppingBag,
   Search,
@@ -510,6 +511,14 @@ export default function AdminOrdersPage() {
                 </td>
                 <td className="p-4 text-right">
                   <div className="flex items-center justify-end gap-2">
+                    <Link
+                      href={`/admin/orders/${order.id}/receipt`}
+                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors border border-slate-700"
+                      title="View receipt"
+                      target="_blank"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                    </Link>
                     <button
                       type="button"
                       onClick={() => openManageOrder(order)}

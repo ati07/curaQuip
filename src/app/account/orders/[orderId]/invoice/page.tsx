@@ -100,7 +100,7 @@ export default function InvoicePage({ params }: InvoicePageProps) {
   const cgst = Math.round((taxableValue * 0.025) * 100) / 100;
   const sgst = Math.round((taxableValue * 0.025) * 100) / 100;
   const isPaid = order.paymentStatus === 'Paid';
-  const invoiceNo = `INV-${order.orderNumber}`;
+  const invoiceNo = `INV-${order.orderNumber.replace(/^CQ-/, '')}`;
   const invoiceDate = new Date(order.createdAt).toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',

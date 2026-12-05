@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { RepairRequest, RepairStatus, RepairPriority } from '@/types';
 import { RepairService } from '@/services';
 import { useToast } from '@/context/ToastContext';
+import Link from 'next/link';
 import {
   Wrench,
   Search,
@@ -667,6 +668,14 @@ export default function AdminRepairsPage() {
 
                   <td className="py-3.5 px-4 text-right">
                     <div className="flex items-center justify-end gap-2">
+                      <Link
+                        href={`/admin/repairs/${r.id}/receipt`}
+                        className="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 transition-colors border border-slate-600"
+                        title="View receipt"
+                        target="_blank"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                      </Link>
                       <button
                         type="button"
                         onClick={() => openEditInfo(r)}

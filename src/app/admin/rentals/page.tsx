@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import {
   Sparkles,
   CalendarCheck,
@@ -10,7 +11,7 @@ import {
   AlertCircle,
   RotateCcw,
   DollarSign,
-  Printer,
+  FileText,
   Search,
   Plus,
   X,
@@ -572,14 +573,14 @@ export default function AdminRentalsPage() {
                     >
                       Extend
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 transition-colors"
-                      title="Print Rental Agreement"
+                    <Link
+                      href={`/admin/rentals/${rental.id}/receipt`}
+                      className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 transition-colors border border-slate-700"
+                      title="View receipt"
+                      target="_blank"
                     >
-                      <Printer className="w-3.5 h-3.5" />
-                    </button>
+                      <FileText className="w-3.5 h-3.5" />
+                    </Link>
                     {confirmDeleteId === rental.id ? (
                       <div className="flex items-center gap-1">
                         <button
