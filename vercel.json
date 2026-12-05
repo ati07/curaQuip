@@ -1,16 +1,8 @@
 {
   "crons": [
     {
-      "path": "/api/cron/gbp-reviews",
-      "schedule": "0 * * * *"
-    },
-    {
-      "path": "/api/cron/gbp-posts",
+      "path": "/api/cron/gbp",
       "schedule": "30 4 * * *"
-    },
-    {
-      "path": "/api/cron/gbp-photos",
-      "schedule": "0 5 * * *"
     }
   ]
 }
