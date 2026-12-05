@@ -58,6 +58,10 @@ export default function AdminDashboardPage() {
   const salesPending = orders
     .filter((o) => String(o.paymentStatus).toLowerCase() === 'pending')
     .reduce((sum, o) => sum + (o.totalAmount ?? o.total ?? 0), 0);
+  const salesProfit = orders
+    .filter((o) => o.paymentStatus !== 'Cancelled')
+    .reduce((sum, o) => sum + o.items.reduce((s, item) =>
+      item.mrp != null ? s + (item.unitPrice - item.mrp) * item.quantity : s, 0), 0);
 
   // ---- Revenue: Rentals ----
   const rentalTotal = rentals
@@ -302,6 +306,14 @@ export default function AdminDashboardPage() {
                   </>
                 )}
               </div>
+            </div>
+            <div className="flex justify-between items-center pt-1 border-t border-slate-900">
+              <span className="flex items-center gap-1 text-violet-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-violet-400 inline-block" /> Profit
+              </span>
+              <strong className={salesProfit >= 0 ? 'text-violet-400' : 'text-rose-400'}>
+                {salesProfit >= 0 ? '+' : ''}₹{salesProfit.toLocaleString('en-IN')}
+              </strong>
             </div>
           </div>
         </div>
