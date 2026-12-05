@@ -13,23 +13,28 @@ export async function GET(req: Request) {
     return NextResponse.redirect(`${origin}/admin/gbp-agent?error=access_denied`);
   }
 
+  let step = 'token_exchange';
   try {
     const redirectUri = `${origin}/api/gbp/callback`;
     const tokens = await exchangeCode(code, redirectUri);
 
-    // Fetch the first account + location automatically
-    const { accounts } = await listAccounts(tokens.access_token);
+    step = 'list_accounts';
+    const accountsRes = await listAccounts(tokens.access_token);
+    const accounts = accountsRes?.accounts;
     if (!accounts?.length) {
       return NextResponse.redirect(`${origin}/admin/gbp-agent?error=no_accounts`);
     }
     const account = accounts[0];
 
-    const { locations } = await listLocations(tokens.access_token, account.name);
+    step = 'list_locations';
+    const locationsRes = await listLocations(tokens.access_token, account.name);
+    const locations = locationsRes?.locations;
     if (!locations?.length) {
       return NextResponse.redirect(`${origin}/admin/gbp-agent?error=no_locations`);
     }
     const location = locations[0];
 
+    step = 'save_db';
     await prisma.gBPConnection.upsert({
       where: { id: 'default' },
       create: {
@@ -50,7 +55,6 @@ export async function GET(req: Request) {
       },
     });
 
-    // Seed default settings if not present
     await prisma.gBPAgentSettings.upsert({
       where: { id: 'default' },
       create: { id: 'default' },
@@ -59,7 +63,10 @@ export async function GET(req: Request) {
 
     return NextResponse.redirect(`${origin}/admin/gbp-agent?connected=1`);
   } catch (err) {
-    console.error('[gbp/callback]', err);
-    return NextResponse.redirect(`${origin}/admin/gbp-agent?error=server_error`);
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`[gbp/callback] step=${step}`, msg);
+    return NextResponse.redirect(
+      `${origin}/admin/gbp-agent?error=server_error&step=${step}&msg=${encodeURIComponent(msg.slice(0, 120))}`,
+    );
   }
 }

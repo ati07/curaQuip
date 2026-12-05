@@ -140,7 +140,11 @@ export default function GBPAgentPage() {
     if (e === 'access_denied') setBanner({ type: 'error', msg: 'Google access denied. Please try again.' });
     if (e === 'no_accounts') setBanner({ type: 'error', msg: 'No Google Business accounts found.' });
     if (e === 'no_locations') setBanner({ type: 'error', msg: 'No locations found on this account.' });
-    if (e === 'server_error') setBanner({ type: 'error', msg: 'Something went wrong. Check server logs.' });
+    if (e === 'server_error') {
+      const step = searchParams.get('step') ?? '';
+      const msg = searchParams.get('msg') ?? '';
+      setBanner({ type: 'error', msg: `Error at step: ${step}${msg ? ` — ${msg}` : ''}` });
+    }
   }, [searchParams]);
 
   const load = async () => {
