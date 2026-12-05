@@ -1,3 +1,4 @@
+import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { handle, unauthorized } from '@/lib/api-helpers';
 import { listReviews, replyToReview, STAR_MAP, type GBPReview } from '@/lib/gbp';
@@ -14,7 +15,13 @@ export async function GET(req: Request) {
 }
 
 export async function POST() {
-  return handle(async () => runReviewReplier());
+  try {
+    const result = await runReviewReplier();
+    return NextResponse.json(result);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
 }
 
 async function runReviewReplier() {
