@@ -142,6 +142,8 @@ export default function CampaignDetailPage() {
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [searchResult, setSearchResult] = useState<{ created: number; total: number; error?: string } | null>(null);
+  const [scraping, setScraping] = useState(false);
+  const [scrapeResult, setScrapeResult] = useState<{ scraped: number; found: number; error?: string } | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -169,6 +171,25 @@ export default function CampaignDetailPage() {
       setSearchResult({ created: 0, total: 0, error: 'Network error — please try again' });
     } finally {
       setSearching(false);
+    }
+  };
+
+  const runScrape = async () => {
+    setScraping(true);
+    setScrapeResult(null);
+    try {
+      const res = await fetch(`/api/bl/campaigns/${id}/scrape`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        setScrapeResult({ scraped: 0, found: 0, error: data.error ?? 'Scrape failed' });
+      } else {
+        setScrapeResult(data);
+        await load();
+      }
+    } catch {
+      setScrapeResult({ scraped: 0, found: 0, error: 'Network error — please try again' });
+    } finally {
+      setScraping(false);
     }
   };
 
@@ -251,11 +272,12 @@ export default function CampaignDetailPage() {
           </button>
           <button
             type="button"
-            disabled
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-500/10 text-indigo-400 text-xs font-bold border border-indigo-500/20 opacity-40 cursor-not-allowed"
-            title="Available in Phase 3"
+            onClick={runScrape}
+            disabled={scraping || !campaign.prospects.some((p) => p.status === 'discovered')}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 text-xs font-bold border border-indigo-500/20 transition-colors disabled:opacity-50"
           >
-            <Mail className="w-3.5 h-3.5" /> Extract Emails
+            {scraping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+            {scraping ? 'Scraping…' : 'Extract Emails'}
           </button>
           <button
             type="button"
@@ -275,12 +297,13 @@ export default function CampaignDetailPage() {
           </button>
         </div>
         {searchResult && (
-          <p className={`text-[11px] px-3 py-2 rounded-lg border ${
-            searchResult.error
-              ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-              : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-          }`}>
+          <p className={`text-[11px] px-3 py-2 rounded-lg border ${searchResult.error ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
             {searchResult.error ?? `Found ${searchResult.created} new prospect${searchResult.created !== 1 ? 's' : ''} — ${searchResult.total} total in this campaign.`}
+          </p>
+        )}
+        {scrapeResult && (
+          <p className={`text-[11px] px-3 py-2 rounded-lg border ${scrapeResult.error ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
+            {scrapeResult.error ?? `Scraped ${scrapeResult.scraped} site${scrapeResult.scraped !== 1 ? 's' : ''} — found ${scrapeResult.found} email${scrapeResult.found !== 1 ? 's' : ''}.`}
           </p>
         )}
       </div>
