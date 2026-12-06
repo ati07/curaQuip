@@ -6,7 +6,8 @@ import { useParams } from 'next/navigation';
 import {
   Link2, ArrowLeft, Loader2, Search, Mail, Send,
   CheckCircle2, PauseCircle, Archive, ExternalLink,
-  ChevronDown, ChevronUp, Sparkles, X,
+  ChevronDown, ChevronUp, Sparkles, X, Download,
+  MessageSquare, XCircle, Kanban,
 } from 'lucide-react';
 
 interface Email {
@@ -78,9 +79,20 @@ function fmt(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-function ProspectRow({ prospect, onPreview }: { prospect: Prospect; onPreview: (p: Prospect, e: Email) => void }) {
+function ProspectRow({
+  prospect,
+  onPreview,
+  onStatus,
+  updating,
+}: {
+  prospect: Prospect;
+  onPreview: (p: Prospect, e: Email) => void;
+  onStatus: (id: string, status: string) => void;
+  updating: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const outreach = prospect.emails.find((e) => e.type === 'outreach');
+  const s = prospect.status;
   return (
     <div className="bg-slate-900/60 border border-slate-700/60 rounded-xl overflow-hidden">
       <div className="flex items-center gap-3 p-4 flex-wrap">
@@ -96,7 +108,37 @@ function ProspectRow({ prospect, onPreview }: { prospect: Prospect; onPreview: (
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+          {(s === 'emailed' || s === 'followed_up') && (
+            <button
+              type="button"
+              disabled={updating}
+              onClick={() => onStatus(prospect.id, 'replied')}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-[10px] font-bold border border-emerald-500/20 transition-colors disabled:opacity-40"
+            >
+              <MessageSquare className="w-3 h-3" /> Replied
+            </button>
+          )}
+          {(s === 'emailed' || s === 'followed_up' || s === 'replied') && (
+            <button
+              type="button"
+              disabled={updating}
+              onClick={() => onStatus(prospect.id, 'linked')}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-[10px] font-bold border border-teal-500/20 transition-colors disabled:opacity-40"
+            >
+              <CheckCircle2 className="w-3 h-3" /> Linked
+            </button>
+          )}
+          {s !== 'linked' && s !== 'rejected' && (
+            <button
+              type="button"
+              disabled={updating}
+              onClick={() => onStatus(prospect.id, 'rejected')}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[10px] font-bold border border-rose-500/20 transition-colors disabled:opacity-40"
+            >
+              <XCircle className="w-3 h-3" /> Reject
+            </button>
+          )}
           {outreach && (
             <button
               type="button"
@@ -158,6 +200,7 @@ export default function CampaignDetailPage() {
   const [draftResult, setDraftResult] = useState<{ drafted: number; failed: number; total: number; error?: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ sent: number; failed: number; total: number; message?: string; error?: string } | null>(null);
+  const [updatingProspect, setUpdatingProspect] = useState<string | null>(null);
   const [previewEmail, setPreviewEmail] = useState<{ prospect: Prospect; email: Email } | null>(null);
 
   const load = async () => {
@@ -246,6 +289,29 @@ export default function CampaignDetailPage() {
     }
   };
 
+  const updateProspectStatus = async (prospectId: string, status: string) => {
+    setUpdatingProspect(prospectId);
+    try {
+      const res = await fetch(`/api/bl/prospects/${prospectId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok) {
+        setCampaign((prev) =>
+          prev ? {
+            ...prev,
+            prospects: prev.prospects.map((p) =>
+              p.id === prospectId ? { ...p, status } : p
+            ),
+          } : prev
+        );
+      }
+    } finally {
+      setUpdatingProspect(null);
+    }
+  };
+
   useEffect(() => { load(); }, [id]);
 
   if (loading) {
@@ -269,6 +335,11 @@ export default function CampaignDetailPage() {
     acc[p.status] = (acc[p.status] ?? 0) + 1;
     return acc;
   }, {});
+
+  const allEmails = campaign.prospects.flatMap((p) => p.emails);
+  const sentEmails = allEmails.filter((e) => e.sentAt);
+  const openedEmails = allEmails.filter((e) => e.openedAt);
+  const openRate = sentEmails.length > 0 ? Math.round((openedEmails.length / sentEmails.length) * 100) : null;
 
   return (
     <div className="space-y-6">
@@ -310,9 +381,43 @@ export default function CampaignDetailPage() {
         ))}
       </div>
 
+      {/* Analytics + tools bar */}
+      {sentEmails.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { label: 'Sent', value: sentEmails.length, color: 'text-teal-400' },
+            { label: 'Open Rate', value: openRate !== null ? `${openRate}%` : '—', color: 'text-amber-400' },
+            { label: 'Replied', value: statuses['replied'] ?? 0, color: 'text-emerald-400' },
+            { label: 'Linked', value: statuses['linked'] ?? 0, color: 'text-emerald-300' },
+          ].map(({ label, value, color }) => (
+            <div key={label} className="bg-slate-800/20 border border-slate-700/50 rounded-2xl p-4">
+              <div className={`text-2xl font-black ${color}`}>{value}</div>
+              <div className="text-xs text-slate-500 mt-0.5">{label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Campaign Actions */}
       <div className="bg-slate-800/40 border border-slate-700 rounded-2xl p-5 space-y-3">
-        <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Campaign Actions</div>
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Campaign Actions</div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/admin/backlinks/crm"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-600/60 transition-colors"
+            >
+              <Kanban className="w-3.5 h-3.5" /> CRM View
+            </Link>
+            <a
+              href={`/api/bl/campaigns/${id}/export`}
+              download
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-600/60 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </a>
+          </div>
+        </div>
         <div className="flex gap-2 flex-wrap">
           <button
             type="button"
@@ -385,7 +490,13 @@ export default function CampaignDetailPage() {
         ) : (
           <div className="space-y-2">
             {campaign.prospects.map((p) => (
-              <ProspectRow key={p.id} prospect={p} onPreview={(pr, em) => setPreviewEmail({ prospect: pr, email: em })} />
+              <ProspectRow
+                key={p.id}
+                prospect={p}
+                onPreview={(pr, em) => setPreviewEmail({ prospect: pr, email: em })}
+                onStatus={updateProspectStatus}
+                updating={updatingProspect === p.id}
+              />
             ))}
           </div>
         )}

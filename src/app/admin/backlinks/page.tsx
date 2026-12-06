@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Link2, Plus, Loader2, Trash2, ExternalLink,
-  Target, CheckCircle2, PauseCircle, Archive,
+  Target, CheckCircle2, PauseCircle, Archive, Kanban,
 } from 'lucide-react';
 
 interface Campaign {
@@ -89,12 +89,20 @@ export default function BacklinksPage() {
             <p className="text-xs text-slate-400">AI-powered outreach campaigns — $0/mo vs Respona's $169/mo</p>
           </div>
         </div>
-        <Link
-          href="/admin/backlinks/new"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-sm font-black transition-colors"
-        >
-          <Plus className="w-4 h-4" /> New Campaign
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/admin/backlinks/crm"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-sm font-bold border border-slate-600/60 transition-colors"
+          >
+            <Kanban className="w-4 h-4" /> CRM View
+          </Link>
+          <Link
+            href="/admin/backlinks/new"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-sm font-black transition-colors"
+          >
+            <Plus className="w-4 h-4" /> New Campaign
+          </Link>
+        </div>
       </div>
 
       {/* Stats row */}
