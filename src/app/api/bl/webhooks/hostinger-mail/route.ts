@@ -76,7 +76,71 @@ Reply with ONLY one word: positive, negative, or neutral`;
   }
 }
 
-// ── 2. Article generation ─────────────────────────────────────────────────
+// ── 2a. Smart article lookup — adapt an existing published post ───────────
+async function findAndAdaptArticle(params: {
+  domain: string;
+  keyword: string;
+  posts: Array<{ title: string; content: string; excerpt: string; tags: string[] }>;
+}): Promise<{ articleTitle: string; articleBody: string } | null> {
+  const { domain, keyword, posts } = params;
+  if (!posts.length) return null;
+
+  const summaries = posts
+    .slice(0, 15)
+    .map((p, i) => `${i + 1}. "${p.title}" — tags: ${p.tags.join(', ')}`)
+    .join('\n');
+
+  const pickPrompt = `We are doing guest post outreach to ${domain} for the keyword "${keyword}".
+Which of these existing Zimedcare blog posts is MOST relevant to repurpose as a guest post for them?
+Reply with just the number (1–${Math.min(15, posts.length)}) or "none" if none are relevant.
+
+${summaries}`;
+
+  let chosenIndex: number | null = null;
+  try {
+    const pick = await generateText(pickPrompt, 'gemini');
+    const num = parseInt(pick.trim(), 10);
+    if (!isNaN(num) && num >= 1 && num <= posts.length) chosenIndex = num - 1;
+  } catch { return null; }
+
+  if (chosenIndex === null) return null;
+
+  const chosen = posts[chosenIndex];
+  const adaptPrompt = `Adapt this Zimedcare blog post as a guest post for ${domain}.
+
+ORIGINAL TITLE: ${chosen.title}
+ORIGINAL CONTENT:
+${chosen.content.slice(0, 2000)}
+
+ADAPTATION REQUIREMENTS:
+- Rewrite for the audience of ${domain} — keep the substance but adjust tone and examples
+- Length: 750–950 words
+- Keep one natural link to zimedcare.com mid-article
+- End with this author bio (do not modify):
+
+---
+*About the author: Atiur Rahman is a home healthcare specialist at [Zimedcare](https://www.zimedcare.com), Mumbai's leading provider of oxygen concentrators and CPAP/BiPAP equipment. He writes about respiratory health and home-based care in India.*
+---
+
+OUTPUT: Valid JSON only:
+{"articleTitle":"<title>","articleBody":"<full article — use \\n for line breaks, ## for headings>"}`;
+
+  try {
+    const raw = await generateText(adaptPrompt, 'gemini');
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) return null;
+    const parsed = JSON.parse(jsonMatch[0]) as { articleTitle: string; articleBody: string };
+    if (!parsed.articleTitle || !parsed.articleBody) return null;
+    return {
+      articleTitle: parsed.articleTitle.trim(),
+      articleBody: cleanBody(parsed.articleBody),
+    };
+  } catch {
+    return null;
+  }
+}
+
+// ── 2b. Fresh article generation ─────────────────────────────────────────
 async function generateArticle(params: {
   domain: string;
   title: string | null;
@@ -274,12 +338,44 @@ export async function POST(req: Request) {
     console.log(`[hostinger-mail] ${prospect.domain} → intent: ${intent}`);
 
     if (intent === 'positive') {
-      // ── Positive: generate article → review → send ─────────────────
-      const article = await generateArticle({
-        domain: prospect.domain,
-        title: prospect.title,
-        keyword: prospect.campaign.keyword,
-      });
+      // ── Positive: smart lookup → adapt or generate → review → send ─
+      let article: { articleTitle: string; articleBody: string } | null = null;
+
+      // Try to adapt an existing published blog post first
+      try {
+        const publishedPosts = await prisma.blogPost.findMany({
+          where: { status: 'published', isMockData: false },
+          select: { data: true },
+          orderBy: { publishedAt: 'desc' },
+          take: 20,
+        });
+        const posts = publishedPosts.map((r) => {
+          const d = r.data as Record<string, unknown>;
+          return {
+            title: String(d.title ?? ''),
+            content: String(d.content ?? ''),
+            excerpt: String(d.excerpt ?? ''),
+            tags: Array.isArray(d.tags) ? (d.tags as string[]) : [],
+          };
+        });
+        article = await findAndAdaptArticle({
+          domain: prospect.domain,
+          keyword: prospect.campaign.keyword,
+          posts,
+        });
+        if (article) console.log(`[hostinger-mail] Using adapted existing post for ${prospect.domain}`);
+      } catch (lookupErr) {
+        console.warn('[hostinger-mail] Smart lookup failed, falling back to fresh generation:', lookupErr);
+      }
+
+      // Fall back to fresh generation if no suitable existing post
+      if (!article) {
+        article = await generateArticle({
+          domain: prospect.domain,
+          title: prospect.title,
+          keyword: prospect.campaign.keyword,
+        });
+      }
 
       if (article) {
         const review = await reviewArticle(article.articleBody, prospect.domain);

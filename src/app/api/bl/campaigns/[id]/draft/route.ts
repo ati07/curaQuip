@@ -48,26 +48,30 @@ function buildPrompt(params: {
   const { domain, title, siteSnippet, goal, keyword, template } = params;
   const goalCtx = GOAL_CONTEXT[goal] ?? goal;
 
-  return `You are writing a cold outreach email on behalf of Zimedcare — a medical equipment provider in Mumbai, India, specialising in oxygen concentrators, CPAP/BiPAP machines, and home healthcare equipment.
+  return `Write a cold outreach email for Zimedcare — a home healthcare equipment company in Mumbai (oxygen concentrators, CPAP/BiPAP, nebulizers).
 
-TARGET WEBSITE:
-- Domain: ${domain}
-- Page title: ${title ?? '(unknown)'}
-- Content snippet: ${siteSnippet ? `"${siteSnippet.slice(0, 400)}"` : '(not available)'}
+TARGET WEBSITE: ${domain}
+Page title: ${title ?? '(unknown)'}
+${siteSnippet ? `Content: "${siteSnippet.slice(0, 400)}"` : ''}
 
-OUTREACH GOAL: ${goalCtx}
+GOAL: ${goalCtx}
 KEYWORD: ${keyword}
-${template ? `\nSTARTING TEMPLATE (adapt, don't copy verbatim):\n${template}` : ''}
+${template ? `\nTEMPLATE (use as reference, don't copy):\n${template}` : ''}
 
-INSTRUCTIONS:
-- Write a short, genuine, personalised cold outreach email (120–180 words max)
-- Reference something specific about their site to show you read it
-- Keep the tone professional but warm — not robotic
-- Do NOT use hollow phrases like "I hope this finds you well" or "I came across your amazing website"
-- Do NOT mention AI or that this was generated
-- Sign off as: Atiur / Zimedcare — never use placeholders like [Your Name]
-- End with a clear, low-pressure call to action
-- Output ONLY valid JSON in this exact format with no extra text:
+WRITING STYLE — this is critical:
+- Write like a real person, not a marketing email
+- Use short, plain sentences — the kind you would type quickly
+- Do NOT use fancy words: no "leverage", "synergy", "innovative", "comprehensive", "seamlessly", "foster", "elevate", "cutting-edge", "proactive", "utilize"
+- Do NOT start with "I hope this email finds you well" or similar filler
+- Do NOT use em dashes (—) or semicolons
+- Vary sentence length — mix short and medium
+- It is okay to be slightly informal, like you are emailing a colleague
+- 120 to 160 words max
+- Reference something real from their site to show you actually looked
+- Sign off as: Atiur / Zimedcare — no placeholders
+- One clear, easy call to action at the end
+
+Output ONLY valid JSON, no extra text:
 {"subject":"<subject line>","body":"<email body — use \\n for line breaks>"}`;
 }
 

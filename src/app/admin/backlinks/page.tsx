@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Link2, Plus, Loader2, Trash2, ExternalLink,
-  Target, CheckCircle2, PauseCircle, Archive, Kanban,
+  Target, CheckCircle2, PauseCircle, Archive, Kanban, PlayCircle, Bot,
 } from 'lucide-react';
 
 interface Campaign {
@@ -52,6 +52,7 @@ export default function BacklinksPage() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [toggling, setToggling] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -64,6 +65,23 @@ export default function BacklinksPage() {
   };
 
   useEffect(() => { load(); }, []);
+
+  const toggleStatus = async (id: string, currentStatus: string) => {
+    const next = currentStatus === 'active' ? 'paused' : 'active';
+    setToggling(id);
+    try {
+      const res = await fetch(`/api/bl/campaigns/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: next }),
+      });
+      if (res.ok) {
+        setCampaigns((prev) => prev.map((c) => c.id === id ? { ...c, status: next } : c));
+      }
+    } finally {
+      setToggling(null);
+    }
+  };
 
   const deleteCampaign = async (id: string, name: string) => {
     if (!confirm(`Delete campaign "${name}"? This will also delete all prospects and emails.`)) return;
@@ -90,6 +108,12 @@ export default function BacklinksPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Link
+            href="/admin/backlinks/agent"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-sm font-bold border border-slate-600/60 transition-colors"
+          >
+            <Bot className="w-4 h-4" /> Monitor
+          </Link>
           <Link
             href="/admin/backlinks/links"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-sm font-bold border border-slate-600/60 transition-colors"
@@ -173,6 +197,25 @@ export default function BacklinksPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                {c.status !== 'completed' && (
+                  <button
+                    type="button"
+                    onClick={() => toggleStatus(c.id, c.status)}
+                    disabled={toggling === c.id}
+                    title={c.status === 'active' ? 'Pause campaign' : 'Resume campaign'}
+                    className={`p-1.5 rounded-lg transition-colors disabled:opacity-50 ${
+                      c.status === 'active'
+                        ? 'text-amber-400 hover:bg-amber-500/10'
+                        : 'text-emerald-400 hover:bg-emerald-500/10'
+                    }`}
+                  >
+                    {toggling === c.id
+                      ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : c.status === 'active'
+                        ? <PauseCircle className="w-4 h-4" />
+                        : <PlayCircle className="w-4 h-4" />}
+                  </button>
+                )}
                 <Link
                   href={`/admin/backlinks/${c.id}`}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold border border-teal-500/20 transition-colors"
