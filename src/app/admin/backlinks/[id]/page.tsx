@@ -140,6 +140,8 @@ export default function CampaignDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
+  const [searching, setSearching] = useState(false);
+  const [searchResult, setSearchResult] = useState<{ created: number; total: number; error?: string } | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -148,6 +150,25 @@ export default function CampaignDetailPage() {
       if (res.ok) setCampaign(await res.json());
     } finally {
       setLoading(false);
+    }
+  };
+
+  const runSearch = async () => {
+    setSearching(true);
+    setSearchResult(null);
+    try {
+      const res = await fetch(`/api/bl/campaigns/${id}/search`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        setSearchResult({ created: 0, total: 0, error: data.error ?? 'Search failed' });
+      } else {
+        setSearchResult(data);
+        await load();
+      }
+    } catch {
+      setSearchResult({ created: 0, total: 0, error: 'Network error — please try again' });
+    } finally {
+      setSearching(false);
     }
   };
 
@@ -215,17 +236,18 @@ export default function CampaignDetailPage() {
         ))}
       </div>
 
-      {/* Phase 2+ action buttons — placeholders */}
+      {/* Campaign Actions */}
       <div className="bg-slate-800/40 border border-slate-700 rounded-2xl p-5 space-y-3">
         <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Campaign Actions</div>
         <div className="flex gap-2 flex-wrap">
           <button
             type="button"
-            disabled
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-500/10 text-teal-400 text-xs font-bold border border-teal-500/20 opacity-40 cursor-not-allowed"
-            title="Available in Phase 2"
+            onClick={runSearch}
+            disabled={searching}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold border border-teal-500/20 transition-colors disabled:opacity-50"
           >
-            <Search className="w-3.5 h-3.5" /> Find Opportunities
+            {searching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+            {searching ? 'Searching…' : 'Find Opportunities'}
           </button>
           <button
             type="button"
@@ -252,9 +274,15 @@ export default function CampaignDetailPage() {
             <Send className="w-3.5 h-3.5" /> Send All
           </button>
         </div>
-        <p className="text-[11px] text-slate-500">
-          Phase 2 (Opportunity Finding) activates these buttons. Set up your Google CSE credentials first.
-        </p>
+        {searchResult && (
+          <p className={`text-[11px] px-3 py-2 rounded-lg border ${
+            searchResult.error
+              ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+              : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+          }`}>
+            {searchResult.error ?? `Found ${searchResult.created} new prospect${searchResult.created !== 1 ? 's' : ''} — ${searchResult.total} total in this campaign.`}
+          </p>
+        )}
       </div>
 
       {/* Prospects table */}
