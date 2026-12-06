@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 import {
   Link2, ArrowLeft, Loader2, Search, Mail, Send,
   CheckCircle2, PauseCircle, Archive, ExternalLink,
-  ChevronDown, ChevronUp,
+  ChevronDown, ChevronUp, Sparkles, X,
 } from 'lucide-react';
 
 interface Email {
@@ -78,8 +78,9 @@ function fmt(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-function ProspectRow({ prospect }: { prospect: Prospect }) {
+function ProspectRow({ prospect, onPreview }: { prospect: Prospect; onPreview: (p: Prospect, e: Email) => void }) {
   const [open, setOpen] = useState(false);
+  const outreach = prospect.emails.find((e) => e.type === 'outreach');
   return (
     <div className="bg-slate-900/60 border border-slate-700/60 rounded-xl overflow-hidden">
       <div className="flex items-center gap-3 p-4 flex-wrap">
@@ -96,6 +97,15 @@ function ProspectRow({ prospect }: { prospect: Prospect }) {
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          {outreach && (
+            <button
+              type="button"
+              onClick={() => onPreview(prospect, outreach)}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-[10px] font-bold border border-amber-500/20 transition-colors"
+            >
+              <Sparkles className="w-3 h-3" /> Preview
+            </button>
+          )}
           <a
             href={prospect.url}
             target="_blank"
@@ -144,6 +154,9 @@ export default function CampaignDetailPage() {
   const [searchResult, setSearchResult] = useState<{ created: number; total: number; error?: string } | null>(null);
   const [scraping, setScraping] = useState(false);
   const [scrapeResult, setScrapeResult] = useState<{ scraped: number; found: number; error?: string } | null>(null);
+  const [drafting, setDrafting] = useState(false);
+  const [draftResult, setDraftResult] = useState<{ drafted: number; failed: number; total: number; error?: string } | null>(null);
+  const [previewEmail, setPreviewEmail] = useState<{ prospect: Prospect; email: Email } | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -190,6 +203,25 @@ export default function CampaignDetailPage() {
       setScrapeResult({ scraped: 0, found: 0, error: 'Network error — please try again' });
     } finally {
       setScraping(false);
+    }
+  };
+
+  const runDraft = async () => {
+    setDrafting(true);
+    setDraftResult(null);
+    try {
+      const res = await fetch(`/api/bl/campaigns/${id}/draft`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        setDraftResult({ drafted: 0, failed: 0, total: 0, error: data.error ?? 'Draft failed' });
+      } else {
+        setDraftResult(data);
+        await load();
+      }
+    } catch {
+      setDraftResult({ drafted: 0, failed: 0, total: 0, error: 'Network error — please try again' });
+    } finally {
+      setDrafting(false);
     }
   };
 
@@ -281,11 +313,12 @@ export default function CampaignDetailPage() {
           </button>
           <button
             type="button"
-            disabled
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 text-amber-400 text-xs font-bold border border-amber-500/20 opacity-40 cursor-not-allowed"
-            title="Available in Phase 4"
+            onClick={runDraft}
+            disabled={drafting || !campaign.prospects.some((p) => p.status === 'email_found')}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-xs font-bold border border-amber-500/20 transition-colors disabled:opacity-50"
           >
-            <Link2 className="w-3.5 h-3.5" /> Draft Emails (AI)
+            {drafting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            {drafting ? 'Drafting…' : 'Draft Emails (AI)'}
           </button>
           <button
             type="button"
@@ -306,6 +339,11 @@ export default function CampaignDetailPage() {
             {scrapeResult.error ?? `Scraped ${scrapeResult.scraped} site${scrapeResult.scraped !== 1 ? 's' : ''} — found ${scrapeResult.found} email${scrapeResult.found !== 1 ? 's' : ''}.`}
           </p>
         )}
+        {draftResult && (
+          <p className={`text-[11px] px-3 py-2 rounded-lg border ${draftResult.error ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
+            {draftResult.error ?? `AI drafted ${draftResult.drafted}/${draftResult.total} email${draftResult.total !== 1 ? 's' : ''}${draftResult.failed > 0 ? ` (${draftResult.failed} failed)` : ''}.`}
+          </p>
+        )}
       </div>
 
       {/* Prospects table */}
@@ -319,10 +357,49 @@ export default function CampaignDetailPage() {
           </p>
         ) : (
           <div className="space-y-2">
-            {campaign.prospects.map((p) => <ProspectRow key={p.id} prospect={p} />)}
+            {campaign.prospects.map((p) => (
+              <ProspectRow key={p.id} prospect={p} onPreview={(pr, em) => setPreviewEmail({ prospect: pr, email: em })} />
+            ))}
           </div>
         )}
       </div>
+
+      {/* Email preview modal */}
+      {previewEmail && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/60">
+              <div>
+                <div className="text-xs font-extrabold uppercase tracking-wider text-amber-400 mb-0.5">AI Draft Preview</div>
+                <div className="text-sm font-bold text-white">{previewEmail.prospect.domain}</div>
+                <div className="text-xs text-slate-400">To: {previewEmail.prospect.contactEmail}</div>
+              </div>
+              <button type="button" onClick={() => setPreviewEmail(null)} className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div className="space-y-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Subject</div>
+                <div className="text-sm font-bold text-white bg-slate-800/60 rounded-xl px-4 py-3 border border-slate-700/50">
+                  {previewEmail.email.subject}
+                </div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Body</div>
+                <div className="text-sm text-slate-200 bg-slate-800/60 rounded-xl px-4 py-3 border border-slate-700/50 whitespace-pre-wrap leading-relaxed">
+                  {previewEmail.email.body}
+                </div>
+              </div>
+            </div>
+            <div className="px-6 py-4 border-t border-slate-700/60 flex justify-end">
+              <button type="button" onClick={() => setPreviewEmail(null)} className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors">
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
