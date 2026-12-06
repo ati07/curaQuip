@@ -173,7 +173,11 @@ function ProspectRow({
             <div key={email.id} className="space-y-1">
               <div className="flex items-center gap-2 text-[11px]">
                 <span className="font-bold text-slate-300">{email.subject}</span>
-                <span className="px-1.5 py-0.5 rounded bg-slate-700 text-slate-400 font-mono">{email.type}</span>
+                <span className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${
+                  email.type === 'reply' ? 'bg-emerald-500/20 text-emerald-300' :
+                  email.type === 'reply_sent' ? 'bg-teal-500/20 text-teal-300' :
+                  'bg-slate-700 text-slate-400'
+                }`}>{email.type === 'reply' ? 'their reply' : email.type === 'reply_sent' ? 'our AI reply' : email.type.replace('_', ' ')}</span>
                 {email.sentAt && <span className="text-slate-500">Sent {fmt(email.sentAt)}</span>}
                 {email.openedAt && <span className="text-emerald-400">Opened {fmt(email.openedAt)}</span>}
               </div>
