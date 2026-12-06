@@ -287,7 +287,14 @@ async function run(base: string): Promise<{
       _count: {
         select: {
           prospects: {
-            where: { status: { in: ['discovered', 'email_found', 'emailed', 'followed_up'] } },
+            // Count actionable prospects only — discovered with no scrape attempt + all progressing stages.
+            // Discovered prospects with siteContent='scrape:no_email' are dead ends and don't count.
+            where: {
+              OR: [
+                { status: { in: ['email_found', 'emailed', 'followed_up'] } },
+                { status: 'discovered', siteContent: null },
+              ],
+            },
           },
         },
       },

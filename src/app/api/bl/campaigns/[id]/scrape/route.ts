@@ -14,9 +14,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     const campaign = await prisma.bLCampaign.findUnique({ where: { id } });
     if (!campaign) return notFound('Campaign not found');
 
-    // Only scrape prospects not yet attempted
+    // Only scrape prospects not yet attempted (siteContent sentinel marks a prior miss)
     const prospects = await prisma.bLProspect.findMany({
-      where: { campaignId: id, status: 'discovered' },
+      where: { campaignId: id, status: 'discovered', siteContent: null },
     });
 
     if (!prospects.length) {
@@ -35,10 +35,10 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
         });
         found++;
       } else {
-        // Mark attempted so we don't re-scrape on next run
+        // No email found — mark with sentinel so we don't re-scrape this URL every day
         await prisma.bLProspect.update({
           where: { id: prospect.id },
-          data: { status: 'discovered' }, // stays discovered — no email found
+          data: { siteContent: 'scrape:no_email' },
         });
       }
     }
