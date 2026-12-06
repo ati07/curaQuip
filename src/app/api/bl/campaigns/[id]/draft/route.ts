@@ -65,6 +65,7 @@ INSTRUCTIONS:
 - Keep the tone professional but warm — not robotic
 - Do NOT use hollow phrases like "I hope this finds you well" or "I came across your amazing website"
 - Do NOT mention AI or that this was generated
+- Sign off as: Atiur / Zimedcare — never use placeholders like [Your Name]
 - End with a clear, low-pressure call to action
 - Output ONLY valid JSON in this exact format with no extra text:
 {"subject":"<subject line>","body":"<email body — use \\n for line breaks>"}`;
@@ -110,7 +111,10 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
         // Extract JSON — Gemini sometimes wraps in ```json fences
         const jsonMatch = raw.match(/\{[\s\S]*\}/);
         if (!jsonMatch) throw new Error(`Gemini did not return JSON: ${raw.slice(0, 100)}`);
-        const { subject, body } = JSON.parse(jsonMatch[0]) as { subject: string; body: string };
+        const parsed = JSON.parse(jsonMatch[0]) as { subject: string; body: string };
+        const subject = parsed.subject;
+        // Gemini sometimes returns &#10; (HTML entity) instead of real newlines
+        const body = parsed.body.replace(/&#10;/g, '\n').replace(/&#13;/g, '');
 
         if (!subject || !body) throw new Error('Missing subject or body in Gemini response');
 
