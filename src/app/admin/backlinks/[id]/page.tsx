@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import * as XLSX from 'xlsx';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -358,9 +359,26 @@ export default function CampaignDetailPage() {
         });
     }
     if (!importFile) return [];
+
+    const isExcel = /\.(xlsx|xls)$/i.test(importFile.name);
+
+    if (isExcel) {
+      const buffer = await importFile.arrayBuffer();
+      const wb = XLSX.read(buffer, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
+      return rows.map((row) => {
+        // Accept columns named url/URL/link/Link, email/Email, title/Title/name/Name
+        const url = row['url'] ?? row['URL'] ?? row['link'] ?? row['Link'] ?? Object.values(row)[0] ?? '';
+        const email = row['email'] ?? row['Email'] ?? row['EMAIL'] ?? Object.values(row)[1] ?? '';
+        const title = row['title'] ?? row['Title'] ?? row['name'] ?? row['Name'] ?? Object.values(row)[2] ?? '';
+        return { url: String(url).trim(), email: String(email).trim() || undefined, title: String(title).trim() || undefined };
+      }).filter((r) => r.url);
+    }
+
+    // CSV fallback
     const text = await importFile.text();
     const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-    // Skip header row if it looks like one
     const start = lines[0]?.toLowerCase().includes('url') ? 1 : 0;
     return lines.slice(start).map((line) => {
       const parts = line.split(',').map((p) => p.trim().replace(/^"|"$/g, ''));
@@ -695,7 +713,7 @@ export default function CampaignDetailPage() {
                       : 'text-slate-500 hover:text-slate-300'
                   }`}
                 >
-                  {tab === 'paste' ? 'Paste URLs' : 'Upload CSV'}
+                  {tab === 'paste' ? 'Paste URLs' : 'Upload File'}
                 </button>
               ))}
             </div>
@@ -722,17 +740,17 @@ export default function CampaignDetailPage() {
               ) : (
                 <div className="space-y-3">
                   <p className="text-[11px] text-slate-400">
-                    CSV columns: <span className="font-mono text-teal-300">url, email (optional), title (optional)</span>. Header row is auto-detected and skipped.
+                    Columns: <span className="font-mono text-teal-300">url, email (optional), title (optional)</span>. Header row auto-detected. Excel and CSV both supported.
                   </p>
                   <label className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-slate-700 hover:border-teal-500/50 rounded-xl p-8 cursor-pointer transition-colors">
                     <Upload className="w-6 h-6 text-slate-500" />
                     <span className="text-sm text-slate-400">
-                      {importFile ? importFile.name : 'Click to upload CSV file'}
+                      {importFile ? importFile.name : 'Click to upload Excel or CSV'}
                     </span>
-                    <span className="text-[11px] text-slate-600">Max 500 rows</span>
+                    <span className="text-[11px] text-slate-600">.xlsx / .xls / .csv — max 500 rows</span>
                     <input
                       type="file"
-                      accept=".csv,text/csv"
+                      accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                       className="hidden"
                       onChange={(e) => { setImportFile(e.target.files?.[0] ?? null); setImportResult(null); }}
                     />
