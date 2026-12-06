@@ -29,6 +29,7 @@ const STAGES = [
   { key: 'emailed', label: 'Emailed', headerCls: 'text-teal-400 border-teal-500/30', colCls: 'border-teal-500/20' },
   { key: 'followed_up', label: 'Followed Up', headerCls: 'text-amber-400 border-amber-500/30', colCls: 'border-amber-500/20' },
   { key: 'replied', label: 'Replied', headerCls: 'text-emerald-400 border-emerald-500/30', colCls: 'border-emerald-500/20' },
+  { key: 'article_sent', label: 'Article Sent', headerCls: 'text-violet-400 border-violet-500/30', colCls: 'border-violet-500/20' },
   { key: 'linked', label: 'Linked!', headerCls: 'text-emerald-300 border-emerald-400/40', colCls: 'border-emerald-400/30' },
   { key: 'rejected', label: 'Rejected', headerCls: 'text-rose-400 border-rose-500/30', colCls: 'border-rose-500/20' },
 ] as const;

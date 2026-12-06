@@ -58,6 +58,7 @@ const STATUS_COLORS: Record<string, string> = {
   emailed: 'bg-teal-500/10 text-teal-400 border-teal-500/20',
   followed_up: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
   replied: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+  article_sent: 'bg-violet-500/10 text-violet-400 border-violet-500/20',
   linked: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
   rejected: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
 };
@@ -180,8 +181,14 @@ function ProspectRow({
                 <span className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${
                   email.type === 'reply' ? 'bg-emerald-500/20 text-emerald-300' :
                   email.type === 'reply_sent' ? 'bg-teal-500/20 text-teal-300' :
+                  email.type === 'article_sent' ? 'bg-violet-500/20 text-violet-300' :
                   'bg-slate-700 text-slate-400'
-                }`}>{email.type === 'reply' ? 'their reply' : email.type === 'reply_sent' ? 'our AI reply' : email.type.replace('_', ' ')}</span>
+                }`}>{
+                  email.type === 'reply' ? 'their reply' :
+                  email.type === 'reply_sent' ? 'our AI reply' :
+                  email.type === 'article_sent' ? 'article sent' :
+                  email.type.replace(/_/g, ' ')
+                }</span>
                 {email.sentAt && <span className="text-slate-500">Sent {fmt(email.sentAt)}</span>}
                 {email.openedAt && <span className="text-emerald-400">Opened {fmt(email.openedAt)}</span>}
               </div>

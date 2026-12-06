@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { handle, notFound, badRequest } from '@/lib/api-helpers';
 
-const VALID_STATUSES = ['discovered', 'email_found', 'emailed', 'followed_up', 'replied', 'linked', 'rejected'];
+const VALID_STATUSES = ['discovered', 'email_found', 'emailed', 'followed_up', 'replied', 'article_sent', 'linked', 'rejected'];
 
 export async function PATCH(
   req: Request,
