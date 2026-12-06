@@ -8,6 +8,7 @@ interface LinkedProspect {
   id: string;
   domain: string;
   url: string;
+  status: string;
   linkedUrl: string | null;
   linkedAnchor: string | null;
   verifiedAt: string | null;

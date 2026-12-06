@@ -87,6 +87,7 @@ function ProspectRow({
   prospect,
   onPreview,
   onStatus,
+  onLinked,
   updating,
 }: {
   prospect: Prospect;
