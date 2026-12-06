@@ -265,6 +265,58 @@ Write a short, plain-English health report (3–5 sentences).
   }
 }
 
+const ADMIN_EMAIL = 'atiurrahman.ansari@gmail.com';
+const RESEND_ENDPOINT = 'https://api.resend.com/emails';
+
+async function sendAlertEmail(summary: string, checks: Check[], metrics: PipelineMetrics): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return;
+
+  const issues = checks.filter((c) => c.status !== 'ok');
+  const hasErrors = checks.some((c) => c.status === 'error');
+
+  const subject = hasErrors
+    ? `❌ Backlink Pipeline — ${issues.length} issue${issues.length > 1 ? 's' : ''} need attention`
+    : `⚠️ Backlink Pipeline — ${issues.length} warning${issues.length > 1 ? 's' : ''}`;
+
+  const statusIcon = (s: 'ok' | 'warn' | 'error') =>
+    s === 'ok' ? '✅' : s === 'warn' ? '⚠️' : '❌';
+
+  const checkRows = checks
+    .map((c) => `${statusIcon(c.status)} ${c.label}: ${c.detail}`)
+    .join('\n');
+
+  const statsLine = `Sent (7d): ${metrics.emailsLast7Days} | Opens: ${metrics.opensLast7Days} | Replies: ${metrics.repliesLast7Days} | Links earned: ${metrics.linksEarned}`;
+
+  const body = `${summary}
+
+──────────────────────────────
+PIPELINE CHECKS
+──────────────────────────────
+${checkRows}
+
+──────────────────────────────
+STATS
+──────────────────────────────
+${statsLine}
+
+──────────────────────────────
+View pipeline: https://www.zimedcare.com/admin/backlinks/agent`;
+
+  const html = `<pre style="font-family:Georgia,serif;font-size:14px;line-height:1.8;white-space:pre-wrap;max-width:680px;">${body}</pre>`;
+
+  const from = process.env.OUTREACH_FROM_EMAIL
+    ? `Zimedcare Monitor <${process.env.OUTREACH_FROM_EMAIL}>`
+    : 'Zimedcare Monitor <info@zimedcare.com>';
+
+  await fetch(RESEND_ENDPOINT, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from, to: ADMIN_EMAIL, subject, html, text: body }),
+  });
+}
+
+// GET — manual trigger from admin dashboard (no email sent)
 export async function GET() {
   return handle(async () => {
     const metrics = await collectMetrics();
@@ -276,6 +328,35 @@ export async function GET() {
       summary,
       checks,
       metrics,
+    };
+  });
+}
+
+// POST — called by daily cron; sends alert email only if issues found
+export async function POST() {
+  return handle(async () => {
+    const metrics = await collectMetrics();
+    const checks = buildChecks(metrics);
+    const summary = await generateAISummary(metrics, checks);
+
+    const hasIssues = checks.some((c) => c.status !== 'ok');
+    let emailSent = false;
+
+    if (hasIssues) {
+      try {
+        await sendAlertEmail(summary, checks, metrics);
+        emailSent = true;
+      } catch (err) {
+        console.error('[bl-agent] Alert email failed:', err);
+      }
+    }
+
+    return {
+      checkedAt: new Date().toISOString(),
+      summary,
+      checks,
+      metrics,
+      emailSent,
     };
   });
 }
