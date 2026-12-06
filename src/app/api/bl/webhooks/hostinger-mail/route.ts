@@ -1,7 +1,20 @@
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { createHmac, timingSafeEqual } from 'crypto';
 
 export const dynamic = 'force-dynamic';
+
+function verifySignature(rawBody: string, signature: string | null): boolean {
+  const secret = process.env.HOSTINGER_WEBHOOK_SECRET;
+  if (!secret) return true; // skip verification in dev if secret not set
+  if (!signature) return false;
+  const expected = createHmac('sha256', secret).update(rawBody).digest('hex');
+  try {
+    return timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+  } catch {
+    return false;
+  }
+}
 
 interface HostingerPayload {
   id: string;
@@ -27,7 +40,14 @@ function extractEmail(from: string): string | null {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json() as HostingerPayload;
+    const rawBody = await req.text();
+    // Hostinger signs the raw body — check X-Signature header
+    const sig = req.headers.get('x-signature') ?? req.headers.get('x-webhook-signature');
+    if (!verifySignature(rawBody, sig)) {
+      console.warn('[hostinger-mail] Invalid signature — rejected');
+      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
+    }
+    const body = JSON.parse(rawBody) as HostingerPayload;
 
     if (body.event !== 'message.received') {
       return NextResponse.json({ ok: true });
