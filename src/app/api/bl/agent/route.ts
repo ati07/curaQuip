@@ -319,7 +319,14 @@ View pipeline: https://www.zimedcare.com/admin/backlinks/agent`;
 // GET — manual trigger from admin dashboard (no email sent)
 export async function GET() {
   return handle(async () => {
-    const metrics = await collectMetrics();
+    const [metrics, recentLogs] = await Promise.all([
+      collectMetrics(),
+      prisma.cronLog.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+        select: { id: true, task: true, status: true, message: true, createdAt: true },
+      }),
+    ]);
     const checks = buildChecks(metrics);
     const summary = await generateAISummary(metrics, checks);
 
@@ -328,6 +335,7 @@ export async function GET() {
       summary,
       checks,
       metrics,
+      recentLogs,
     };
   });
 }

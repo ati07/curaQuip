@@ -16,7 +16,8 @@ export async function handle<T>(fn: () => Promise<T>): Promise<Response> {
     if (result instanceof Response) return result;
     return NextResponse.json(result);
   } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
     console.error('[api]', err);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

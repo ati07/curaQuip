@@ -1,4 +1,5 @@
 import { handle, unauthorized } from '@/lib/api-helpers';
+import { logCron } from '@/lib/cron-logger';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -28,6 +29,29 @@ async function runAll(req: Request) {
     fetch(`${base}/api/cron/weekly-blog`, { headers }).then((r) => r.json()),
     fetch(`${base}/api/bl/agent`, { method: 'POST', headers: postHeaders }).then((r) => r.json()),
   ]);
+
+  const taskResults: Array<[string, PromiseSettledResult<unknown>]> = [
+    ['gbp-reviews', reviews],
+    ['gbp-posts', posts],
+    ['gbp-photos', photos],
+    ['bl-followups', followups],
+    ['bl-send', blSend],
+    ['weekly-blog', weeklyBlog],
+    ['bl-agent', blAgent],
+  ];
+
+  await Promise.allSettled(
+    taskResults.map(([task, result]) => {
+      if (result.status === 'fulfilled') {
+        const val = result.value as Record<string, unknown>;
+        const msg = val?.error
+          ? `error: ${val.error}`
+          : JSON.stringify(val).slice(0, 500);
+        return logCron(task, val?.error ? 'error' : 'ok', msg);
+      }
+      return logCron(task, 'error', String(result.reason));
+    })
+  );
 
   return {
     reviews:    reviews.status    === 'fulfilled' ? reviews.value    : { error: String(reviews.reason) },

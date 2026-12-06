@@ -24,11 +24,20 @@ interface Metrics {
   linksEarned: number;
 }
 
+interface CronLog {
+  id: string;
+  task: string;
+  status: 'ok' | 'error';
+  message: string;
+  createdAt: string;
+}
+
 interface HealthReport {
   checkedAt: string;
   summary: string;
   checks: Check[];
   metrics: Metrics;
+  recentLogs: CronLog[];
 }
 
 const STATUS_STAGE_ORDER = [
@@ -233,6 +242,27 @@ export default function AgentPage() {
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {/* Cron logs */}
+          {report.recentLogs && report.recentLogs.length > 0 && (
+            <div>
+              <h2 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-3">Cron Run History</h2>
+              <div className="bg-slate-800/40 border border-slate-700 rounded-2xl overflow-hidden">
+                {report.recentLogs.map((log) => (
+                  <div key={log.id} className="flex items-start gap-3 px-4 py-2.5 border-b border-slate-700/50 last:border-0">
+                    <div className={`mt-1 w-2 h-2 rounded-full shrink-0 ${log.status === 'ok' ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[11px] font-bold text-white">{log.task}</span>
+                      <span className="text-[11px] text-slate-500 ml-2">{fmt(log.createdAt)}</span>
+                      {log.status === 'error' && (
+                        <div className="text-[11px] text-rose-400 mt-0.5 break-all leading-relaxed">{log.message}</div>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}

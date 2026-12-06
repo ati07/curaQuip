@@ -440,6 +440,18 @@ model BLEmail {
   @@index([sentAt])
 }
 
+// Persistent log of every daily cron task result — survives Vercel's 50-log cap.
+model CronLog {
+  id        String   @id @default(cuid())
+  task      String   // "gbp-reviews" | "bl-send" | "weekly-blog" | etc.
+  status    String   // "ok" | "error"
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([task])
+}
+
 // One-time tokens for email verification and password reset. Only the SHA-256
 // hash of the token is stored; the raw token is emailed and never persisted.
 model VerificationToken {
