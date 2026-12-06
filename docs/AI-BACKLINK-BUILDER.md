@@ -160,10 +160,10 @@ OUTREACH_FROM_EMAIL=info@zimedcare.com
 OUTREACH_FROM_NAME=Atiur | Zimedcare
 
 # Search
-BRAVE_SEARCH_API_KEY=BSALkaMfZf4ioyYHfy8pvQtqYquvRb9
+BRAVE_SEARCH_API_KEY=<your-brave-search-api-key>
 
 # Webhooks
-HOSTINGER_WEBHOOK_SECRET=6fd03ef18ea582531caa954e0af1799486d64a7a30a1fc84caaee5e36cb5a736
+HOSTINGER_WEBHOOK_SECRET=<your-hostinger-webhook-secret>
 
 # Cron
 CRON_SECRET=<your-cron-secret>
