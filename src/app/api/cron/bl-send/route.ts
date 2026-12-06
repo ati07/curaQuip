@@ -23,6 +23,136 @@ const GOAL_CONTEXT: Record<string, string> = {
   broken_link:   'The goal is to suggest replacing a broken link on their site with our URL.',
 };
 
+// ── Eligibility checker ───────────────────────────────────────────────────────
+
+// Layer 1: contact email prefixes that are never editorial
+const BAD_EMAIL_PREFIXES = [
+  'advertise', 'advertising', 'sales', 'help', 'support', 'customersupport',
+  'customer-support', 'noreply', 'no-reply', 'webmaster', 'admin', 'marketing',
+  'billing', 'accounts', 'legal', 'privacy', 'abuse', 'postmaster', 'newsletter',
+];
+
+// Layer 2: domains that structurally cannot accept guest posts
+const BLOCKED_DOMAINS = [
+  'pmc.ncbi.nlm.nih.gov', 'ncbi.nlm.nih.gov', 'pubmed.ncbi.nlm.nih.gov',
+  'researchgate.net', 'academia.edu', 'semanticscholar.org',
+  'sciencedirect.com', 'springer.com', 'nature.com', 'wiley.com',
+  'researchandmarkets.com', 'statista.com', 'mordorintelligence.com',
+  'grandviewresearch.com', 'marketsandmarkets.com',
+  'wikipedia.org', 'facebook.com', 'twitter.com', 'linkedin.com',
+  'instagram.com', 'youtube.com', 'amazon.com', 'flipkart.com',
+  'espncricinfo.com', 'africa.espn.com', 'espn.com',
+  'journals.plos.org',
+];
+
+// Layer 3: draft quality — patterns that indicate a bad draft
+const BAD_DRAFT_PATTERNS = [
+  /\[[\w\s]+\]/,              // any [bracket placeholder]
+  /our keyword/i,             // literally "our keyword"
+  /featuring.*keyword/i,      // "featuring our keyword"
+  /\bkeyword\b.*\bIndia\b/i, // keyword phrase leaked verbatim
+  /\[Your Name\]/i,
+  /\[Name\]/i,
+  /\[Company\]/i,
+];
+
+interface EligibilityResult {
+  eligible: boolean;
+  reason: string;
+}
+
+function checkLayer1Email(email: string): EligibilityResult {
+  const prefix = email.split('@')[0].toLowerCase().replace(/[._-]/g, '');
+  const matched = BAD_EMAIL_PREFIXES.find((b) => prefix === b || prefix.startsWith(b));
+  if (matched) {
+    return { eligible: false, reason: `Contact email prefix "${email.split('@')[0]}" is not editorial (${matched})` };
+  }
+  return { eligible: true, reason: '' };
+}
+
+function checkLayer2Domain(domain: string): EligibilityResult {
+  const d = domain.toLowerCase();
+  const blocked = BLOCKED_DOMAINS.find((b) => d === b || d.endsWith('.' + b));
+  if (blocked) {
+    return { eligible: false, reason: `Domain "${domain}" does not accept guest posts (database/repository/platform)` };
+  }
+  return { eligible: true, reason: '' };
+}
+
+function checkLayer3Draft(body: string): EligibilityResult {
+  for (const pattern of BAD_DRAFT_PATTERNS) {
+    if (pattern.test(body)) {
+      return { eligible: false, reason: `Draft contains AI artifact: matched pattern ${pattern.toString()}` };
+    }
+  }
+  return { eligible: true, reason: '' };
+}
+
+async function checkLayer4AI(params: {
+  domain: string;
+  title: string | null;
+  contactEmail: string;
+  subject: string;
+  body: string;
+  goal: string;
+}): Promise<EligibilityResult> {
+  const { domain, title, contactEmail, subject, body, goal } = params;
+
+  const prompt = `You are a quality checker for outreach emails being sent on behalf of Zimedcare, a home healthcare equipment company in Mumbai.
+
+PROSPECT:
+- Domain: ${domain}
+- Page title: ${title ?? '(unknown)'}
+- Contact email: ${contactEmail}
+- Outreach goal: ${goal}
+
+EMAIL DRAFT:
+Subject: ${subject}
+Body:
+${body.slice(0, 600)}
+
+Answer both questions:
+1. Is this website (${domain}) a realistic target for guest post or link outreach from a home healthcare company? A good target is a health blog, wellness site, medical news site, or niche publication that publishes guest content. A bad target is a database, government repository, major newspaper editorial team (unless sent to the right contact), market research data company, or platform that never accepts outside contributions.
+2. Does the email read like a real person wrote it? Check: no bracket placeholders, no phrases like "our keyword" or "featuring keyword", no obviously AI-generated filler, sign-off is natural.
+
+Reply with valid JSON only:
+{"eligible": true/false, "reason": "<one sentence explaining your decision>"}`;
+
+  try {
+    const raw = await generateText(prompt, 'gemini');
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) return { eligible: true, reason: 'AI check skipped — no JSON returned' };
+    const parsed = JSON.parse(match[0]) as { eligible: boolean; reason: string };
+    return { eligible: Boolean(parsed.eligible), reason: parsed.reason ?? '' };
+  } catch {
+    return { eligible: true, reason: 'AI check skipped — error' };
+  }
+}
+
+async function checkEligibility(params: {
+  domain: string;
+  title: string | null;
+  contactEmail: string;
+  subject: string;
+  body: string;
+  goal: string;
+}): Promise<EligibilityResult> {
+  // Layer 1: email prefix
+  const l1 = checkLayer1Email(params.contactEmail);
+  if (!l1.eligible) return l1;
+
+  // Layer 2: domain blocklist
+  const l2 = checkLayer2Domain(params.domain);
+  if (!l2.eligible) return l2;
+
+  // Layer 3: draft quality
+  const l3 = checkLayer3Draft(params.body);
+  if (!l3.eligible) return l3;
+
+  // Layer 4: AI judgement
+  return checkLayer4AI(params);
+}
+
 function outreachFrom(): string {
   const name = process.env.OUTREACH_FROM_NAME || 'Zimedcare';
   const email = process.env.OUTREACH_FROM_EMAIL || 'info@zimedcare.com';
@@ -84,6 +214,9 @@ WRITING STYLE — this is critical:
 - Reference something real from their site to show you actually looked
 - Sign off as: Atiur / Zimedcare — no placeholders
 - One clear, easy call to action at the end
+- NEVER write the keyword phrase verbatim in the body — weave the topic in naturally
+- NEVER use square brackets anywhere in the email
+- NEVER say "our keyword", "target keyword", or "featuring [anything]"
 
 Output ONLY valid JSON, no extra text:
 {"subject":"<subject line>","body":"<email body — use \\n for line breaks>"}`;
@@ -254,6 +387,7 @@ async function run(base: string): Promise<{
       campaign: { status: 'active' },
     },
     include: {
+      campaign: { select: { goal: true } },
       emails: { where: { type: 'outreach', sentAt: null } },
     },
     take: DAILY_SEND_LIMIT * 2,
@@ -269,6 +403,37 @@ async function run(base: string): Promise<{
   for (const prospect of toSend) {
     const email = prospect.emails[0];
     try {
+      // ── Eligibility check before sending ────────────────────────────
+      const check = await checkEligibility({
+        domain: prospect.domain,
+        title: prospect.title ?? null,
+        contactEmail: prospect.contactEmail!,
+        subject: email.subject,
+        body: email.body,
+        goal: prospect.campaign.goal,
+      });
+
+      if (!check.eligible) {
+        console.warn(`[bl-send] REJECTED ${prospect.domain}: ${check.reason}`);
+        // Save rejection reason as a system note visible in campaign view
+        await prisma.bLEmail.create({
+          data: {
+            prospectId: prospect.id,
+            subject: 'Eligibility check failed',
+            body: check.reason,
+            type: 'check_failed',
+            sentAt: new Date(),
+          },
+        });
+        await prisma.bLProspect.update({
+          where: { id: prospect.id },
+          data: { status: 'rejected' },
+        });
+        failed++;
+        continue;
+      }
+
+      // ── Send ──────────────────────────────────────────────────────────
       const resendId = await sendEmail({
         to: prospect.contactEmail!,
         subject: email.subject,

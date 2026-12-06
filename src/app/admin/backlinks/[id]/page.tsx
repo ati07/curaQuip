@@ -183,11 +183,13 @@ function ProspectRow({
                   email.type === 'reply' ? 'bg-emerald-500/20 text-emerald-300' :
                   email.type === 'reply_sent' ? 'bg-teal-500/20 text-teal-300' :
                   email.type === 'article_sent' ? 'bg-violet-500/20 text-violet-300' :
+                  email.type === 'check_failed' ? 'bg-rose-500/20 text-rose-300' :
                   'bg-slate-700 text-slate-400'
                 }`}>{
                   email.type === 'reply' ? 'their reply' :
                   email.type === 'reply_sent' ? 'our AI reply' :
                   email.type === 'article_sent' ? 'article sent' :
+                  email.type === 'check_failed' ? 'eligibility failed' :
                   email.type.replace(/_/g, ' ')
                 }</span>
                 {email.sentAt && <span className="text-slate-500">Sent {fmt(email.sentAt)}</span>}
