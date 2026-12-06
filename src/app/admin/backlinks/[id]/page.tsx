@@ -156,6 +156,8 @@ export default function CampaignDetailPage() {
   const [scrapeResult, setScrapeResult] = useState<{ scraped: number; found: number; error?: string } | null>(null);
   const [drafting, setDrafting] = useState(false);
   const [draftResult, setDraftResult] = useState<{ drafted: number; failed: number; total: number; error?: string } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sendResult, setSendResult] = useState<{ sent: number; failed: number; total: number; message?: string; error?: string } | null>(null);
   const [previewEmail, setPreviewEmail] = useState<{ prospect: Prospect; email: Email } | null>(null);
 
   const load = async () => {
@@ -222,6 +224,25 @@ export default function CampaignDetailPage() {
       setDraftResult({ drafted: 0, failed: 0, total: 0, error: 'Network error — please try again' });
     } finally {
       setDrafting(false);
+    }
+  };
+
+  const runSend = async () => {
+    setSending(true);
+    setSendResult(null);
+    try {
+      const res = await fetch(`/api/bl/campaigns/${id}/send`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        setSendResult({ sent: 0, failed: 0, total: 0, error: data.error ?? 'Send failed' });
+      } else {
+        setSendResult(data);
+        await load();
+      }
+    } catch {
+      setSendResult({ sent: 0, failed: 0, total: 0, error: 'Network error — please try again' });
+    } finally {
+      setSending(false);
     }
   };
 
@@ -322,11 +343,12 @@ export default function CampaignDetailPage() {
           </button>
           <button
             type="button"
-            disabled
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20 opacity-40 cursor-not-allowed"
-            title="Available in Phase 5"
+            onClick={runSend}
+            disabled={sending || !campaign.prospects.some((p) => p.status === 'email_found' && p.emails.some((e) => e.type === 'outreach' && !e.sentAt))}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold border border-emerald-500/20 transition-colors disabled:opacity-50"
           >
-            <Send className="w-3.5 h-3.5" /> Send All
+            {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+            {sending ? 'Sending…' : 'Send All'}
           </button>
         </div>
         {searchResult && (
@@ -342,6 +364,11 @@ export default function CampaignDetailPage() {
         {draftResult && (
           <p className={`text-[11px] px-3 py-2 rounded-lg border ${draftResult.error ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
             {draftResult.error ?? `AI drafted ${draftResult.drafted}/${draftResult.total} email${draftResult.total !== 1 ? 's' : ''}${draftResult.failed > 0 ? ` (${draftResult.failed} failed)` : ''}.`}
+          </p>
+        )}
+        {sendResult && (
+          <p className={`text-[11px] px-3 py-2 rounded-lg border ${sendResult.error ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
+            {sendResult.error ?? sendResult.message ?? `Sent ${sendResult.sent}/${sendResult.total} email${sendResult.total !== 1 ? 's' : ''}${sendResult.failed > 0 ? ` (${sendResult.failed} failed)` : ''}.`}
           </p>
         )}
       </div>
