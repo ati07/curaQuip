@@ -13,6 +13,9 @@ const DAILY_SEND_LIMIT = 10;
 // Mon=1 Tue=2 Wed=3 Thu=4 — skip Fri/Sat/Sun for better deliverability
 const SEND_DAYS = [1, 2, 3, 4];
 
+// Re-search a campaign when active pipeline drops below this
+const SEARCH_THRESHOLD = 5;
+
 const GOAL_CONTEXT: Record<string, string> = {
   guest_post:    'The goal is to pitch a guest post contribution to this website.',
   link_insert:   'The goal is to suggest adding a link to our website on a relevant page of theirs.',
@@ -132,15 +135,72 @@ async function sendEmail(params: {
   return data.id ?? null;
 }
 
-async function run(): Promise<{
-  skipped?: boolean;
+async function run(base: string): Promise<{
+  searched: number;
+  scraped: number;
   drafted: number;
   sent: number;
   failed: number;
 }> {
-  const dayOfWeek = new Date().getDay();
+  const cronHeaders = {
+    authorization: `Bearer ${process.env.CRON_SECRET}`,
+    'Content-Type': 'application/json',
+  };
 
-  // Step 1: Draft any email_found prospects that have no draft yet (runs every day)
+  // ── Step 0a: Search — refill campaigns whose active pipeline is running low ──
+  const activeCampaigns = await prisma.bLCampaign.findMany({
+    where: { status: 'active' },
+    include: {
+      _count: {
+        select: {
+          prospects: {
+            where: { status: { in: ['discovered', 'email_found', 'emailed', 'followed_up'] } },
+          },
+        },
+      },
+    },
+  });
+
+  let searched = 0;
+  for (const campaign of activeCampaigns) {
+    if (campaign._count.prospects < SEARCH_THRESHOLD) {
+      try {
+        await fetch(`${base}/api/bl/campaigns/${campaign.id}/search`, {
+          method: 'POST',
+          headers: cronHeaders,
+        });
+        searched++;
+        console.log(`[bl-send] Searched for new prospects: ${campaign.name}`);
+      } catch (err) {
+        console.error(`[bl-send] Search failed for ${campaign.name}:`, err);
+      }
+    }
+  }
+
+  // ── Step 0b: Scrape — extract emails from any discovered prospects ──────────
+  const campaignsWithDiscovered = await prisma.bLCampaign.findMany({
+    where: {
+      status: 'active',
+      prospects: { some: { status: 'discovered' } },
+    },
+    select: { id: true, name: true },
+  });
+
+  let scraped = 0;
+  for (const campaign of campaignsWithDiscovered) {
+    try {
+      await fetch(`${base}/api/bl/campaigns/${campaign.id}/scrape`, {
+        method: 'POST',
+        headers: cronHeaders,
+      });
+      scraped++;
+      console.log(`[bl-send] Scraped emails: ${campaign.name}`);
+    } catch (err) {
+      console.error(`[bl-send] Scrape failed for ${campaign.name}:`, err);
+    }
+  }
+
+  // ── Step 1: Draft — write emails for email_found prospects with no draft ─────
   const needDraft = await prisma.bLProspect.findMany({
     where: {
       status: 'email_found',
@@ -181,12 +241,12 @@ async function run(): Promise<{
     }
   }
 
-  // Step 2: Send — only on Mon–Thu
+  // ── Step 2: Send — only on Mon–Thu, up to 10/day ─────────────────────────────
+  const dayOfWeek = new Date().getDay();
   if (!SEND_DAYS.includes(dayOfWeek)) {
-    return { skipped: true, drafted, sent: 0, failed: 0 };
+    return { searched, scraped, drafted, sent: 0, failed: 0 };
   }
 
-  // Find ready-to-send drafts (outreach email exists, not sent yet) across active campaigns
   const readyProspects = await prisma.bLProspect.findMany({
     where: {
       status: 'email_found',
@@ -196,7 +256,7 @@ async function run(): Promise<{
     include: {
       emails: { where: { type: 'outreach', sentAt: null } },
     },
-    take: DAILY_SEND_LIMIT * 2, // fetch extra to account for no-draft ones
+    take: DAILY_SEND_LIMIT * 2,
   });
 
   const toSend = readyProspects
@@ -231,16 +291,16 @@ async function run(): Promise<{
     }
   }
 
-  return { drafted, sent, failed };
+  return { searched, scraped, drafted, sent, failed };
 }
 
 export async function GET(req: Request) {
   if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
     return unauthorized('Invalid cron secret');
   }
-  return handle(() => run());
+  return handle(() => run(new URL(req.url).origin));
 }
 
-export async function POST() {
-  return handle(() => run());
+export async function POST(req: Request) {
+  return handle(() => run(new URL(req.url).origin));
 }

@@ -47,15 +47,15 @@ The backlink builder is a fully autonomous outreach system embedded inside the Z
 ```
 Admin creates campaign (keyword + goal)
               ↓
-POST /api/bl/campaigns/[id]/search
-  → Brave Search API: 5 goal-specific queries × 10 results = 50 prospects
-  → Saved as BLProspect with status: 'discovered'
-              ↓
-POST /api/bl/campaigns/[id]/scrape
-  → Cheerio scrapes /contact, /about pages for email addresses
-  → Status updated to: 'email_found'
-              ↓
 Daily cron (10:00 AM IST) → /api/cron/bl-send
+  → Step 0a: Search — if active pipeline < 5 prospects:
+      Brave Search API: 5 goal-specific queries × 10 results = 50 prospects
+      Saved as BLProspect with status: 'discovered'
+  → Step 0b: Scrape — if any 'discovered' prospects exist:
+      Cheerio scrapes /contact, /about pages for email addresses
+      Status updated to: 'email_found'
+              ↓
+Daily cron (10:00 AM IST) → /api/cron/bl-send (continued)
   → Gemini drafts email for any email_found prospect with no draft yet
   → Monday–Thursday only: sends up to 10 emails/day across all active campaigns
   → Tracking pixel embedded in each email
@@ -240,8 +240,10 @@ The main cron fans out to all tasks in parallel:
 
 ### bl-send logic (daily)
 
-1. **Every day:** Draft emails for any `email_found` prospect in active campaigns that has no draft yet
-2. **Mon–Thu only:** Send up to **10 emails/day** from ready drafts across all active campaigns
+1. **Every day:** If active pipeline < 5 prospects → trigger Brave Search for new prospects
+2. **Every day:** If any `discovered` prospects → trigger email scrape
+3. **Every day:** Draft emails for any `email_found` prospect with no draft yet
+4. **Mon–Thu only:** Send up to **10 emails/day** from ready drafts across all active campaigns
 
 ### bl-followups logic (daily)
 
