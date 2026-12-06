@@ -412,6 +412,9 @@ model BLProspect {
   siteContent  String?    // scraped snippet used for AI personalisation
   status       String     @default("discovered")
   // discovered | email_found | emailed | followed_up | replied | linked | rejected
+  linkedUrl    String?    // URL on their site where our backlink appears
+  linkedAnchor String?    // anchor text found during verification
+  verifiedAt   DateTime?  // when link was last confirmed live
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   emails       BLEmail[]

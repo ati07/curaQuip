@@ -91,6 +91,12 @@ export default function BacklinksPage() {
         </div>
         <div className="flex items-center gap-2">
           <Link
+            href="/admin/backlinks/links"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-sm font-bold border border-slate-600/60 transition-colors"
+          >
+            <Link2 className="w-4 h-4" /> Backlinks
+          </Link>
+          <Link
             href="/admin/backlinks/crm"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-sm font-bold border border-slate-600/60 transition-colors"
           >

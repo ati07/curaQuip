@@ -9,15 +9,20 @@ export async function PATCH(
 ) {
   return handle(async () => {
     const { id } = await params;
-    const body = await req.json() as { status?: string };
-
-    if (!body.status || !VALID_STATUSES.includes(body.status)) {
-      return badRequest(`status must be one of: ${VALID_STATUSES.join(', ')}`);
-    }
+    const body = await req.json() as { status?: string; linkedUrl?: string };
 
     const prospect = await prisma.bLProspect.findUnique({ where: { id } });
     if (!prospect) return notFound('Prospect not found');
 
-    return prisma.bLProspect.update({ where: { id }, data: { status: body.status } });
+    const data: Record<string, string> = {};
+    if (body.status) {
+      if (!VALID_STATUSES.includes(body.status)) {
+        return badRequest(`status must be one of: ${VALID_STATUSES.join(', ')}`);
+      }
+      data.status = body.status;
+    }
+    if (body.linkedUrl !== undefined) data.linkedUrl = body.linkedUrl;
+
+    return prisma.bLProspect.update({ where: { id }, data });
   });
 }

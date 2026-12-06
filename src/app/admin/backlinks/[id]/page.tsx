@@ -27,6 +27,9 @@ interface Prospect {
   title: string | null;
   contactEmail: string | null;
   status: string;
+  linkedUrl: string | null;
+  linkedAnchor: string | null;
+  verifiedAt: string | null;
   createdAt: string;
   emails: Email[];
 }
@@ -88,6 +91,7 @@ function ProspectRow({
   prospect: Prospect;
   onPreview: (p: Prospect, e: Email) => void;
   onStatus: (id: string, status: string) => void;
+  onLinked: (p: Prospect) => void;
   updating: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -123,7 +127,7 @@ function ProspectRow({
             <button
               type="button"
               disabled={updating}
-              onClick={() => onStatus(prospect.id, 'linked')}
+              onClick={() => onLinked(prospect)}
               className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-[10px] font-bold border border-teal-500/20 transition-colors disabled:opacity-40"
             >
               <CheckCircle2 className="w-3 h-3" /> Linked
@@ -205,6 +209,8 @@ export default function CampaignDetailPage() {
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ sent: number; failed: number; total: number; message?: string; error?: string } | null>(null);
   const [updatingProspect, setUpdatingProspect] = useState<string | null>(null);
+  const [linkedModal, setLinkedModal] = useState<{ prospect: Prospect } | null>(null);
+  const [linkedUrlInput, setLinkedUrlInput] = useState('');
   const [previewEmail, setPreviewEmail] = useState<{ prospect: Prospect; email: Email } | null>(null);
 
   const load = async () => {
@@ -293,20 +299,20 @@ export default function CampaignDetailPage() {
     }
   };
 
-  const updateProspectStatus = async (prospectId: string, status: string) => {
+  const updateProspectStatus = async (prospectId: string, status: string, extra?: { linkedUrl?: string }) => {
     setUpdatingProspect(prospectId);
     try {
       const res = await fetch(`/api/bl/prospects/${prospectId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, ...extra }),
       });
       if (res.ok) {
         setCampaign((prev) =>
           prev ? {
             ...prev,
             prospects: prev.prospects.map((p) =>
-              p.id === prospectId ? { ...p, status } : p
+              p.id === prospectId ? { ...p, status, ...extra } : p
             ),
           } : prev
         );
@@ -314,6 +320,14 @@ export default function CampaignDetailPage() {
     } finally {
       setUpdatingProspect(null);
     }
+  };
+
+  const confirmLinked = async () => {
+    if (!linkedModal) return;
+    const url = linkedUrlInput.trim();
+    await updateProspectStatus(linkedModal.prospect.id, 'linked', url ? { linkedUrl: url } : undefined);
+    setLinkedModal(null);
+    setLinkedUrlInput('');
   };
 
   useEffect(() => { load(); }, [id]);
@@ -413,6 +427,12 @@ export default function CampaignDetailPage() {
             >
               <Kanban className="w-3.5 h-3.5" /> CRM View
             </Link>
+            <Link
+              href="/admin/backlinks/links"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-600/60 transition-colors"
+            >
+              <Link2 className="w-3.5 h-3.5" /> Backlinks
+            </Link>
             <a
               href={`/api/bl/campaigns/${id}/export`}
               download
@@ -499,12 +519,54 @@ export default function CampaignDetailPage() {
                 prospect={p}
                 onPreview={(pr, em) => setPreviewEmail({ prospect: pr, email: em })}
                 onStatus={updateProspectStatus}
+                onLinked={(pr) => { setLinkedModal({ prospect: pr }); setLinkedUrlInput(''); }}
                 updating={updatingProspect === p.id}
               />
             ))}
           </div>
         )}
       </div>
+
+      {/* Linked URL modal */}
+      {linkedModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl">
+            <div className="px-6 py-4 border-b border-slate-700/60">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-teal-400 mb-0.5">Mark as Linked</div>
+              <div className="text-sm font-bold text-white">{linkedModal.prospect.domain}</div>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-400">URL where your backlink appears</label>
+                <input
+                  type="url"
+                  value={linkedUrlInput}
+                  onChange={(e) => setLinkedUrlInput(e.target.value)}
+                  placeholder="https://theirsite.com/blog/article-name"
+                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-teal-500"
+                />
+                <p className="text-[10px] text-slate-500">Optional — you can add this later from the Backlinks page.</p>
+              </div>
+            </div>
+            <div className="px-6 py-4 border-t border-slate-700/60 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setLinkedModal(null)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmLinked}
+                className="px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-black transition-colors"
+              >
+                Confirm Linked
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Email preview modal */}
       {previewEmail && (
