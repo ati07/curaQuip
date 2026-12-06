@@ -1,244 +1,445 @@
-# AI Backlink Builder — Build Plan
+# AI Backlink Builder — Full System Documentation
 
-**Goal:** Build a Respona-equivalent link building tool inside the Zimedcare admin, using Google Custom Search + Gemini AI + Resend.
-
-**Cost:** $0/mo (within free tiers) vs Respona's $169/mo  
-**Timeline:** ~12 days for full MVP
+**Built for:** Zimedcare (zimedcare.com)  
+**Purpose:** Automated guest-post outreach, follow-ups, article delivery, and backlink tracking  
+**Cost:** $0/mo (Gemini free tier + Resend 3k/mo free + Brave Search free)  
+**vs. Respona:** $169/mo saved
 
 ---
 
-## How It Works (End-to-End Flow)
+## Table of Contents
+
+1. [System Overview](#1-system-overview)
+2. [Full Automated Flow](#2-full-automated-flow)
+3. [Database Schema](#3-database-schema)
+4. [Environment Variables](#4-environment-variables)
+5. [API Routes Reference](#5-api-routes-reference)
+6. [Cron Schedule](#6-cron-schedule)
+7. [Admin Pages](#7-admin-pages)
+8. [AI Agents](#8-ai-agents)
+9. [Email Sending Rules](#9-email-sending-rules)
+10. [Webhook: Hostinger Agentic Mail](#10-webhook-hostinger-agentic-mail)
+11. [Weekly Blog Auto-Generation](#11-weekly-blog-auto-generation)
+12. [Pipeline Monitor Agent](#12-pipeline-monitor-agent)
+
+---
+
+## 1. System Overview
+
+The backlink builder is a fully autonomous outreach system embedded inside the Zimedcare admin. Once a campaign is created, it runs end-to-end without any manual work:
+
+- Finds relevant websites using Brave Search API
+- Scrapes contact emails from each site
+- Writes personalised outreach emails with Gemini AI (plain language, not AI-sounding)
+- Sends up to 10 emails/day Monday–Thursday automatically
+- Sends Day 3 and Day 7 follow-ups automatically
+- Receives replies via Hostinger Agentic Mail webhook
+- AI detects reply intent (positive / neutral / negative)
+- If positive: looks for an existing Zimedcare blog post to adapt, or generates a fresh 750–950 word article, reviews it with AI, and sends it — all without human approval
+- If neutral/negative: sends a conversational reply
+- Tracks opens via 1×1 pixel, verifies earned backlinks by scanning the linking page
+- Generates a new blog post draft every Monday
+
+---
+
+## 2. Full Automated Flow
 
 ```
-Admin creates campaign
-       ↓
-Enter target keyword (e.g. "oxygen concentrator India")
-       ↓
-Google Custom Search finds 50–100 relevant websites
-       ↓
-Scraper extracts email from each site's Contact/About page
-       ↓
-Gemini reads site content → writes personalized outreach email
-       ↓
-Resend sends email with open-tracking pixel
-       ↓
-Follow-up emails auto-sent on Day 3 and Day 7 if no reply
-       ↓
-Admin marks link as acquired → campaign complete
+Admin creates campaign (keyword + goal)
+              ↓
+POST /api/bl/campaigns/[id]/search
+  → Brave Search API: 5 goal-specific queries × 10 results = 50 prospects
+  → Saved as BLProspect with status: 'discovered'
+              ↓
+POST /api/bl/campaigns/[id]/scrape
+  → Cheerio scrapes /contact, /about pages for email addresses
+  → Status updated to: 'email_found'
+              ↓
+Daily cron (10:00 AM IST) → /api/cron/bl-send
+  → Gemini drafts email for any email_found prospect with no draft yet
+  → Monday–Thursday only: sends up to 10 emails/day across all active campaigns
+  → Tracking pixel embedded in each email
+  → Status updated to: 'emailed'
+              ↓
+Day 3 cron → /api/cron/bl-followups
+  → Sends follow-up 1 to all 'emailed' prospects not yet replied
+  → Status updated to: 'followed_up'
+              ↓
+Day 7 cron → /api/cron/bl-followups
+  → Sends follow-up 2 (final) to all 'followed_up' prospects
+              ↓
+They reply → Hostinger webhook fires → /api/bl/webhooks/hostinger-mail
+  → Reply saved to DB, status updated to: 'replied'
+  → Gemini detects intent: positive / neutral / negative
+              ↓
+        POSITIVE                    NEUTRAL / NEGATIVE
+            ↓                              ↓
+  Look for published                 Gemini writes
+  Zimedcare blog post                conversational reply
+  relevant to keyword                (addresses question,
+            ↓                        or thanks & closes)
+  Adapt it for target site                 ↓
+  (or generate fresh 750–950w)       Sent via Resend
+            ↓
+  AI reviews article
+  (checks: link present, 600+ words,
+   structure, bio, non-promotional)
+            ↓
+  Send article via Resend
+  Status: 'article_sent'
+              ↓
+They publish the article and add our link
+              ↓
+Admin opens Earned Backlinks page → clicks Verify
+  → System fetches their page, scans for zimedcare.com link
+  → Saves linkedAnchor + verifiedAt
+  → Status: 'linked'
 ```
 
 ---
 
-## Tech Stack
-
-| Component | Tool | Cost |
-|---|---|---|
-| Opportunity finding | Google Custom Search API | Free 100/day |
-| Contact extraction | Custom scraper (Cheerio) | Free |
-| Email finding | Hunter.io (optional) | Free 25/mo |
-| AI personalization | Gemini (already set up) | Free |
-| Email sending | Resend (already set up) | Free 3k/mo |
-| Open tracking | Resend webhooks | Free |
-| DB | Prisma (already set up) | Free |
-| Dashboard | Next.js admin (already set up) | — |
-
----
-
-## Environment Variables Needed
-
-```env
-# Already have:
-RESEND_API_KEY=re_...
-
-# Need to add:
-GOOGLE_CSE_API_KEY=         # Google Cloud Console → Custom Search API
-GOOGLE_CSE_CX=              # programmablesearchengine.google.com → CX ID
-HUNTER_API_KEY=             # hunter.io (optional, for email finding)
-OUTREACH_FROM_EMAIL=        # e.g. atiurrahman.ansari@gmail.com
-OUTREACH_FROM_NAME=         # e.g. Atiur Rahman — Zimedcare
-NEXT_PUBLIC_SITE_URL=       # already set — used for tracking pixel URL
-```
-
----
-
-## Database Schema (New Prisma Models)
+## 3. Database Schema
 
 ```prisma
 model BLCampaign {
-  id          String   @id @default(cuid())
-  name        String
-  keyword     String
-  goal        String   // guest_post | link_insert | resource_page | broken_link
-  status      String   @default("active") // active | paused | completed
-  template    String?  // email subject/body template
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  prospects   BLProspect[]
+  id        String       @id @default(cuid())
+  name      String
+  keyword   String
+  goal      String       // guest_post | link_insert | resource_page | broken_link
+  status    String       @default("active")  // active | paused | completed
+  template  String?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  prospects BLProspect[]
 }
 
 model BLProspect {
-  id            String     @id @default(cuid())
-  campaignId    String
-  campaign      BLCampaign @relation(fields: [campaignId], references: [id])
-  url           String
-  domain        String
-  title         String?
-  description   String?
-  contactEmail  String?
-  contactName   String?
-  siteContent   String?    // scraped snippet used for AI personalization
-  status        String     @default("discovered")
-  // discovered | email_found | emailed | followed_up | replied | linked | rejected
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
-  emails        BLEmail[]
+  id           String     @id @default(cuid())
+  campaignId   String
+  campaign     BLCampaign @relation(...)
+  url          String
+  domain       String
+  title        String?
+  description  String?
+  contactEmail String?
+  status       String     @default("discovered")
+  // discovered | email_found | emailed | followed_up
+  // replied | article_sent | linked | rejected
+  linkedUrl    String?    // URL on their site where our backlink appears
+  linkedAnchor String?    // anchor text found during verification
+  verifiedAt   DateTime?  // when link was last confirmed live
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  emails       BLEmail[]
 }
 
 model BLEmail {
-  id          String     @id @default(cuid())
-  prospectId  String
-  prospect    BLProspect @relation(fields: [prospectId], references: [id])
-  subject     String
-  body        String
-  type        String     @default("outreach") // outreach | followup_1 | followup_2
-  sentAt      DateTime?
-  openedAt    DateTime?
-  resendId    String?    // Resend message ID for webhook matching
-  createdAt   DateTime   @default(now())
+  id         String     @id @default(cuid())
+  prospectId String
+  prospect   BLProspect @relation(...)
+  subject    String
+  body       String
+  type       String     @default("outreach")
+  // outreach | followup_1 | followup_2
+  // reply (inbound) | reply_sent | article_sent
+  sentAt     DateTime?
+  openedAt   DateTime?
+  resendId   String?    // Resend message ID or Hostinger event ID (dedup key)
+  createdAt  DateTime   @default(now())
 }
 ```
 
 ---
 
-## API Routes
+## 4. Environment Variables
 
-```
-POST   /api/bl/campaigns              Create campaign
-GET    /api/bl/campaigns              List all campaigns
-GET    /api/bl/campaigns/[id]         Campaign detail + prospects
-DELETE /api/bl/campaigns/[id]         Delete campaign
+```env
+# Email sending
+RESEND_API_KEY=re_...
+OUTREACH_FROM_EMAIL=info@zimedcare.com
+OUTREACH_FROM_NAME=Atiur | Zimedcare
 
-POST   /api/bl/campaigns/[id]/search  Run Google CSE → populate prospects
-POST   /api/bl/campaigns/[id]/scrape  Scrape contact emails from all prospects
-POST   /api/bl/campaigns/[id]/draft   AI-generate email drafts for all prospects
-POST   /api/bl/campaigns/[id]/send    Send all drafted emails via Resend
+# Search
+BRAVE_SEARCH_API_KEY=BSALkaMfZf4ioyYHfy8pvQtqYquvRb9
 
-PATCH  /api/bl/prospects/[id]         Update status (linked, rejected, etc.)
-GET    /api/bl/prospects/[id]/preview Preview AI-generated email before sending
+# Webhooks
+HOSTINGER_WEBHOOK_SECRET=6fd03ef18ea582531caa954e0af1799486d64a7a30a1fc84caaee5e36cb5a736
 
-POST   /api/bl/webhooks/resend        Receive open/click events from Resend
-POST   /api/cron/bl-followups         Daily cron: send follow-up emails (Day 3, 7)
-```
+# Cron
+CRON_SECRET=<your-cron-secret>
 
----
-
-## Admin Dashboard Pages
-
-```
-/admin/backlinks                   Campaign list + stats overview
-/admin/backlinks/new               Create campaign form
-/admin/backlinks/[id]              Campaign detail:
-  ├── Prospects table (URL, email found, status, actions)
-  ├── Email preview per prospect
-  ├── Send / approve buttons
-  └── Analytics (sent, opened, replied, linked)
+# Already set
+GEMINI_API_KEY=...
+NEXT_PUBLIC_SITE_URL=https://www.zimedcare.com
+DATABASE_URL=...
 ```
 
 ---
 
-## Phase Plan
+## 5. API Routes Reference
 
-### Phase 1 — DB + Campaign CRUD (Day 1–2)
-- Add 3 Prisma models, run migration
-- `POST /api/bl/campaigns` — create
-- `GET /api/bl/campaigns` — list
-- Basic campaign list page at `/admin/backlinks`
-- Campaign creation form (name, keyword, goal, email template)
+### Campaigns
 
-### Phase 2 — Opportunity Finding (Day 3–4)
-- Set up Google Custom Search API key + CX
-- `POST /api/bl/campaigns/[id]/search` — queries CSE with campaign keyword
-- Applies goal-specific query suffixes:
-  - Guest post: `keyword + "write for us" OR "guest post"`
-  - Link insert: `keyword + "resources" OR "useful links"`
-  - Resource page: `keyword + "best tools" OR "top sites"`
-- Saves top 50 results as prospects
-- Dashboard: "Find Opportunities" button → shows results table
+| Method | Route | Purpose |
+|--------|-------|---------|
+| GET | `/api/bl/campaigns` | List all campaigns with prospect counts |
+| POST | `/api/bl/campaigns` | Create new campaign |
+| GET | `/api/bl/campaigns/[id]` | Campaign detail with all prospects + emails |
+| PATCH | `/api/bl/campaigns/[id]` | Update campaign (name, status, template, etc.) |
+| DELETE | `/api/bl/campaigns/[id]` | Delete campaign and all prospects |
+| POST | `/api/bl/campaigns/[id]/search` | Run Brave Search → populate prospects |
+| POST | `/api/bl/campaigns/[id]/scrape` | Scrape emails from all prospects |
+| POST | `/api/bl/campaigns/[id]/draft` | AI-generate email drafts (manual trigger) |
+| POST | `/api/bl/campaigns/[id]/send` | Send all unsent drafts in a campaign (manual trigger) |
+| GET | `/api/bl/campaigns/[id]/export` | Download prospects as CSV |
 
-### Phase 3 — Contact Extraction (Day 5–6)
-- `POST /api/bl/campaigns/[id]/scrape`
-- For each prospect URL:
-  1. Fetch HTML with `node-fetch`
-  2. Parse with Cheerio
-  3. Look for emails in `/contact`, `/about`, `/team` subpages
-  4. Regex match `[a-z0-9.]+@[a-z0-9.]+\.[a-z]{2,}`
-  5. Try common patterns: `contact@`, `info@`, `editor@`, `hello@`
-  6. Optional: Hunter.io fallback for verified email
-- Update prospect `contactEmail` + `status: email_found`
+### Prospects
 
-### Phase 4 — AI Email Generation (Day 7–8)
-- `POST /api/bl/campaigns/[id]/draft`
-- For each prospect with email found:
-  1. Fetch first 500 words of their latest post/homepage
-  2. Send to Gemini with campaign goal, site content, and template
-  3. Gemini writes a subject line + personalized email body
-  4. Store in `BLEmail` with `type: outreach`
-- Dashboard: Preview email before sending (editable)
-- "Approve All" or approve per-prospect
+| Method | Route | Purpose |
+|--------|-------|---------|
+| PATCH | `/api/bl/prospects/[id]` | Update status and/or linkedUrl |
+| POST | `/api/bl/prospects/[id]/verify` | Fetch linkedUrl page and confirm zimedcare.com backlink |
 
-### Phase 5 — Email Sending + Tracking (Day 9–10)
-- `POST /api/bl/campaigns/[id]/send`
-- Send approved emails via Resend
-- Embed 1x1 open-tracking pixel: `/api/bl/track/[emailId].png`
-- Store `resendId` for webhook matching
-- `POST /api/bl/webhooks/resend` — Resend webhook handler:
-  - `email.opened` → update `openedAt`
-- Follow-up scheduler:
-  - Day 3: Send `followup_1` if no reply detected
-  - Day 7: Send `followup_2` if still no reply
-  - Cron: `/api/cron/bl-followups` (runs daily, reuses existing daily cron slot)
+### Tracking & Webhooks
 
-### Phase 6 — CRM Dashboard + Analytics (Day 11–12)
-- Prospect pipeline view (Kanban-style columns by status)
-- Per-campaign stats: Total / Emailed / Opened / Replied / Linked
-- Mark as Linked (enter the acquired backlink URL)
-- Mark as Rejected (removes from active outreach)
-- Export prospects as CSV
+| Method | Route | Purpose |
+|--------|-------|---------|
+| GET | `/api/bl/track/[emailId].png` | 1×1 open tracking pixel — fires openedAt update |
+| POST | `/api/bl/webhooks/resend` | Resend `email.opened` event handler |
+| POST | `/api/bl/webhooks/hostinger-mail` | Hostinger `message.received` — full AI reply agent |
+
+### CRM & Monitor
+
+| Method | Route | Purpose |
+|--------|-------|---------|
+| GET | `/api/bl/crm` | All prospects across all campaigns (for Kanban view) |
+| GET | `/api/bl/agent` | Pipeline health check + AI analysis report |
 
 ---
 
-## Google Custom Search Setup (One-time)
+## 6. Cron Schedule
 
-1. Go to `programmablesearchengine.google.com` → Create new engine
-2. Set "Search the entire web" = ON
-3. Copy the **CX ID** → `GOOGLE_CSE_CX` env var
-4. Go to Google Cloud Console → Enable **Custom Search API**
-5. Create API key → `GOOGLE_CSE_API_KEY` env var
-6. Free tier: 100 queries/day. Each campaign search = 5 queries (10 results each = 50 prospects)
-   → Supports 20 campaign searches/day for free
+**Single Vercel cron** (hobby plan allows only one):
+
+```json
+{ "path": "/api/cron/gbp", "schedule": "30 4 * * *" }
+```
+
+`30 4 * * *` = **10:00 AM IST every day**
+
+The main cron fans out to all tasks in parallel:
+
+| Task | Route | Frequency |
+|------|-------|-----------|
+| GBP review replies | `/api/cron/gbp-reviews` | Daily |
+| GBP post suggestions | `/api/cron/gbp-posts` | Daily (3-day gap enforced internally) |
+| GBP photo uploads | `/api/cron/gbp-photos` | Daily (7-day gap enforced internally) |
+| Backlink follow-ups | `/api/cron/bl-followups` | Daily |
+| Auto-send outreach | `/api/cron/bl-send` | Daily (Mon–Thu only, enforced internally) |
+| Weekly blog | `/api/cron/weekly-blog` | Daily (Monday only, enforced internally) |
+
+### bl-send logic (daily)
+
+1. **Every day:** Draft emails for any `email_found` prospect in active campaigns that has no draft yet
+2. **Mon–Thu only:** Send up to **10 emails/day** from ready drafts across all active campaigns
+
+### bl-followups logic (daily)
+
+- Finds all `emailed` prospects where outreach was sent 3+ days ago → sends `followup_1`
+- Finds all `followed_up` prospects where followup_1 was sent 7+ days ago → sends `followup_2`
 
 ---
 
-## Outreach Templates (Starting Point)
+## 7. Admin Pages
 
-**Guest Post:**
-> Subject: Guest post idea for [Site Name]
-> Hi [Name], I've been reading [Site Name] and loved your recent piece on [topic]. I'd love to contribute a guest post on [related topic relevant to Zimedcare]. I write about medical equipment, home healthcare, and oxygen therapy for Indian patients. Would you be open to a submission?
+| Page | URL | Purpose |
+|------|-----|---------|
+| Campaign list | `/admin/backlinks` | All campaigns, on/off toggle, stats |
+| New campaign | `/admin/backlinks/new` | Create campaign form |
+| Campaign detail | `/admin/backlinks/[id]` | Prospects, email previews, manual actions, analytics |
+| CRM Kanban | `/admin/backlinks/crm` | All prospects in 8-stage Kanban across all campaigns |
+| Earned Backlinks | `/admin/backlinks/links` | Prospects with `linked` status, verify button |
+| Pipeline Monitor | `/admin/backlinks/agent` | AI health check dashboard |
 
-**Link Insert:**
-> Subject: Resource suggestion for your [page title] page
-> Hi [Name], I came across your [page] while researching [keyword]. You might find our [specific Zimedcare page] useful to link to — it covers [specific value]. Happy to link back to a relevant page of yours as well.
+### Campaign detail actions
 
-**Resource Page:**
-> Subject: Zimedcare for your [keyword] resources list
-> Hi [Name], I noticed you have a resource page on [topic]. We run Zimedcare — a medical equipment provider in Mumbai specialising in oxygen concentrators, CPAP/BiPAP and home healthcare. Would you consider adding us to your list?
+- **Find Opportunities** — runs Brave Search, adds up to 50 prospects
+- **Scrape Emails** — extracts contact emails from each prospect site
+- **Draft Emails (AI)** — generates personalised drafts for all email_found prospects
+- **Send All** — sends all unsent drafts immediately (manual override of daily limit)
+- **Export CSV** — downloads domain, email, status, sent count, open date
+- **Pause / Resume** — toggle on the campaigns list page
+
+### CRM Kanban stages
+
+```
+Discovered → Email Found → Emailed → Followed Up → Replied → Article Sent → Linked → Rejected
+```
 
 ---
 
-## Notes
+## 8. AI Agents
 
-- LinkedIn contact scraping is excluded (ToS violation). Email extraction from websites covers ~60–70% of prospects.
-- Google CSE returns 10 results per query. We run 5 queries per campaign = 50 prospects max per search run. Re-run anytime to get fresh results.
-- Follow-up emails are plain-text only (better deliverability than HTML).
-- Do not send more than 50 cold emails/day from a single address (spam risk). Resend's free tier (100/day) is sufficient.
-- Reply detection: Resend does not support inbound email parsing on free tier. Manual "Mark as Replied" button in dashboard is used instead. IMAP polling can be added in Phase 2 upgrade.
+### Outreach email drafting (Gemini)
+
+Runs in `bl-send` cron and the manual draft route. Instructions to Gemini:
+
+- Short, plain sentences — like typing quickly to a colleague
+- **Banned words:** leverage, synergy, innovative, comprehensive, seamlessly, foster, elevate, cutting-edge, proactive, utilize
+- No em dashes, no semicolons
+- 120–160 words max
+- Must reference something real from the target site
+- Sign off as: Atiur / Zimedcare
+
+### Reply intent detection (Gemini)
+
+Runs inside the Hostinger webhook on every incoming reply. Classifies as:
+
+- **positive** — agreed, expressed interest, asked for the article, said yes/sure/send it over
+- **negative** — declined, not interested, not accepting guest posts
+- **neutral** — asked a question, needs more info, hasn't decided
+
+### Article agent (Gemini) — positive replies only
+
+1. Fetches all published Zimedcare blog posts from DB (up to 20)
+2. Gemini picks the most relevant post for the campaign keyword + target domain
+3. If relevant: **adapts** it for the target site (tone, audience, keeps zimedcare.com link)
+4. If none relevant: **generates** a fresh 750–950 word article from scratch
+5. Gemini **reviews** the article (checks: link present, 600+ words, structure, author bio)
+6. Sends via Resend regardless of review result — review feedback is logged only
+7. Status → `article_sent`
+
+Article always ends with this author bio (unchanged):
+
+> *About the author: Atiur Rahman is a home healthcare specialist at [Zimedcare](https://www.zimedcare.com), Mumbai's leading provider of oxygen concentrators and CPAP/BiPAP equipment. He writes about respiratory health and home-based care in India.*
+
+### Conversational reply agent (Gemini) — neutral/negative replies
+
+- **Negative:** 2–3 lines, warm close, leaves door open for the future
+- **Neutral:** Addresses their question, reminds them it is free, mentions reciprocal link offer
+
+**Business rules always applied:**
+- Guest posting is 100% free — no charge either side
+- Offer reciprocal link: Zimedcare will link to their content from a Zimedcare blog post
+- Always sign off as: Atiur / Zimedcare
+
+---
+
+## 9. Email Sending Rules
+
+| Rule | Value |
+|------|-------|
+| Daily send limit | 10 emails/day |
+| Send days | Monday–Thursday only |
+| Follow-up Day 3 | Sent if no reply after 3 days |
+| Follow-up Day 7 | Sent if no reply after 7 days (final) |
+| Follow-up after reply | No more follow-ups once replied |
+| From address | `OUTREACH_FROM_NAME <OUTREACH_FROM_EMAIL>` |
+| Format | Plain text in `<pre>` tag — better deliverability |
+| Tracking | 1×1 PNG pixel at `/api/bl/track/[emailId].png` |
+| Resend free tier | 3,000 emails/month — well within budget |
+
+---
+
+## 10. Webhook: Hostinger Agentic Mail
+
+**Setup:**
+
+1. Go to Hostinger mail → Agentic Mail → Webhooks
+2. URL: `https://www.zimedcare.com/api/bl/webhooks/hostinger-mail`
+3. Event: `message.received`
+4. Secret key copied to `HOSTINGER_WEBHOOK_SECRET` env var in Vercel
+
+**Signature verification:**
+
+```
+HMAC-SHA256(rawBody, HOSTINGER_WEBHOOK_SECRET)
+compared with x-signature or x-webhook-signature header
+using timingSafeEqual to prevent timing attacks
+```
+
+**Deduplication:**
+
+The Hostinger event `id` is stored in the `resendId` field of `BLEmail`. On every webhook call, the system checks for an existing record with that `id` before processing — prevents double-sends if Hostinger retries.
+
+**Prospect matching:**
+
+The incoming `data.from` email is extracted (handles both `"Name <email>"` and bare `email` formats) and matched against `BLProspect.contactEmail`.
+
+---
+
+## 11. Weekly Blog Auto-Generation
+
+**Cron:** Runs every Monday at 10:00 AM IST (via the main daily cron, self-gated to Mondays)
+
+**Topic rotation** — 12 topics cycling by week number:
+
+1. How to Choose the Right Oxygen Concentrator for Home Use in India
+2. CPAP vs BiPAP: Which Machine Is Right for Sleep Apnea Patients?
+3. Home Oxygen Therapy: A Complete Guide for Patients and Caregivers
+4. Nebulizer vs Inhaler: When to Use Each for Asthma and COPD
+5. Setting Up a Home ICU: Equipment Checklist for Post-Surgery Recovery
+6. Suction Machine for Home Care: Everything You Need to Know
+7. Pulse Oximeter Readings: What They Mean and When to Worry
+8. Wheelchair Selection Guide: Manual vs Electric for Indian Homes
+9. Air Mattress for Bedridden Patients: Preventing Pressure Sores
+10. Hospital Bed Rental vs Purchase: What Indian Families Should Know
+11. Breathing Exercises to Improve Lung Capacity at Home
+12. Managing COPD at Home: Devices, Routine, and Lifestyle Changes
+
+**Output:** Saved as `status: 'draft'` in the BlogPost table. Review and publish manually from the blog dashboard.
+
+**Idempotent:** Skips if a post with the same slug already exists for this week.
+
+---
+
+## 12. Pipeline Monitor Agent
+
+**URL:** `/admin/backlinks/agent`  
+**Access:** Monitor button on the campaigns list page
+
+Click **Run Health Check** to trigger `GET /api/bl/agent`.
+
+### What it checks
+
+| Check | Green | Amber | Red |
+|-------|-------|-------|-----|
+| Active campaigns | ≥1 active | All paused | None exist |
+| Draft generation | No stuck prospects | 1–3 stuck 24h+ | 4+ stuck 24h+ |
+| Email sending | No unsent drafts 48h+ | 1–5 unsent 48h+ | 6+ unsent 48h+ |
+| Follow-ups | None overdue | 1–3 overdue | 4+ overdue |
+| Reply detection | — | — | (always OK — webhook-driven) |
+| Article agent | — | — | (always OK — event-driven) |
+| Links earned | ≥1 link | 0 links | — |
+| Weekly blog | Generated this week | Not yet (Tue+) | — |
+
+### AI summary
+
+After running all checks, Gemini receives the full metrics snapshot and writes 3–5 plain-English sentences:
+- States what's working well
+- Names any specific issues directly
+- Ends with the most important next action
+
+### Prospect funnel
+
+Visual progress bar showing count at each stage: Discovered → Email Found → Emailed → Followed Up → Replied → Article Sent → Linked → Rejected
+
+---
+
+## Appendix: Brave Search Query Strategy
+
+For each campaign, 5 queries are run in parallel:
+
+| Goal | Query variants |
+|------|---------------|
+| guest_post | `keyword "write for us"`, `keyword "guest post"`, `keyword "submit article"`, `keyword "contribute"`, `keyword "accept guest posts"` |
+| link_insert | `keyword "resources"`, `keyword "useful links"`, `keyword "recommended sites"`, `keyword intitle:resources`, `keyword "helpful links"` |
+| resource_page | `keyword "best tools"`, `keyword "top sites"`, `keyword intitle:"resources"`, `keyword "recommended"`, `keyword "tools and resources"` |
+| broken_link | `keyword "resources"`, `keyword "links"`, `keyword inurl:resources`, `keyword "reference"`, `keyword "further reading"` |
+
+Each query returns up to 10 results = **50 prospects per campaign run**.  
+Brave Search API key: 5,000 free queries/month.
+
+---
+
+*Last updated: December 2026*
