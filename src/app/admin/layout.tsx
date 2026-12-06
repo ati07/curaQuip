@@ -34,6 +34,7 @@ import {
   BarChart2,
   Activity,
   Bot,
+  Link2,
 } from 'lucide-react';
 
 const NAV_GROUPS: {
@@ -79,6 +80,7 @@ const NAV_GROUPS: {
       { href: '/admin/coupons', label: 'Coupons', icon: Ticket },
       { href: '/admin/promotions', label: 'Promotions', icon: Megaphone },
       { href: '/admin/gbp-agent', label: 'GBP AI Agent', icon: Bot },
+      { href: '/admin/backlinks', label: 'Backlink Builder', icon: Link2 },
     ],
   },
   {

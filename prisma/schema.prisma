@@ -382,6 +382,61 @@ model GBPPhoto {
   @@index([usedAt])
 }
 
+// AI Backlink Builder — outreach campaigns
+model BLCampaign {
+  id        String       @id @default(cuid())
+  name      String
+  keyword   String
+  goal      String       // guest_post | link_insert | resource_page | broken_link
+  status    String       @default("active") // active | paused | completed
+  template  String?      // optional email subject/body template hint
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  prospects BLProspect[]
+
+  @@index([status])
+  @@index([createdAt(sort: Desc)])
+}
+
+// AI Backlink Builder — individual outreach targets discovered per campaign
+model BLProspect {
+  id           String     @id @default(cuid())
+  campaignId   String
+  campaign     BLCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  url          String
+  domain       String
+  title        String?
+  description  String?
+  contactEmail String?
+  contactName  String?
+  siteContent  String?    // scraped snippet used for AI personalisation
+  status       String     @default("discovered")
+  // discovered | email_found | emailed | followed_up | replied | linked | rejected
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  emails       BLEmail[]
+
+  @@index([campaignId])
+  @@index([status])
+}
+
+// AI Backlink Builder — outreach and follow-up emails sent per prospect
+model BLEmail {
+  id         String     @id @default(cuid())
+  prospectId String
+  prospect   BLProspect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+  subject    String
+  body       String
+  type       String     @default("outreach") // outreach | followup_1 | followup_2
+  sentAt     DateTime?
+  openedAt   DateTime?
+  resendId   String?    // Resend message ID for webhook matching
+  createdAt  DateTime   @default(now())
+
+  @@index([prospectId])
+  @@index([sentAt])
+}
+
 // One-time tokens for email verification and password reset. Only the SHA-256
 // hash of the token is stored; the raw token is emailed and never persisted.
 model VerificationToken {
