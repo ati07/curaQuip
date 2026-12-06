@@ -7,7 +7,7 @@ import {
   Link2, ArrowLeft, Loader2, Search, Mail, Send,
   CheckCircle2, PauseCircle, Archive, ExternalLink,
   ChevronDown, ChevronUp, Sparkles, X, Download,
-  MessageSquare, XCircle, Kanban,
+  MessageSquare, XCircle, Kanban, Upload,
 } from 'lucide-react';
 
 interface Email {
@@ -219,6 +219,12 @@ export default function CampaignDetailPage() {
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ sent: number; failed: number; total: number; message?: string; error?: string } | null>(null);
   const [updatingProspect, setUpdatingProspect] = useState<string | null>(null);
+  const [importModal, setImportModal] = useState(false);
+  const [importTab, setImportTab] = useState<'paste' | 'csv'>('paste');
+  const [importText, setImportText] = useState('');
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<{ imported: number; skipped: number; errors: string[] } | null>(null);
   const [linkedModal, setLinkedModal] = useState<{ prospect: Prospect } | null>(null);
   const [linkedUrlInput, setLinkedUrlInput] = useState('');
   const [previewEmail, setPreviewEmail] = useState<{ prospect: Prospect; email: Email } | null>(null);
@@ -340,6 +346,47 @@ export default function CampaignDetailPage() {
     setLinkedUrlInput('');
   };
 
+  const parseRows = async (): Promise<{ url: string; email?: string; title?: string }[]> => {
+    if (importTab === 'paste') {
+      return importText
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const parts = line.split(',').map((p) => p.trim());
+          return { url: parts[0], email: parts[1] || undefined, title: parts[2] || undefined };
+        });
+    }
+    if (!importFile) return [];
+    const text = await importFile.text();
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+    // Skip header row if it looks like one
+    const start = lines[0]?.toLowerCase().includes('url') ? 1 : 0;
+    return lines.slice(start).map((line) => {
+      const parts = line.split(',').map((p) => p.trim().replace(/^"|"$/g, ''));
+      return { url: parts[0], email: parts[1] || undefined, title: parts[2] || undefined };
+    });
+  };
+
+  const runImport = async () => {
+    setImporting(true);
+    setImportResult(null);
+    try {
+      const rows = await parseRows();
+      if (!rows.length) return;
+      const res = await fetch(`/api/bl/campaigns/${id}/import`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rows }),
+      });
+      const data = await res.json();
+      setImportResult(data);
+      if (res.ok && data.imported > 0) await load();
+    } finally {
+      setImporting(false);
+    }
+  };
+
   useEffect(() => { load(); }, [id]);
 
   if (loading) {
@@ -453,6 +500,13 @@ export default function CampaignDetailPage() {
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => { setImportModal(true); setImportResult(null); }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-600/60 transition-colors"
+          >
+            <Upload className="w-3.5 h-3.5" /> Import List
+          </button>
           <button
             type="button"
             onClick={runSearch}
@@ -610,6 +664,115 @@ export default function CampaignDetailPage() {
               <button type="button" onClick={() => setPreviewEmail(null)} className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors">
                 Close
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Import modal */}
+      {importModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xl shadow-2xl flex flex-col max-h-[90vh]">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/60 shrink-0">
+              <div>
+                <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">Import Prospects</div>
+                <div className="text-sm font-bold text-white">Add your own list to this campaign</div>
+              </div>
+              <button type="button" onClick={() => setImportModal(false)} className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex border-b border-slate-700/60 shrink-0">
+              {(['paste', 'csv'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => { setImportTab(tab); setImportResult(null); }}
+                  className={`flex-1 py-2.5 text-xs font-bold transition-colors ${
+                    importTab === tab
+                      ? 'text-teal-400 border-b-2 border-teal-500'
+                      : 'text-slate-500 hover:text-slate-300'
+                  }`}
+                >
+                  {tab === 'paste' ? 'Paste URLs' : 'Upload CSV'}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {importTab === 'paste' ? (
+                <div className="space-y-2">
+                  <p className="text-[11px] text-slate-400">
+                    One entry per line. Format: <span className="font-mono text-teal-300">url, email (optional), title (optional)</span>
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Examples:<br />
+                    <span className="font-mono">https://healthblog.com</span><br />
+                    <span className="font-mono">healthblog.com, editor@healthblog.com, Health Blog</span>
+                  </p>
+                  <textarea
+                    value={importText}
+                    onChange={(e) => setImportText(e.target.value)}
+                    placeholder={'https://example.com\nhttps://another.com, contact@another.com'}
+                    rows={10}
+                    className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-teal-500 font-mono resize-none"
+                  />
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-[11px] text-slate-400">
+                    CSV columns: <span className="font-mono text-teal-300">url, email (optional), title (optional)</span>. Header row is auto-detected and skipped.
+                  </p>
+                  <label className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-slate-700 hover:border-teal-500/50 rounded-xl p-8 cursor-pointer transition-colors">
+                    <Upload className="w-6 h-6 text-slate-500" />
+                    <span className="text-sm text-slate-400">
+                      {importFile ? importFile.name : 'Click to upload CSV file'}
+                    </span>
+                    <span className="text-[11px] text-slate-600">Max 500 rows</span>
+                    <input
+                      type="file"
+                      accept=".csv,text/csv"
+                      className="hidden"
+                      onChange={(e) => { setImportFile(e.target.files?.[0] ?? null); setImportResult(null); }}
+                    />
+                  </label>
+                </div>
+              )}
+
+              {importResult && (
+                <div className={`text-[11px] px-3 py-2.5 rounded-xl border ${
+                  importResult.errors.length > 0
+                    ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                    : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                }`}>
+                  <p className="font-bold">
+                    {importResult.imported} imported, {importResult.skipped} skipped (duplicates)
+                  </p>
+                  {importResult.errors.length > 0 && (
+                    <ul className="mt-1 space-y-0.5 text-rose-400">
+                      {importResult.errors.map((e, i) => <li key={i}>{e}</li>)}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-700/60 flex items-center justify-end gap-3 shrink-0">
+              <button type="button" onClick={() => setImportModal(false)} className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors">
+                {importResult ? 'Close' : 'Cancel'}
+              </button>
+              {!importResult && (
+                <button
+                  type="button"
+                  onClick={runImport}
+                  disabled={importing || (importTab === 'paste' ? !importText.trim() : !importFile)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-slate-950 text-xs font-black transition-colors"
+                >
+                  {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                  {importing ? 'Importing…' : 'Import'}
+                </button>
+              )}
             </div>
           </div>
         </div>
