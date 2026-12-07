@@ -19,7 +19,7 @@
 8. [Admin Pages](#8-admin-pages)
 9. [Pipeline Settings (DB-driven)](#9-pipeline-settings-db-driven)
 10. [AI Agents](#10-ai-agents)
-11. [3-Layer Eligibility Checker](#11-3-layer-eligibility-checker)
+11. [4-Layer Eligibility Checker](#11-4-layer-eligibility-checker)
 12. [Email Sending Rules](#12-email-sending-rules)
 13. [Webhook: Hostinger Agentic Mail](#13-webhook-hostinger-agentic-mail)
 14. [Weekly Blog Auto-Generation](#14-weekly-blog-auto-generation)
@@ -36,7 +36,7 @@ The backlink builder is a fully autonomous outreach system embedded inside the Z
 - Scrapes contact emails from each site using Cheerio
 - Writes personalised outreach emails with Gemini AI (plain language, not AI-sounding)
 - Sends up to **30 emails/day** Monday–Thursday automatically (configurable via UI)
-- Runs a 3-layer eligibility check before every send (email prefix → domain blocklist → AI judgement)
+- Runs a 4-layer eligibility check before every send (email prefix → domain blocklist → draft quality → AI judgement)
 - Sends Day 3 and Day 7 follow-ups automatically (no daily cap)
 - Receives replies via Hostinger Agentic Mail webhook
 - AI detects reply intent (positive / neutral / negative)
@@ -68,10 +68,11 @@ Daily cron (9:45 AM IST) → /api/cron/gbp
   → Step 1: Draft — Gemini writes personalised email for each email_found prospect
       with no draft yet. Saved as BLEmail (type: 'outreach', sentAt: null)
   → Step 2: Send (Mon–Thu only, up to 30/day):
-      3-layer eligibility check before each send:
+      4-layer eligibility check before each send:
         L1: Reject non-editorial email prefixes (sales@, admin@, support@, etc.)
         L2: Reject blocked domains (PubMed, Wikipedia, ESPN, ResearchGate, etc.)
-        L3: AI judges domain + email quality and draft authenticity
+        L3: Reject drafts with AI artifacts ([bracket placeholders], "our keyword", etc.)
+        L4: AI judges domain suitability + draft authenticity (Gemini)
       PASS → Send via Resend, update sentAt, status → 'emailed'
       FAIL → Save check_failed email with reason, status → 'rejected'
               ↓
@@ -83,6 +84,7 @@ Daily cron (9:45 AM IST) → /api/cron/gbp
 /api/bl/agent POST (runs daily via main cron)
   → manageCampaigns(): if actionable pipeline < 10 AND total campaigns < 8,
       Gemini suggests new campaign keywords/goals → created directly in DB
+      (0 campaigns → creates 3; pipeline low → creates 2)
   → Collects pipeline metrics
   → AI writes health report
   → Sends alert email if any checks are warn/error
@@ -114,6 +116,183 @@ Admin opens Earned Backlinks page → clicks Verify
   → System fetches their page, scans for zimedcare.com link
   → Saves linkedAnchor + verifiedAt
   → Status: 'linked'
+```
+
+---
+
+## 2a. Actual Implemented Flow (with Code Proof)
+
+> Step-by-step with exact file + line references as of December 2026.
+
+### Campaign Creation — Manual or Automatic
+
+**Manual:** Admin creates at `/admin/backlinks/new` → `POST /api/bl/campaigns`
+
+**Automatic (daily):** `POST /api/bl/agent` runs every day via cron — `bl-agent/route.ts:323–324`:
+```ts
+const CAMPAIGN_MIN_PIPELINE = 10;
+const CAMPAIGN_MAX_TOTAL    = 8;
+```
+Condition: `actionable < 10 AND total < 8` → Gemini picks keyword + goal → saved directly to DB — `bl-agent/route.ts:374–376`
+- Zero campaigns → creates **3** at once — `bl-agent/route.ts:340`
+- Pipeline low → creates **2** — `bl-agent/route.ts:340`
+
+---
+
+### Step 0a — Search (Auto-refill)
+Runs inside `bl-send` cron — `bl-send/route.ts:279–313`
+
+**Code:** `bl-send/route.ts:301`
+```ts
+if (campaign._count.prospects < searchThreshold) {
+  fetch(`${base}/api/bl/campaigns/${campaign.id}/search`, { method: 'POST' })
+```
+- Checks each active campaign's actionable pipeline count — `bl-send/route.ts:286–296`
+- `searchThreshold` default = 15 (configurable) — `settings/route.ts:14`
+- 5 goal-specific query variants × 20 results = up to 100 prospects — `search/route.ts:64`
+- Skips duplicates by domain, skips zimedcare.com — `search/route.ts:82`
+- Creates `BLProspect` with `status: "discovered"` — `search/route.ts:102`
+
+---
+
+### Step 0b — Scrape (Auto, inside bl-send cron)
+**Code:** `bl-send/route.ts:316–336`
+
+Calls `POST /api/bl/campaigns/[id]/scrape` for any active campaign with `discovered` prospects.
+
+**Code:** `scrape/route.ts:19`
+```ts
+where: { campaignId: id, status: 'discovered', siteContent: null }
+```
+- `siteContent: null` guard — only scrapes unseen prospects, never re-scrapes — `scrape/route.ts:19`
+- Dead ends marked `siteContent: 'scrape:no_email'` — `scrape/route.ts:41`
+- Sets `status: "email_found"` when email found — `scrape/route.ts:33`
+- maxDuration: 300s — `scrape/route.ts:8`
+
+---
+
+### Step 1 — Draft (Auto, inside bl-send cron)
+**Code:** `bl-send/route.ts:339–377`
+
+**Code:** `bl-send/route.ts:157–176` — fetches 600 chars of live site content:
+```ts
+return ($('article, main').first().text() || $('body').text())
+  .replace(/\s+/g, ' ').trim().slice(0, 600);
+```
+Gemini prompt rules — `bl-send/route.ts:200–216`:
+> *"Reference something real from their site. 120–160 words. Never write keyword verbatim. No [brackets]. Sign off: Atiur / Zimedcare"*
+
+Saves `BLEmail` with `type: "outreach"`, no `sentAt` — `bl-send/route.ts:365–371`
+
+---
+
+### Step 2 — Send with 4-Layer Eligibility Check
+
+Send only runs on configured `sendDays` (default Mon–Thu) — `bl-send/route.ts:381`
+
+**Layer 1 — Email prefix** (`bl-send/route.ts:24–28`):
+```ts
+const BAD_EMAIL_PREFIXES = ['advertise', 'sales', 'support', 'noreply', 'admin', 'marketing', ...]
+```
+
+**Layer 2 — Domain blocklist** (`bl-send/route.ts:31–42`):
+```ts
+const BLOCKED_DOMAINS = ['pmc.ncbi.nlm.nih.gov', 'researchgate.net', 'wikipedia.org', 'facebook.com', ...]
+```
+
+**Layer 3 — Draft quality** (`bl-send/route.ts:44–52`):
+```ts
+const BAD_DRAFT_PATTERNS = [/\[[\w\s]+\]/, /our keyword/i, /\[Your Name\]/i, ...]
+```
+Catches AI artifacts — bracket placeholders, leaked keyword phrases.
+
+**Layer 4 — AI judge** (`bl-send/route.ts:86–125`): Gemini checks domain suitability + email authenticity.
+
+**On failure** → saves `BLEmail` with `type: "check_failed"`, sets `status: "rejected"` — `bl-send/route.ts:421–435`
+
+**Pixel tracking embedded in HTML** — `bl-send/route.ts:252`:
+```ts
+const trackingPixel = `<img src="${siteUrl()}/api/bl/track/${emailId}.png" width="1" height="1" />`
+```
+
+---
+
+### Step 3 — Day 3 Follow-up (Auto, Daily Cron)
+`GET /api/cron/bl-followups` — runs in the daily cron parallel batch — `gbp/route.ts:32`
+
+**Code:** `bl-followups/route.ts:50`
+```ts
+const day3Cutoff = new Date(now - 3 days);
+```
+- Finds `emailed` prospects, outreach sent 3+ days ago, no `followup_1` — `bl-followups/route.ts:93`
+- Soft nudge: *"Just following up — happy to share a few topic ideas"* — `bl-followups/route.ts:43`
+- Sets `status: "followed_up"` — `bl-followups/route.ts:101`
+- **Pixel tracking included** — `bl-followups/route.ts:25`
+
+---
+
+### Step 4 — Day 7 Follow-up (Auto, Daily Cron)
+Same cron run — `bl-followups/route.ts:74–89`
+
+- Finds `followed_up` prospects where `followup_1` sent 7+ days ago, no `followup_2`
+- Final email: *"This will be my last follow-up — I don't want to clutter your inbox"* — `bl-followups/route.ts:44`
+
+---
+
+### Step 5 — Open Tracking (Two parallel methods)
+
+**Method A — 1×1 Pixel** (`track/[emailId]/route.ts:12–19`):
+```ts
+prisma.bLEmail.update({ where: { id: emailId }, data: { openedAt: new Date() } }).catch(() => {})
+```
+Fire-and-forget — returns the PNG immediately without blocking.
+
+**Method B — Resend Webhook** (`webhooks/resend/route.ts:10–14`):
+```ts
+if (body.type === 'email.opened' && body.data?.email_id) {
+  await prisma.bLEmail.updateMany({ where: { resendId: ..., openedAt: null }, data: { openedAt: new Date() } });
+}
+```
+Catches email clients that block external images.
+
+---
+
+### Step 6 — Reply Detection (Hostinger Webhook)
+`POST /api/bl/webhooks/hostinger-mail`
+
+- Deduplicates by Hostinger event `id` stored in `BLEmail.resendId` — `hostinger-mail/route.ts:278`
+- Looks up `BLProspect` by `contactEmail` — `hostinger-mail/route.ts:281–289`
+- Saves reply as `BLEmail` with `type: "reply"`, updates `status: "replied"` — `hostinger-mail/route.ts:299–311`
+- Detects intent via Gemini — `hostinger-mail/route.ts:44–65`
+
+**Positive reply** — tries to adapt an existing published blog post first (`hostinger-mail/route.ts:329–349`), falls back to fresh article generation, runs AI review, sends regardless — `hostinger-mail/route.ts:363–394`
+
+**Neutral/negative** — conversational reply: neutral addresses question + mentions reciprocal link; negative closes warmly — `hostinger-mail/route.ts:397–423`
+
+---
+
+### Step 7 — Verify Backlink
+`POST /api/bl/prospects/[id]/verify`
+
+**Code:** `verify/route.ts:7, 28–36`
+```ts
+const TARGET_DOMAINS = ['zimedcare.com', 'www.zimedcare.com'];
+// Crawls linkedUrl, finds <a href> containing zimedcare.com
+```
+Saves `linkedAnchor` (anchor text) + `verifiedAt` timestamp — `verify/route.ts:59–62`
+
+---
+
+### Status Flow
+
+```
+discovered → email_found → emailed → followed_up
+                               ↓
+                           rejected (eligibility fail)
+                               ↓
+                           replied → article_sent → linked (backlink verified)
+                               ↓
+                           declined
 ```
 
 ---
@@ -300,14 +479,15 @@ DATABASE_URL=...
 
 The main cron fans out to all tasks:
 
-| Task | Route | Notes |
-|---|---|---|
-| Backlink send | `/api/cron/bl-send` | Fire-and-forget (background). Mon–Thu only enforced internally |
-| Backlink agent | `/api/bl/agent` POST | Parallel. Creates campaigns + health check |
-| Backlink follow-ups | `/api/cron/bl-followups` | Parallel. Runs every day, no day restriction |
-| GBP review replies | `/api/cron/gbp-reviews` | Parallel |
-| GBP post suggestions | `/api/cron/gbp-posts` | Parallel. 3-day gap enforced internally |
-| Weekly blog | `/api/cron/weekly-blog` | Parallel. Monday only enforced internally |
+| Task | Route | Type | Notes |
+|---|---|---|---|
+| Backlink send | `/api/cron/bl-send` | Fire-and-forget | Can take up to 300s. Mon–Thu only enforced internally |
+| Backlink follow-ups | `/api/cron/bl-followups` | Parallel | Runs every day, no day restriction |
+| Backlink agent | `/api/bl/agent` POST | Parallel | Creates new campaigns + health check + alert email |
+| Dealer follow-ups | `/api/cron/dealer-followups` | Parallel | Day 3 + Day 7 follow-ups for dealer outreach |
+| GBP review replies | `/api/cron/gbp-reviews` | Parallel | — |
+| GBP post suggestions | `/api/cron/gbp-posts` | Parallel | 3-day gap enforced internally |
+| Weekly blog | `/api/cron/weekly-blog` | Parallel | Monday only enforced internally |
 
 ---
 
@@ -408,9 +588,9 @@ Article always ends with this author bio (unchanged):
 
 ---
 
-## 11. 3-Layer Eligibility Checker
+## 11. 4-Layer Eligibility Checker
 
-Runs before every outreach email is sent. All 3 layers must pass or the prospect is rejected with a `check_failed` BLEmail record (no `sentAt` set) and status → `rejected`.
+Runs before every outreach email is sent (`bl-send/route.ts:409–435`). All 4 layers must pass or the prospect is rejected with a `check_failed` BLEmail record (no `sentAt` set) and status → `rejected`.
 
 **Layer 1 — Email prefix check**
 
@@ -425,7 +605,13 @@ Rejects domains that structurally cannot accept guest posts:
 - Social/platforms: Wikipedia, Facebook, Twitter, LinkedIn, Instagram, YouTube, Amazon, Flipkart
 - Sports: ESPN
 
-**Layer 3 — AI quality check (Gemini)**
+**Layer 3 — Draft quality check**
+
+Rejects AI-generated artifacts in the draft body — `bl-send/route.ts:44–52`:
+- Any `[bracket placeholder]`
+- Phrases: "our keyword", "featuring keyword", `[Your Name]`, `[Name]`, `[Company]`
+
+**Layer 4 — AI quality check (Gemini)**
 
 Gemini receives: domain, page title, contact email, outreach goal, email subject + body.
 
