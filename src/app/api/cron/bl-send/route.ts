@@ -9,13 +9,13 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
-const DAILY_SEND_LIMIT = 10;
+const DAILY_SEND_LIMIT = 30;
 
 // Mon=1 Tue=2 Wed=3 Thu=4 — skip Fri/Sat/Sun for better deliverability
 const SEND_DAYS = [1, 2, 3, 4];
 
 // Re-search a campaign when active pipeline drops below this
-const SEARCH_THRESHOLD = 5;
+const SEARCH_THRESHOLD = 15;
 
 const GOAL_CONTEXT: Record<string, string> = {
   guest_post:    'The goal is to pitch a guest post contribution to this website.',
