@@ -13,10 +13,15 @@ function verifySignature(rawBody: string, signature: string | null): boolean {
   const secret = process.env.HOSTINGER_WEBHOOK_SECRET;
   if (!secret) return true;
   if (!signature) return false;
+  // Hostinger may send 'sha256=<hex>' or just '<hex>'
+  const sigHex = signature.startsWith('sha256=') ? signature.slice(7) : signature;
   const expected = createHmac('sha256', secret).update(rawBody).digest('hex');
   try {
-    return timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
-  } catch { return false; }
+    return timingSafeEqual(Buffer.from(sigHex), Buffer.from(expected));
+  } catch {
+    console.warn('[hostinger-mail] Signature mismatch — received:', signature.slice(0, 20), '... expected len:', expected.length);
+    return false;
+  }
 }
 
 function extractEmail(from: string): string | null {
