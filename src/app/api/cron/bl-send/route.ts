@@ -281,19 +281,6 @@ async function run(base: string): Promise<{
     'Content-Type': 'application/json',
   };
 
-  // ── Step 0: Bootstrap — create default campaigns if none exist ──────────────
-  const total = await prisma.bLCampaign.count();
-  if (total === 0) {
-    await prisma.bLCampaign.createMany({
-      data: [
-        { name: 'Oxygen Concentrator — Guest Post', keyword: 'oxygen concentrator India', goal: 'guest_post' },
-        { name: 'CPAP BiPAP — Guest Post',          keyword: 'CPAP BiPAP sleep apnea India', goal: 'guest_post' },
-        { name: 'Home Healthcare — Link Insert',    keyword: 'home healthcare equipment Mumbai', goal: 'link_insert' },
-      ],
-    });
-    console.log('[bl-send] No campaigns found — created 3 default campaigns.');
-  }
-
   // ── Step 0a: Search — refill campaigns whose active pipeline is running low ──
   const activeCampaigns = await prisma.bLCampaign.findMany({
     where: { status: 'active' },

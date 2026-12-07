@@ -316,6 +316,73 @@ View pipeline: https://www.zimedcare.com/admin/backlinks/agent`;
   });
 }
 
+// ── AI Campaign Manager ───────────────────────────────────────────────────────
+// Called by the daily cron. Decides whether new campaigns are needed and
+// uses Gemini to pick keywords/goals — Zimedcare never hardcodes them here.
+
+const CAMPAIGN_MIN_PIPELINE = 10; // create new campaigns when actionable drops below this
+const CAMPAIGN_MAX_TOTAL    = 8;  // never exceed this many total campaigns
+
+interface CampaignSuggestion {
+  name: string;
+  keyword: string;
+  goal: string;
+}
+
+async function manageCampaigns(metrics: PipelineMetrics): Promise<{ created: number; names: string[] }> {
+  const actionable = (metrics.prospects['discovered'] ?? 0) + (metrics.prospects['email_found'] ?? 0);
+  const needsMore  = metrics.campaigns.total === 0 || (actionable < CAMPAIGN_MIN_PIPELINE && metrics.campaigns.total < CAMPAIGN_MAX_TOTAL);
+
+  if (!needsMore) return { created: 0, names: [] };
+
+  const existing = await prisma.bLCampaign.findMany({ select: { keyword: true, goal: true } });
+  const existingKeywords = existing.map((c) => c.keyword).join(', ') || 'none';
+  const wantCount = metrics.campaigns.total === 0 ? 3 : 2;
+
+  const prompt = `You are the campaign manager for Zimedcare — a home healthcare equipment company in Mumbai selling oxygen concentrators, CPAP/BiPAP, nebulizers, and rental medical equipment.
+
+CURRENT STATE:
+- Total campaigns: ${metrics.campaigns.total}
+- Actionable prospects in pipeline: ${actionable}
+- Existing keywords already in use: ${existingKeywords}
+
+TASK: Create ${wantCount} new backlink outreach campaigns.
+
+RULES:
+- Target health, medical, wellness, and home-care websites that could link to Zimedcare
+- Never duplicate an existing keyword
+- Focus on Zimedcare's products: oxygen concentrators, CPAP, BiPAP, nebulizers, pulse oximeters, home nursing equipment, medical equipment rental Mumbai
+- Choose specific keywords that would find real blogger/publisher websites (not broad single words)
+- Vary the goal — prefer guest_post but include link_insert or resource_page for some
+
+Respond with valid JSON only — no markdown, no explanation:
+{"campaigns":[{"name":"...","keyword":"...","goal":"guest_post|link_insert|resource_page|broken_link"}]}`;
+
+  try {
+    const raw = await generateText(prompt, 'gemini');
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) return { created: 0, names: [] };
+
+    const parsed = JSON.parse(match[0]) as { campaigns: CampaignSuggestion[] };
+    const validGoals = new Set(['guest_post', 'link_insert', 'resource_page', 'broken_link']);
+    const toCreate = (parsed.campaigns ?? []).filter(
+      (c) => c.name?.trim() && c.keyword?.trim() && validGoals.has(c.goal),
+    );
+
+    if (!toCreate.length) return { created: 0, names: [] };
+
+    await prisma.bLCampaign.createMany({
+      data: toCreate.map((c) => ({ name: c.name.trim(), keyword: c.keyword.trim(), goal: c.goal })),
+    });
+
+    console.log(`[bl-agent] Created ${toCreate.length} campaigns:`, toCreate.map((c) => c.keyword).join(', '));
+    return { created: toCreate.length, names: toCreate.map((c) => c.name) };
+  } catch (err) {
+    console.error('[bl-agent] Campaign creation failed:', err);
+    return { created: 0, names: [] };
+  }
+}
+
 // GET — manual trigger from admin dashboard (no email sent)
 export async function GET() {
   return handle(async () => {
@@ -340,16 +407,21 @@ export async function GET() {
   });
 }
 
-// POST — called by daily cron; sends alert email only if issues found
+// POST — called by daily cron
 export async function POST() {
   return handle(async () => {
+    // 1. Let AI decide if new campaigns are needed — runs before metrics so the
+    //    fresh campaigns are counted in this run's health check.
+    const campaignResult = await manageCampaigns(await collectMetrics());
+
+    // 2. Re-collect metrics so the health check reflects any newly created campaigns.
     const metrics = await collectMetrics();
-    const checks = buildChecks(metrics);
+    const checks  = buildChecks(metrics);
     const summary = await generateAISummary(metrics, checks);
 
+    // 3. Alert email only when there are real issues.
     const hasIssues = checks.some((c) => c.status !== 'ok');
     let emailSent = false;
-
     if (hasIssues) {
       try {
         await sendAlertEmail(summary, checks, metrics);
@@ -364,6 +436,8 @@ export async function POST() {
       summary,
       checks,
       metrics,
+      campaignsCreated: campaignResult.created,
+      campaignNames: campaignResult.names,
       emailSent,
     };
   });
