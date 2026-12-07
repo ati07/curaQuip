@@ -249,6 +249,127 @@ Output ONLY valid JSON:
   }
 }
 
+// ── 5. Dealer reply handler ───────────────────────────────────────────────
+async function generateDealerReply(params: {
+  businessName: string;
+  originalSubject: string;
+  originalBody: string;
+  theirReply: string;
+  intent: Intent;
+  productCategory: string;
+}): Promise<{ subject: string; body: string } | null> {
+  const { businessName, originalSubject, originalBody, theirReply, intent, productCategory } = params;
+
+  const intentInstruction = intent === 'positive'
+    ? `They are interested in the partnership. Confirm the arrangement clearly: when their customers need a repair or service for ${productCategory} equipment and can't do it in-house, they refer them to Zimedcare — we handle the service and pay them a referral fee for each completed job. Suggest connecting on WhatsApp or a quick call to finalise details. Keep it warm and professional. 3-4 lines.`
+    : intent === 'negative'
+      ? 'They have declined or are not interested. Thank them briefly for their time, acknowledge their situation, and leave the door open — circumstances can change. 2-3 lines max.'
+      : `They have a question or need clarification. Address it directly. Key facts: the referral partnership is free to join, there is no exclusivity, they simply refer customers who need a repair service to Zimedcare, and Zimedcare pays them per completed referral. 3-4 lines.`;
+
+  const prompt = `You are Atiur from Zimedcare, replying to a dealer (${businessName}) who responded to your partnership pitch.
+
+YOUR ORIGINAL EMAIL:
+Subject: ${originalSubject}
+${originalBody.slice(0, 400)}
+
+THEIR REPLY:
+${theirReply}
+
+INTENT: ${intent}
+INSTRUCTION: ${intentInstruction}
+
+BUSINESS CONTEXT:
+- Zimedcare is a home healthcare service company in Mumbai
+- You are pitching a repair referral partnership: when this dealer's customers need a repair for ${productCategory} equipment, the dealer refers them to Zimedcare — Zimedcare services the equipment and pays the dealer a referral fee
+- This is NOT a guest post or content deal — it is a service referral arrangement
+- Sign off as: Atiur / Zimedcare (www.zimedcare.com)
+
+Output ONLY valid JSON:
+{"subject":"Re: ${originalSubject}","body":"<reply — use \\n for line breaks>"}`;
+
+  try {
+    const raw = await generateText(prompt, 'gemini');
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) return null;
+    const parsed = JSON.parse(jsonMatch[0]) as { subject: string; body: string };
+    if (!parsed.subject || !parsed.body) return null;
+    parsed.body = cleanBody(parsed.body);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function handleDealerReply(
+  fromEmail: string,
+  theirReply: string,
+  subject: string,
+  hostingerId: string,
+): Promise<{ matched: string; intent: string } | null> {
+  const dealerProspect = await prisma.dealerProspect.findFirst({
+    where: { contactEmail: fromEmail },
+    include: {
+      campaign: true,
+      emails: { where: { type: 'outreach' }, orderBy: { createdAt: 'asc' }, take: 1 },
+    },
+  });
+
+  if (!dealerProspect) return null;
+
+  await prisma.dealerEmail.create({
+    data: {
+      prospectId: dealerProspect.id,
+      subject: subject ?? '(no subject)',
+      body: theirReply,
+      type: 'reply',
+      sentAt: new Date(),
+      resendId: hostingerId,
+    },
+  });
+
+  if (['emailed', 'followed_up'].includes(dealerProspect.status)) {
+    await prisma.dealerProspect.update({ where: { id: dealerProspect.id }, data: { status: 'replied' } });
+  }
+
+  if (!theirReply || !dealerProspect.emails[0]) {
+    return { matched: dealerProspect.businessName, intent: 'saved' };
+  }
+
+  const intent = await detectIntent(theirReply);
+  console.log(`[hostinger-mail][dealer] ${dealerProspect.businessName} → intent: ${intent}`);
+
+  const originalEmail = dealerProspect.emails[0];
+  const reply = await generateDealerReply({
+    businessName: dealerProspect.businessName,
+    originalSubject: originalEmail.subject,
+    originalBody: originalEmail.body,
+    theirReply,
+    intent,
+    productCategory: dealerProspect.campaign.productCategory,
+  });
+
+  if (reply) {
+    try {
+      const resendId = await sendEmail(fromEmail, reply.subject, reply.body);
+      await prisma.dealerEmail.create({
+        data: {
+          prospectId: dealerProspect.id,
+          subject: reply.subject,
+          body: reply.body,
+          type: 'reply_sent',
+          sentAt: new Date(),
+          resendId,
+        },
+      });
+      console.log(`[hostinger-mail][dealer] ${intent} reply sent to ${fromEmail}`);
+    } catch (sendErr) {
+      console.error(`[hostinger-mail][dealer] Reply send failed:`, sendErr);
+    }
+  }
+
+  return { matched: dealerProspect.businessName, intent };
+}
+
 // ── Payload type ──────────────────────────────────────────────────────────
 interface HostingerPayload {
   id: string;
@@ -274,9 +395,12 @@ export async function POST(req: Request) {
     const fromEmail = extractEmail(body.data?.from ?? '');
     if (!fromEmail) return NextResponse.json({ ok: true });
 
-    // Deduplicate
-    const dup = await prisma.bLEmail.findFirst({ where: { resendId: body.id } });
-    if (dup) return NextResponse.json({ ok: true, duplicate: true });
+    // Deduplicate across both BL and Dealer tables
+    const [blDup, dealerDup] = await Promise.all([
+      prisma.bLEmail.findFirst({ where: { resendId: body.id } }),
+      prisma.dealerEmail.findFirst({ where: { resendId: body.id } }),
+    ]);
+    if (blDup || dealerDup) return NextResponse.json({ ok: true, duplicate: true });
 
     // Find matching prospect + original outreach email
     const prospect = await prisma.bLProspect.findFirst({
@@ -287,9 +411,12 @@ export async function POST(req: Request) {
       },
     });
 
+    // No BL match — try dealer
     if (!prospect) {
-      console.log(`[hostinger-mail] No prospect for ${fromEmail}`);
-      return NextResponse.json({ ok: true });
+      const theirReply = (body.data.plainBody ?? '').trim();
+      const dealerResult = await handleDealerReply(fromEmail, theirReply, body.data.subject, body.id);
+      if (!dealerResult) console.log(`[hostinger-mail] No BL or dealer prospect for ${fromEmail}`);
+      return NextResponse.json({ ok: true, ...(dealerResult ?? {}) });
     }
 
     const theirReply = (body.data.plainBody ?? '').trim();
