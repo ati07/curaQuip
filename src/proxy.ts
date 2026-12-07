@@ -67,6 +67,11 @@ export default async function proxy(req: NextRequest) {
   if (pathname.startsWith('/api/')) {
     if (pathname.startsWith('/api/auth/')) return NextResponse.next();
 
+    // Internal cron-to-cron calls carry the CRON_SECRET bearer token — let them through.
+    if (req.headers.get('authorization') === `Bearer ${process.env.CRON_SECRET}`) {
+      return NextResponse.next();
+    }
+
     // ADMIN-only endpoints (all methods) — staff & role administration.
     if (ADMIN_ONLY_PREFIXES.some((p) => pathname.startsWith(p))) {
       return isAdmin(session) ? NextResponse.next() : session ? forbidden() : unauthorized();
