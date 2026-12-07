@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/cron/gbp",
-      "schedule": "10 7 * * *"
+      "schedule": "38 5 * * *"
     }
   ]
 }
