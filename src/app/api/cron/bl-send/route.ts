@@ -430,7 +430,6 @@ async function run(base: string): Promise<{
             subject: 'Eligibility check failed',
             body: check.reason,
             type: 'check_failed',
-            sentAt: new Date(),
           },
         });
         await prisma.bLProspect.update({

@@ -436,7 +436,7 @@ export default function CampaignDetailPage() {
   }, {});
 
   const allEmails = campaign.prospects.flatMap((p) => p.emails);
-  const sentEmails = allEmails.filter((e) => e.sentAt);
+  const sentEmails = allEmails.filter((e) => e.sentAt && e.type !== 'check_failed');
   const openedEmails = allEmails.filter((e) => e.openedAt);
   const openRate = sentEmails.length > 0 ? Math.round((openedEmails.length / sentEmails.length) * 100) : null;
 
