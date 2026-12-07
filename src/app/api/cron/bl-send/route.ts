@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { handle, unauthorized } from '@/lib/api-helpers';
+import { logCron } from '@/lib/cron-logger';
 import { generateText } from '@/lib/gbp-ai';
 import { siteUrl } from '@/lib/email';
 import * as cheerio from 'cheerio';
@@ -476,7 +477,9 @@ async function run(base: string): Promise<{
     }
   }
 
-  return { searched, scraped, drafted, sent, failed };
+  const result = { searched, scraped, drafted, sent, failed };
+  await logCron('bl-send', failed > 0 || (sent === 0 && drafted === 0 && scraped === 0 && searched === 0) ? 'error' : 'ok', JSON.stringify(result));
+  return result;
 }
 
 export async function GET(req: Request) {
