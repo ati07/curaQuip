@@ -440,6 +440,93 @@ model BLEmail {
   @@index([sentAt])
 }
 
+// ── Dealer Campaign Module ────────────────────────────────────────────────────
+
+// Dealer outreach campaign (city + product category)
+model DealerCampaign {
+  id              String           @id @default(cuid())
+  name            String
+  city            String           // mumbai | pune | lucknow
+  productCategory String           // oxygen_concentrator | cpap_bipap | nebulizer | all
+  status          String           @default("active") // active | paused | completed
+  language        String           @default("english") // english | hindi
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  prospects       DealerProspect[]
+
+  @@index([status])
+  @@index([city])
+}
+
+// Individual dealer — found via Brave Search or imported via Excel
+model DealerProspect {
+  id            String           @id @default(cuid())
+  campaignId    String
+  campaign      DealerCampaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  businessName  String
+  city          String?
+  domain        String?
+  website       String?
+  phone         String?          // primary phone / comma-separated if multiple
+  address       String?          // full address as scraped — single text field
+  whatsappLink  String?          // pre-generated wa.me link
+  contactEmail  String?
+  contactName   String?
+  notes         String?
+  source        String           @default("search") // search | excel_import
+  status        String           @default("discovered")
+  // discovered | contact_found | emailed | followed_up | replied | partner | declined | unresponsive
+  isPartner     Boolean          @default(false)
+  partnerSince  DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  emails        DealerEmail[]
+  referrals     DealerReferral[]
+
+  @@index([campaignId])
+  @@index([status])
+  @@index([isPartner])
+}
+
+// Outreach emails sent to dealers (outreach / followup_1 / followup_2 / reply / reply_sent / welcome)
+model DealerEmail {
+  id         String         @id @default(cuid())
+  prospectId String
+  prospect   DealerProspect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+  subject    String
+  body       String
+  type       String         @default("outreach")
+  sentAt     DateTime?
+  openedAt   DateTime?
+  resendId   String?
+  createdAt  DateTime       @default(now())
+
+  @@index([prospectId])
+  @@index([sentAt])
+}
+
+// Referrals logged when a partner dealer sends a customer to Zimedcare
+model DealerReferral {
+  id            String         @id @default(cuid())
+  dealerId      String
+  dealer        DealerProspect @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  customerName  String
+  phone         String?
+  product       String         // oxygen_concentrator | cpap | nebulizer | other
+  jobType       String         @default("repair") // repair | service | rental | purchase
+  status        String         @default("pending") // pending | in_progress | completed | cancelled
+  jobValue      Float?         // actual job value in ₹ (filled when completed)
+  dealerEarning Float?         // dealer's share in ₹
+  notes         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([dealerId])
+  @@index([status])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
 // Persistent log of every daily cron task result — survives Vercel's 50-log cap.
 model CronLog {
   id        String   @id @default(cuid())
