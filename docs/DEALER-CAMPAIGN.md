@@ -108,6 +108,18 @@ Monthly partner report generated per dealer:
 
 > More cities will be added in Phase 2 (Delhi, Bengaluru, Hyderabad, etc.)
 
+### Brave Search API key
+
+The Dealer Campaign uses a **separate Brave Search account** from the Backlink Builder.
+
+| Module | Env var | Account |
+|---|---|---|
+| Backlink Builder | `BRAVE_SEARCH_API_KEY` | Account 1 |
+| Dealer Campaign | `BRAVE_SEARCH_API_KEY_DEALER` | Account 2 |
+
+Both plans: Prepaid $5/1,000 requests · **$5 free credits every month = 1,000 free searches/month each**.
+Add `BRAVE_SEARCH_API_KEY_DEALER` to Vercel environment variables before the first dealer search runs.
+
 ### Finding dealers (AI Search)
 
 Brave Search queries per campaign run (5 variants × 20 results = 100 leads):

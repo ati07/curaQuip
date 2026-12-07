@@ -220,7 +220,7 @@ RESEND_API_KEY=re_...
 OUTREACH_FROM_EMAIL=info@zimedcare.com
 OUTREACH_FROM_NAME=Atiur | Zimedcare
 
-# Search
+# Search (Backlink Builder — Account 1. Dealer Campaign uses BRAVE_SEARCH_API_KEY_DEALER)
 BRAVE_SEARCH_API_KEY=<brave-search-api-key>
 
 # Cron auth (internal cron-to-cron calls)
