@@ -61,7 +61,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     const suffixes = GOAL_SUFFIXES[campaign.goal];
     if (!suffixes) return badRequest('Unknown campaign goal');
 
-    // Run up to 5 query variants, 10 results each = up to 50 prospects
+    // Run up to 5 query variants, 20 results each = up to 100 prospects
     const seen = new Set<string>();
     const toCreate: { campaignId: string; url: string; domain: string; title: string | null; description: string | null }[] = [];
 
@@ -75,7 +75,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     for (const suffix of suffixes) {
       const query = `${campaign.keyword} ${suffix}`;
       try {
-        const results = await braveSearch(query, 10);
+        const results = await braveSearch(query, 20);
         for (const r of results) {
           const domain = extractDomain(r.url);
           // Skip duplicates and Zimedcare itself
