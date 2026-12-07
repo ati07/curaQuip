@@ -16,6 +16,7 @@ const PUBLIC_POST = new Set([
   '/api/activity-logs',
   '/api/bl/webhooks/hostinger-mail',
   '/api/bl/webhooks/resend',
+  '/api/dealer/webhooks/hostinger-mail',
 ]);
 // GET endpoints that expose PII → restricted.
 const ADMIN_GET_PREFIXES = ['/api/customers', '/api/enquiries', '/api/notifications', '/api/activity-logs', '/api/followups'];
