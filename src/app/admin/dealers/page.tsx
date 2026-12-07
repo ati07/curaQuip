@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Store, Plus, Loader2, Users, CheckCircle2, PauseCircle,
-  Archive, MapPin, ExternalLink, Trash2, Target,
+  Archive, MapPin, ExternalLink, Trash2, Target, Bot,
 } from 'lucide-react';
 
 interface Campaign {
@@ -94,6 +94,12 @@ export default function DealersPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Link
+            href="/admin/dealers/agent"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-sm font-bold border border-slate-600/60 transition-colors"
+          >
+            <Bot className="w-4 h-4" /> Monitor
+          </Link>
           <Link
             href="/admin/dealers/referrals"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-sm font-bold border border-slate-600/60 transition-colors"
