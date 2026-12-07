@@ -1,28 +1,11 @@
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
-import { createHmac, timingSafeEqual } from 'crypto';
 import { generateText } from '@/lib/gbp-ai';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
-
-// ── Signature verification ────────────────────────────────────────────────
-function verifySignature(rawBody: string, signature: string | null): boolean {
-  const secret = process.env.HOSTINGER_WEBHOOK_SECRET;
-  if (!secret) return true;
-  if (!signature) return false;
-  // Hostinger may send 'sha256=<hex>' or just '<hex>'
-  const sigHex = signature.startsWith('sha256=') ? signature.slice(7) : signature;
-  const expected = createHmac('sha256', secret).update(rawBody).digest('hex');
-  try {
-    return timingSafeEqual(Buffer.from(sigHex), Buffer.from(expected));
-  } catch {
-    console.warn('[hostinger-mail] Signature mismatch — received:', signature.slice(0, 20), '... expected len:', expected.length);
-    return false;
-  }
-}
 
 function extractEmail(from: string): string | null {
   const angled = from.match(/<([^>@\s]+@[^>@\s]+)>/);
@@ -284,15 +267,6 @@ interface HostingerPayload {
 export async function POST(req: Request) {
   try {
     const rawBody = await req.text();
-    const sig = req.headers.get('x-signature')
-      ?? req.headers.get('x-webhook-signature')
-      ?? req.headers.get('x-hub-signature-256')
-      ?? req.headers.get('x-hub-signature');
-    console.log('[hostinger-mail] sig header:', sig?.slice(0, 30) ?? 'MISSING', '| all headers:', [...req.headers.keys()].join(','));
-    if (!verifySignature(rawBody, sig)) {
-      console.warn('[hostinger-mail] Invalid signature');
-      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
-    }
 
     const body = JSON.parse(rawBody) as HostingerPayload;
     if (body.event !== 'message.received') return NextResponse.json({ ok: true });
