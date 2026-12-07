@@ -5,7 +5,16 @@ import Link from 'next/link';
 import {
   Link2, Plus, Loader2, Trash2, ExternalLink,
   Target, CheckCircle2, PauseCircle, Archive, Kanban, PlayCircle, Bot, ScrollText,
+  BarChart3, Settings2, Save,
 } from 'lucide-react';
+
+interface BLSettings {
+  dailySendLimit: number;
+  sendDays: number[];
+  searchThreshold: number;
+}
+
+const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 interface Campaign {
   id: string;
@@ -54,6 +63,12 @@ export default function BacklinksPage() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
 
+  // Settings state
+  const [settings, setSettings] = useState<BLSettings>({ dailySendLimit: 30, sendDays: [1, 2, 3, 4], searchThreshold: 15 });
+  const [settingsLoading, setSettingsLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState<string | null>(null);
+
   const load = async () => {
     setLoading(true);
     try {
@@ -64,7 +79,46 @@ export default function BacklinksPage() {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  const loadSettings = async () => {
+    try {
+      const res = await fetch('/api/bl/settings');
+      if (res.ok) setSettings(await res.json());
+    } finally {
+      setSettingsLoading(false);
+    }
+  };
+
+  const saveSettings = async () => {
+    setSaving(true);
+    setSaveMsg(null);
+    try {
+      const res = await fetch('/api/bl/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings),
+      });
+      if (res.ok) {
+        setSaveMsg('Saved');
+        setTimeout(() => setSaveMsg(null), 2500);
+      } else {
+        const err = await res.json() as { error?: string };
+        setSaveMsg(err.error ?? 'Failed to save');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleDay = (day: number) => {
+    setSettings((prev) => ({
+      ...prev,
+      sendDays: prev.sendDays.includes(day)
+        ? prev.sendDays.filter((d) => d !== day)
+        : [...prev.sendDays, day].sort(),
+    }));
+  };
+
+  useEffect(() => { load(); loadSettings(); }, []);
 
   const toggleStatus = async (id: string, currentStatus: string) => {
     const next = currentStatus === 'active' ? 'paused' : 'active';
@@ -108,6 +162,12 @@ export default function BacklinksPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Link
+            href="/admin/backlinks/analytics"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-sm font-bold border border-slate-600/60 transition-colors"
+          >
+            <BarChart3 className="w-4 h-4" /> Analytics
+          </Link>
           <Link
             href="/admin/backlinks/logs"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-sm font-bold border border-slate-600/60 transition-colors"
@@ -241,6 +301,104 @@ export default function BacklinksPage() {
           ))}
         </div>
       )}
+      {/* Pipeline Settings */}
+      <div className="bg-slate-800/40 border border-slate-700 rounded-2xl p-6">
+        <div className="flex items-center gap-2 mb-5">
+          <Settings2 className="w-4 h-4 text-slate-400" />
+          <h2 className="text-sm font-extrabold text-white">Pipeline Settings</h2>
+        </div>
+
+        {settingsLoading ? (
+          <div className="flex items-center gap-2 text-slate-400 text-sm py-4">
+            <Loader2 className="w-4 h-4 animate-spin" /> Loading settings…
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {/* Daily send limit */}
+            <div className="flex items-center gap-4 flex-wrap">
+              <div className="w-48 shrink-0">
+                <div className="text-xs font-bold text-white">Daily Send Limit</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Max outreach emails per day</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  max={200}
+                  value={settings.dailySendLimit}
+                  onChange={(e) => setSettings((p) => ({ ...p, dailySendLimit: parseInt(e.target.value) || 1 }))}
+                  className="w-20 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white text-sm font-bold text-center focus:outline-none focus:border-teal-500"
+                />
+                <span className="text-xs text-slate-400">emails / day</span>
+              </div>
+            </div>
+
+            {/* Search threshold */}
+            <div className="flex items-center gap-4 flex-wrap">
+              <div className="w-48 shrink-0">
+                <div className="text-xs font-bold text-white">Search Threshold</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Re-search when pipeline drops below</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={settings.searchThreshold}
+                  onChange={(e) => setSettings((p) => ({ ...p, searchThreshold: parseInt(e.target.value) || 1 }))}
+                  className="w-20 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-600 text-white text-sm font-bold text-center focus:outline-none focus:border-teal-500"
+                />
+                <span className="text-xs text-slate-400">prospects</span>
+              </div>
+            </div>
+
+            {/* Send days */}
+            <div className="flex items-start gap-4 flex-wrap">
+              <div className="w-48 shrink-0">
+                <div className="text-xs font-bold text-white">Send Days</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Days emails are allowed to send</div>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                {DAY_LABELS.map((label, day) => {
+                  const active = settings.sendDays.includes(day);
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      onClick={() => toggleDay(day)}
+                      className={`w-11 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                        active
+                          ? 'bg-teal-500/15 text-teal-400 border-teal-500/30'
+                          : 'bg-slate-800 text-slate-500 border-slate-700 hover:border-slate-500'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Save */}
+            <div className="flex items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={saveSettings}
+                disabled={saving}
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-60 text-slate-950 text-sm font-black transition-colors"
+              >
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                {saving ? 'Saving…' : 'Save Changes'}
+              </button>
+              {saveMsg && (
+                <span className={`text-xs font-bold ${saveMsg === 'Saved' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  {saveMsg === 'Saved' ? '✓ Saved' : saveMsg}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -4,18 +4,12 @@ import { logCron } from '@/lib/cron-logger';
 import { generateText } from '@/lib/gbp-ai';
 import { siteUrl } from '@/lib/email';
 import * as cheerio from 'cheerio';
+import { getBLSettings } from '@/app/api/bl/settings/route';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
-const DAILY_SEND_LIMIT = 30;
-
-// Mon=1 Tue=2 Wed=3 Thu=4 — skip Fri/Sat/Sun for better deliverability
-const SEND_DAYS = [1, 2, 3, 4];
-
-// Re-search a campaign when active pipeline drops below this
-const SEARCH_THRESHOLD = 15;
 
 const GOAL_CONTEXT: Record<string, string> = {
   guest_post:    'The goal is to pitch a guest post contribution to this website.',
@@ -269,7 +263,7 @@ async function sendEmail(params: {
   return data.id ?? null;
 }
 
-async function run(base: string): Promise<{
+async function run(base: string, dailySendLimit: number, sendDays: number[], searchThreshold: number): Promise<{
   searched: number;
   scraped: number;
   drafted: number;
@@ -304,7 +298,7 @@ async function run(base: string): Promise<{
 
   let searched = 0;
   for (const campaign of activeCampaigns) {
-    if (campaign._count.prospects < SEARCH_THRESHOLD) {
+    if (campaign._count.prospects < searchThreshold) {
       try {
         await fetch(`${base}/api/bl/campaigns/${campaign.id}/search`, {
           method: 'POST',
@@ -382,9 +376,9 @@ async function run(base: string): Promise<{
     }
   }
 
-  // ── Step 2: Send — only on Mon–Thu, up to 10/day ─────────────────────────────
+  // ── Step 2: Send — only on configured send days, up to dailySendLimit/day ──────
   const dayOfWeek = new Date().getDay();
-  if (!SEND_DAYS.includes(dayOfWeek)) {
+  if (!sendDays.includes(dayOfWeek)) {
     return { searched, scraped, drafted, sent: 0, failed: 0 };
   }
 
@@ -398,12 +392,12 @@ async function run(base: string): Promise<{
       campaign: { select: { goal: true } },
       emails: { where: { type: 'outreach', sentAt: null } },
     },
-    take: DAILY_SEND_LIMIT * 2,
+    take: dailySendLimit * 2,
   });
 
   const toSend = readyProspects
     .filter((p) => p.emails.length > 0)
-    .slice(0, DAILY_SEND_LIMIT);
+    .slice(0, dailySendLimit);
 
   let sent = 0;
   let failed = 0;
@@ -472,9 +466,15 @@ export async function GET(req: Request) {
   if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
     return unauthorized('Invalid cron secret');
   }
-  return handle(() => run(new URL(req.url).origin));
+  return handle(async () => {
+    const { dailySendLimit, sendDays, searchThreshold } = await getBLSettings();
+    return run(new URL(req.url).origin, dailySendLimit, sendDays, searchThreshold);
+  });
 }
 
 export async function POST(req: Request) {
-  return handle(() => run(new URL(req.url).origin));
+  return handle(async () => {
+    const { dailySendLimit, sendDays, searchThreshold } = await getBLSettings();
+    return run(new URL(req.url).origin, dailySendLimit, sendDays, searchThreshold);
+  });
 }
