@@ -99,6 +99,7 @@ function ProspectRow({
 }) {
   const [open, setOpen] = useState(false);
   const outreach = prospect.emails.find((e) => e.type === 'outreach');
+  const wasSent = !!outreach?.sentAt;
   const s = prospect.status;
   return (
     <div className="bg-slate-900/60 border border-slate-700/60 rounded-xl overflow-hidden">
@@ -107,6 +108,11 @@ function ProspectRow({
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-bold text-white truncate">{prospect.title ?? prospect.domain}</span>
             <StatusBadge status={prospect.status} />
+            {s === 'rejected' && wasSent && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/10 text-teal-400 border border-teal-500/20">
+                <Send className="w-2.5 h-2.5" /> emailed
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-3 text-[11px] text-slate-500 flex-wrap">
             <span className="font-mono">{prospect.domain}</span>
@@ -460,14 +466,15 @@ export default function CampaignDetailPage() {
       </div>
 
       {/* Pipeline stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {[
-          { label: 'Discovered', key: 'discovered', color: 'text-slate-300' },
-          { label: 'Email Found', key: 'email_found', color: 'text-indigo-400' },
-          { label: 'Emailed', key: 'emailed', color: 'text-teal-400' },
-          { label: 'Linked', key: 'linked', color: 'text-emerald-400' },
-        ].map(({ label, key, color }) => (
-          <div key={key} className="bg-slate-800/40 border border-slate-700 rounded-2xl p-4">
+          { label: 'Discovered', key: 'discovered', color: 'text-slate-300', bg: 'bg-slate-800/40 border-slate-700' },
+          { label: 'Email Found', key: 'email_found', color: 'text-indigo-400', bg: 'bg-slate-800/40 border-slate-700' },
+          { label: 'Emailed', key: 'emailed', color: 'text-teal-400', bg: 'bg-slate-800/40 border-slate-700' },
+          { label: 'Linked', key: 'linked', color: 'text-emerald-400', bg: 'bg-slate-800/40 border-slate-700' },
+          { label: 'Rejected', key: 'rejected', color: 'text-rose-400', bg: 'bg-rose-500/5 border-rose-500/20' },
+        ].map(({ label, key, color, bg }) => (
+          <div key={key} className={`border rounded-2xl p-4 ${bg}`}>
             <div className={`text-2xl font-black ${color}`}>{statuses[key] ?? 0}</div>
             <div className="text-xs text-slate-400 mt-0.5">{label}</div>
           </div>
