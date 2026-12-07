@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Link2, Plus, Loader2, Trash2, ExternalLink,
-  Target, CheckCircle2, PauseCircle, Archive, Kanban, PlayCircle, Bot,
+  Target, CheckCircle2, PauseCircle, Archive, Kanban, PlayCircle, Bot, ScrollText,
 } from 'lucide-react';
 
 interface Campaign {
@@ -108,6 +108,12 @@ export default function BacklinksPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Link
+            href="/admin/backlinks/logs"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-sm font-bold border border-slate-600/60 transition-colors"
+          >
+            <ScrollText className="w-4 h-4" /> Logs
+          </Link>
           <Link
             href="/admin/backlinks/agent"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-sm font-bold border border-slate-600/60 transition-colors"
