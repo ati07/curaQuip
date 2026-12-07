@@ -284,7 +284,11 @@ interface HostingerPayload {
 export async function POST(req: Request) {
   try {
     const rawBody = await req.text();
-    const sig = req.headers.get('x-signature') ?? req.headers.get('x-webhook-signature');
+    const sig = req.headers.get('x-signature')
+      ?? req.headers.get('x-webhook-signature')
+      ?? req.headers.get('x-hub-signature-256')
+      ?? req.headers.get('x-hub-signature');
+    console.log('[hostinger-mail] sig header:', sig?.slice(0, 30) ?? 'MISSING', '| all headers:', [...req.headers.keys()].join(','));
     if (!verifySignature(rawBody, sig)) {
       console.warn('[hostinger-mail] Invalid signature');
       return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
