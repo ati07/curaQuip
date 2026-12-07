@@ -108,16 +108,16 @@ function ProspectRow({
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-bold text-white truncate">{prospect.title ?? prospect.domain}</span>
             <StatusBadge status={prospect.status} />
-            {s === 'rejected' && wasSent && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/10 text-teal-400 border border-teal-500/20">
-                <Send className="w-2.5 h-2.5" /> emailed
-              </span>
-            )}
           </div>
           <div className="flex items-center gap-3 text-[11px] text-slate-500 flex-wrap">
             <span className="font-mono">{prospect.domain}</span>
             {prospect.contactEmail && (
               <span className="text-teal-400">{prospect.contactEmail}</span>
+            )}
+            {wasSent && outreach?.sentAt && (
+              <span className="inline-flex items-center gap-1 text-teal-400/80">
+                <Send className="w-2.5 h-2.5" /> Sent {fmt(outreach.sentAt)}
+              </span>
             )}
           </div>
         </div>
