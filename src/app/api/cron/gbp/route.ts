@@ -25,13 +25,14 @@ async function runAll(req: Request) {
   fetch(`${base}/api/cron/bl-send`, { headers }).catch(() => {});
 
   // All remaining tasks are fast and run in parallel.
-  const [reviews, posts, photos, followups, weeklyBlog, blAgent] = await Promise.allSettled([
+  const [reviews, posts, photos, followups, weeklyBlog, blAgent, dealerFollowups] = await Promise.allSettled([
     fetch(`${base}/api/cron/gbp-reviews`, { headers }).then((r) => r.json()),
     fetch(`${base}/api/cron/gbp-posts`, { headers }).then((r) => r.json()),
     fetch(`${base}/api/cron/gbp-photos`, { headers }).then((r) => r.json()),
     fetch(`${base}/api/cron/bl-followups`, { headers }).then((r) => r.json()),
     fetch(`${base}/api/cron/weekly-blog`, { headers }).then((r) => r.json()),
     fetch(`${base}/api/bl/agent`, { method: 'POST', headers: postHeaders }).then((r) => r.json()),
+    fetch(`${base}/api/cron/dealer-followups`, { headers }).then((r) => r.json()),
   ]);
 
   const taskResults: Array<[string, PromiseSettledResult<unknown>]> = [
@@ -41,6 +42,7 @@ async function runAll(req: Request) {
     ['bl-followups', followups],
     ['weekly-blog', weeklyBlog],
     ['bl-agent', blAgent],
+    ['dealer-followups', dealerFollowups],
   ];
 
   await Promise.allSettled(
@@ -57,12 +59,13 @@ async function runAll(req: Request) {
   );
 
   return {
-    reviews:   reviews.status   === 'fulfilled' ? reviews.value   : { error: String(reviews.reason) },
-    posts:     posts.status     === 'fulfilled' ? posts.value     : { error: String(posts.reason) },
-    photos:    photos.status    === 'fulfilled' ? photos.value    : { error: String(photos.reason) },
-    followups: followups.status === 'fulfilled' ? followups.value : { error: String(followups.reason) },
-    blSend:    'started',
-    weeklyBlog: weeklyBlog.status === 'fulfilled' ? weeklyBlog.value : { error: String(weeklyBlog.reason) },
-    blAgent:    blAgent.status    === 'fulfilled' ? blAgent.value    : { error: String(blAgent.reason) },
+    reviews:    reviews.status    === 'fulfilled' ? reviews.value    : { error: String(reviews.reason) },
+    posts:      posts.status      === 'fulfilled' ? posts.value      : { error: String(posts.reason) },
+    photos:     photos.status     === 'fulfilled' ? photos.value     : { error: String(photos.reason) },
+    followups:  followups.status  === 'fulfilled' ? followups.value  : { error: String(followups.reason) },
+    blSend:          'started',
+    weeklyBlog:      weeklyBlog.status      === 'fulfilled' ? weeklyBlog.value      : { error: String(weeklyBlog.reason) },
+    blAgent:         blAgent.status         === 'fulfilled' ? blAgent.value         : { error: String(blAgent.reason) },
+    dealerFollowups: dealerFollowups.status === 'fulfilled' ? dealerFollowups.value : { error: String(dealerFollowups.reason) },
   };
 }
