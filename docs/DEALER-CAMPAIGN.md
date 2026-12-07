@@ -96,6 +96,127 @@ Monthly partner report generated per dealer:
 
 ---
 
+## 2a. Actual Implemented Flow (with Code Proof)
+
+> This section documents what is **actually built and live** as of December 2026 — with file + line references as proof.
+
+### Step 1 — Create Campaign
+Admin opens `/admin/dealers/new` → picks city, product category, language → `POST /api/dealer/campaigns` saves a `DealerCampaign` row.
+
+---
+
+### Step 2 — Search
+Admin clicks **Search** → `POST /api/dealer/campaigns/[id]/search`
+
+**Code:** `src/app/api/dealer/campaigns/[id]/search/route.ts:50`
+```ts
+const key = process.env.BRAVE_SEARCH_API_KEY_DEALER ?? process.env.BRAVE_SEARCH_API_KEY;
+```
+- Runs 5 Brave Search queries per product category (e.g. `"oxygen concentrator dealer Mumbai"`)
+- Skips duplicates by domain; skips marketplaces (Amazon, IndiaMART, JustDial, etc.) — `search/route.ts:107`
+- Creates `DealerProspect` rows with `status: "discovered"` — `search/route.ts:109–116`
+
+---
+
+### Step 3 — Scrape
+Admin clicks **Scrape** → `POST /api/dealer/campaigns/[id]/scrape`
+
+**Code:** `src/app/api/dealer/campaigns/[id]/scrape/route.ts:68`
+```ts
+const pagesToTry = [url, /contact, /contact-us, /about]
+```
+- Fetches homepage + sub-pages with Cheerio, 7-second timeout per page — `scrape/route.ts:76`
+- Extracts email (`mailto:` links + regex), phone (`tel:` links + Indian patterns), address (keyword-proximity search), WhatsApp (`wa.me` link or derived from phone) — `scrape/route.ts:10–60`
+- Sets `status: "contact_found"` if email or phone found — `scrape/route.ts:161`
+
+---
+
+### Step 4 — Draft
+Admin clicks **Draft Emails** → `POST /api/dealer/campaigns/[id]/draft`
+
+**Code:** `src/app/api/dealer/campaigns/[id]/draft/route.ts:33` — Gemini prompt includes:
+> *"Most dealers only offer rent and buy — they can't repair equipment. When their customers bring in a broken machine, they lose that customer..."*
+
+- Only runs for `contact_found` prospects with no existing outreach email — `draft/route.ts:87`
+- Saves `DealerEmail` with `type: "outreach"`, no `sentAt` yet — `draft/route.ts:101–108`
+
+---
+
+### Step 5 — Send
+Admin clicks **Send** → `POST /api/dealer/campaigns/[id]/send`
+
+**Code:** `src/app/api/dealer/campaigns/[id]/send/route.ts:8,46`
+```ts
+const DAILY_SEND_LIMIT = 20;
+const toSend = ready.filter((p) => p.emails.length > 0).slice(0, DAILY_SEND_LIMIT);
+```
+- Sends via Resend from `info@zimedcare.com`, max 20/day
+- Sets `DealerEmail.sentAt` + `DealerProspect.status: "emailed"` — `send/route.ts:55–61`
+
+---
+
+### Step 6 — Day 3 Follow-up (Auto, Daily Cron)
+Daily cron at 4:15 AM IST → `GET /api/cron/dealer-followups`
+
+**Code:** `src/app/api/cron/dealer-followups/route.ts:40–41`
+```ts
+const day3Cutoff = new Date(now - 3 days);
+```
+- Finds `emailed` prospects where outreach was sent 3+ days ago with no `followup_1`
+- Sends a soft nudge, sets `status: "followed_up"` — `dealer-followups/route.ts:89`
+
+**Cron registration proof:** `src/app/api/cron/gbp/route.ts:35`
+```ts
+fetch(`${base}/api/cron/dealer-followups`, { headers })
+```
+
+---
+
+### Step 7 — Day 7 Follow-up (Auto, Daily Cron)
+Same cron run — **Code:** `src/app/api/cron/dealer-followups/route.ts:61–77`
+- Finds `followed_up` prospects where `followup_1` was sent 7+ days ago with no `followup_2`
+- Sends a "last follow-up — no more pings" email, sets `status: "unresponsive"` — `dealer-followups/route.ts:71`
+
+---
+
+### Step 8 — Dealer Replies (Hostinger Webhook)
+Dealer replies to any email → Hostinger fires `POST /api/dealer/webhooks/hostinger-mail`
+
+**Code:** `src/app/api/dealer/webhooks/hostinger-mail/route.ts`
+- Deduplicates using `DealerEmail.resendId` (Hostinger's message ID)
+- Looks up `DealerProspect` by `contactEmail` matching the reply sender
+- Saves reply as `DealerEmail` with `type: "reply"`, updates `status: "replied"`
+- Detects intent via Gemini: **positive / neutral / negative**
+  - **Positive** → confirms partnership terms, suggests WhatsApp/call to finalise
+  - **Neutral** → answers their question (referral is free, no exclusivity, pay-per-job)
+  - **Negative** → warm close, leaves door open
+
+> **Hostinger setup:** Register `https://www.zimedcare.com/api/dealer/webhooks/hostinger-mail` as a second `message.received` webhook alongside the BL one. Both fire for every inbound email; each silently ignores emails that don't belong to it.
+
+> **Auth:** The route is whitelisted in `src/proxy.ts` (PUBLIC_POST) so Hostinger can POST without a session.
+
+---
+
+### Step 9 — Mark Partner / Log Referrals
+Admin clicks **Partner** on a replied dealer → `PATCH /api/dealer/prospects/[id]` sets `isPartner: true`, `partnerSince: now`
+
+Partner starts referring customers → admin logs at `POST /api/dealer/referrals`
+Admin updates referral status and job value at `PATCH /api/dealer/referrals/[id]`
+
+---
+
+### Status Flow
+
+```
+discovered → contact_found → emailed → followed_up → unresponsive
+                                  ↓
+                               replied → partner
+                                  ↓
+                              declined
+```
+
+---
+
 ## 3. Outreach Strategy
 
 ### Target Cities (Phase 1)
@@ -284,34 +405,49 @@ model DealerReferral {
 
 ### Dealer Campaigns
 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/api/dealer/campaigns` | List all campaigns with dealer counts |
-| POST | `/api/dealer/campaigns` | Create new campaign |
-| GET | `/api/dealer/campaigns/[id]` | Campaign detail with all dealers |
-| PATCH | `/api/dealer/campaigns/[id]` | Update campaign |
-| DELETE | `/api/dealer/campaigns/[id]` | Delete campaign and all dealers |
-| POST | `/api/dealer/campaigns/[id]/search` | Run Brave Search → find dealers |
-| POST | `/api/dealer/campaigns/[id]/scrape` | Scrape emails/phones from dealer websites |
-| POST | `/api/dealer/campaigns/[id]/draft` | AI-generate outreach drafts |
-| POST | `/api/dealer/campaigns/[id]/import` | Import dealers from Excel/CSV upload |
+| Method | Route | Status | Purpose |
+|---|---|---|---|
+| GET | `/api/dealer/campaigns` | ✅ Live | List all campaigns with dealer counts |
+| POST | `/api/dealer/campaigns` | ✅ Live | Create new campaign |
+| GET | `/api/dealer/campaigns/[id]` | ✅ Live | Campaign detail with all dealers |
+| PATCH | `/api/dealer/campaigns/[id]` | ✅ Live | Update campaign |
+| DELETE | `/api/dealer/campaigns/[id]` | ✅ Live | Delete campaign and all dealers |
+| POST | `/api/dealer/campaigns/[id]/search` | ✅ Live | Run Brave Search → find dealers |
+| POST | `/api/dealer/campaigns/[id]/scrape` | ✅ Live | Scrape emails/phones from dealer websites |
+| POST | `/api/dealer/campaigns/[id]/draft` | ✅ Live | AI-generate outreach drafts |
+| POST | `/api/dealer/campaigns/[id]/send` | ✅ Live | Send unsent drafts (max 20/day) |
+| POST | `/api/dealer/campaigns/[id]/import` | ✅ Live | Import dealers from Excel/CSV upload |
+| GET | `/api/dealer/campaigns/[id]/export` | ✅ Live | Export campaign dealers as CSV |
 
 ### Dealer Prospects
 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/api/dealer/prospects` | All dealers across campaigns (for CRM view) |
-| PATCH | `/api/dealer/prospects/[id]` | Update status, mark as partner |
-| DELETE | `/api/dealer/prospects/[id]` | Remove a dealer |
+| Method | Route | Status | Purpose |
+|---|---|---|---|
+| PATCH | `/api/dealer/prospects/[id]` | ✅ Live | Update status, mark as partner, edit contact info |
+| DELETE | `/api/dealer/prospects/[id]` | ✅ Live | Remove a dealer |
 
 ### Referrals
 
-| Method | Route | Purpose |
-|---|---|---|
-| GET | `/api/dealer/referrals` | All referrals (filterable by dealer, status) |
-| POST | `/api/dealer/referrals` | Log a new referral |
-| PATCH | `/api/dealer/referrals/[id]` | Update referral status / job value |
-| DELETE | `/api/dealer/referrals/[id]` | Remove referral |
+| Method | Route | Status | Purpose |
+|---|---|---|---|
+| GET | `/api/dealer/referrals` | ✅ Live | All referrals (filterable by dealer, status) |
+| POST | `/api/dealer/referrals` | ✅ Live | Log a new referral |
+| PATCH | `/api/dealer/referrals/[id]` | ✅ Live | Update referral status / job value |
+| DELETE | `/api/dealer/referrals/[id]` | ✅ Live | Remove referral |
+
+### Cron & Automation
+
+| Method | Route | Status | Purpose |
+|---|---|---|---|
+| GET | `/api/cron/dealer-followups` | ✅ Live | Day 3 + Day 7 follow-up emails (runs via daily cron) |
+| GET | `/api/dealer/agent` | ✅ Live | Manual pipeline health check (no alert email) |
+| POST | `/api/dealer/agent` | ✅ Live | Cron-triggered health check (sends alert if issues) |
+
+### Webhooks
+
+| Method | Route | Status | Purpose |
+|---|---|---|---|
+| POST | `/api/dealer/webhooks/hostinger-mail` | ✅ Live | Inbound dealer reply handler — detects intent, auto-replies |
 
 ---
 
@@ -470,29 +606,32 @@ Generates a short WhatsApp message (3–4 lines) in English or Hindi based on ca
 
 ## Implementation Phases
 
-### Phase 1 — Core pipeline (build first)
-- DB migration (4 new tables)
-- Campaign CRUD
-- Excel/CSV import
-- Brave Search for dealers
-- Email scraping
-- AI email drafting
-- Resend sending + follow-ups
-- WhatsApp link generation
-- Basic admin pages (list, detail, referrals)
+### Phase 1 — Core pipeline ✅ Complete
+- ✅ DB migration (4 new tables: DealerCampaign, DealerProspect, DealerEmail, DealerReferral)
+- ✅ Campaign CRUD (`/api/dealer/campaigns`)
+- ✅ Excel/CSV import (`.xlsx`, `.xls`, `.csv` via `xlsx` library)
+- ✅ Brave Search for dealers (`/api/dealer/campaigns/[id]/search`)
+- ✅ Email scraping with Cheerio (`/api/dealer/campaigns/[id]/scrape`)
+- ✅ AI email drafting via Gemini (`/api/dealer/campaigns/[id]/draft`)
+- ✅ Resend sending, max 20/day (`/api/dealer/campaigns/[id]/send`)
+- ✅ Day 3 + Day 7 follow-ups via daily cron (`/api/cron/dealer-followups`)
+- ✅ WhatsApp link generation (derived from phone or `wa.me` links on site)
+- ✅ Admin pages: campaign list, campaign detail, new campaign, referrals
+- ✅ Export CSV (`/api/dealer/campaigns/[id]/export`)
 
-### Phase 2 — Intelligence
-- Hostinger webhook for dealer replies
-- AI intent detection + auto-reply
-- CRM Kanban view
-- Partner management page
-- Analytics dashboard
+### Phase 2 — Intelligence ✅ Complete
+- ✅ Hostinger webhook for dealer replies (`/api/dealer/webhooks/hostinger-mail`)
+- ✅ AI intent detection — positive / neutral / negative (Gemini)
+- ✅ Auto-reply: partnership confirmation, Q&A, warm close
+- ✅ Pipeline Monitor / AI health check page (`/admin/dealers/agent`)
+- ✅ Per-row actions: Replied, Partner, Decline, Preview email, WhatsApp
+- ✅ Inline result bars + smart button disabling on campaign detail page
 
-### Phase 3 — Scale
+### Phase 3 — Scale (Planned)
 - Hindi email/WhatsApp templates
-- Multi-city campaigns
+- Multi-city campaigns (Delhi, Bengaluru, Hyderabad)
 - Partner portal (read-only login for dealers)
-- Monthly PDF reports
+- Monthly PDF reports per partner
 
 ---
 
