@@ -46,7 +46,7 @@ Admin creates Dealer Campaign
   Option A: AI Search (automated)
     Brave Search: "oxygen concentrator dealer [city]"
     5 location-specific queries × 20 results = up to 100 dealers per run
-    Scrape website → extract email + phone
+    Scrape website → extract email, phone, address
     Status: 'discovered' → 'contact_found'
 
   Option B: Excel / CSV Upload (manual list)
@@ -98,6 +98,16 @@ Monthly partner report generated per dealer:
 
 ## 3. Outreach Strategy
 
+### Target Cities (Phase 1)
+
+| City | Focus |
+|---|---|
+| **Mumbai** | Primary — Zimedcare's home market |
+| **Pune** | Secondary — large medical equipment market, 3hr from Mumbai |
+| **Lucknow** | Secondary — fast-growing home healthcare market in UP |
+
+> More cities will be added in Phase 2 (Delhi, Bengaluru, Hyderabad, etc.)
+
 ### Finding dealers (AI Search)
 
 Brave Search queries per campaign run (5 variants × 20 results = 100 leads):
@@ -108,6 +118,19 @@ Brave Search queries per campaign run (5 variants × 20 results = 100 leads):
 | CPAP/BiPAP | `CPAP machine dealer [city]`, `sleep apnea equipment [city]`, `BiPAP machine supplier [city]` |
 | Nebulizer | `nebulizer machine dealer [city]`, `asthma equipment supplier [city]` |
 | All equipment | `medical equipment dealer [city]`, `home healthcare equipment [city]`, `hospital equipment supplier [city]` |
+
+### Website scraping — what we extract
+
+When a dealer's website is found, Cheerio scrapes the following from their homepage, `/contact`, `/about`, and footer:
+
+| Field | How extracted |
+|---|---|
+| **Email** | `mailto:` links, text patterns matching `@` |
+| **Phone** | `tel:` links, Indian phone patterns (`+91`, `0`, 10-digit mobile, landline with STD code) |
+| **Address** | Text near keywords: "address", "location", "find us", "visit us", "our office" — cleaned and trimmed |
+| **WhatsApp** | `wa.me` links found on page, or same number as phone if WhatsApp Business detected |
+
+If multiple phone numbers are found, all are stored (comma-separated) and admin can pick the right one. Address is stored as a single text field — not split into pin code / area.
 
 ### Manual import (Excel/CSV)
 
@@ -164,7 +187,7 @@ When a referred customer contacts Zimedcare:
 model DealerCampaign {
   id              String           @id @default(cuid())
   name            String           // e.g. "Mumbai Oxygen Dealers Q1"
-  city            String           // target city
+  city            String           // Phase 1: mumbai | pune | lucknow
   productCategory String           // oxygen_concentrator | cpap_bipap | nebulizer | all
   status          String           @default("active") // active | paused | completed
   language        String           @default("english") // english | hindi | mixed
@@ -182,7 +205,8 @@ model DealerProspect {
   city          String?
   domain        String?
   website       String?
-  phone         String?
+  phone         String?        // primary phone (or comma-separated if multiple found)
+  address       String?        // full address as scraped — not split into sub-fields
   whatsappLink  String?        // pre-generated wa.me link
   contactEmail  String?
   contactName   String?
@@ -331,7 +355,8 @@ The system accepts flexible column names:
 |---|---|
 | Business Name | `business name`, `name`, `shop name`, `company`, `dealer name` |
 | City | `city`, `location`, `area`, `district` |
-| Phone | `phone`, `mobile`, `contact`, `number`, `whatsapp` |
+| Phone | `phone`, `mobile`, `contact`, `number`, `whatsapp`, `phone number` |
+| Address | `address`, `full address`, `shop address`, `location address` |
 | Email | `email`, `email address`, `mail` |
 | Website | `website`, `url`, `web`, `site` |
 | Contact Name | `contact name`, `owner`, `manager`, `person` |
