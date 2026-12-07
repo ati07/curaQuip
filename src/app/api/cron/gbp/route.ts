@@ -23,7 +23,6 @@ async function runAll(req: Request) {
   // Fire it without awaiting — it runs as its own function invocation and
   // self-logs its result to CronLog when done.
   fetch(`${base}/api/cron/bl-send`, { headers }).catch(() => {});
-  fetch(`${base}/api/dealer/agent`, { method: 'POST', headers: postHeaders }).catch(() => {});
 
   // All remaining tasks are fast and run in parallel.
   const [reviews, posts, photos, followups, weeklyBlog, blAgent, dealerFollowups] = await Promise.allSettled([
