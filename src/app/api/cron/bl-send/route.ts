@@ -336,19 +336,19 @@ async function run(base: string, dailySendLimit: number, sendDays: number[], sea
   }
 
   // ── Step 1: Draft — write emails for email_found prospects with no draft ─────
+  // Use a DB-level existence check (not just the included array) to avoid race-condition
+  // duplicates when two bl-send invocations overlap.
   const needDraft = await prisma.bLProspect.findMany({
     where: {
       status: 'email_found',
       contactEmail: { not: null },
       campaign: { status: 'active' },
+      emails: { none: { type: 'outreach' } },
     },
-    include: {
-      campaign: true,
-      emails: { where: { type: 'outreach' } },
-    },
+    include: { campaign: true },
   });
 
-  const toDraft = needDraft.filter((p) => p.emails.length === 0);
+  const toDraft = needDraft;
   let drafted = 0;
 
   for (const prospect of toDraft) {

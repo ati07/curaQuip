@@ -119,7 +119,11 @@ function ProspectRow({
   updating: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const outreach = prospect.emails.find((e) => e.type === 'outreach');
+  // Prefer the sent outreach email (sentAt set) over an unsent draft — duplicates
+  // can exist if two bl-send invocations ran concurrently and both drafted before
+  // either one committed.
+  const outreach = prospect.emails.find((e) => e.type === 'outreach' && e.sentAt != null)
+    ?? prospect.emails.find((e) => e.type === 'outreach');
   const wasSent = !!outreach?.sentAt;
   const s = prospect.status;
   return (
