@@ -34,9 +34,16 @@ function isExhausted(err: unknown): boolean {
 }
 
 async function callGemini(model: string, prompt: string): Promise<string> {
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-  const result = await genAI.getGenerativeModel({ model }).generateContent(prompt);
-  return result.response.text().trim();
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error('GEMINI_API_KEY is not configured');
+  const genAI = new GoogleGenerativeAI(apiKey);
+  try {
+    const result = await genAI.getGenerativeModel({ model }).generateContent(prompt);
+    return result.response.text().trim();
+  } catch (err) {
+    if (err instanceof Error) throw err;
+    throw new Error(typeof err === 'string' ? err : JSON.stringify(err));
+  }
 }
 
 async function callAnthropic(model: string, prompt: string): Promise<string> {

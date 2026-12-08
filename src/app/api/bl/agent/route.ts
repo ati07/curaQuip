@@ -409,36 +409,38 @@ export async function GET() {
 
 // POST — called by daily cron
 export async function POST() {
-  return handle(async () => {
-    // 1. Let AI decide if new campaigns are needed — runs before metrics so the
-    //    fresh campaigns are counted in this run's health check.
-    const campaignResult = await manageCampaigns(await collectMetrics());
+  return handle(() => runBlAgentCron());
+}
 
-    // 2. Re-collect metrics so the health check reflects any newly created campaigns.
-    const metrics = await collectMetrics();
-    const checks  = buildChecks(metrics);
-    const summary = await generateAISummary(metrics, checks);
+export async function runBlAgentCron() {
+  // 1. Let AI decide if new campaigns are needed — runs before metrics so the
+  //    fresh campaigns are counted in this run's health check.
+  const campaignResult = await manageCampaigns(await collectMetrics());
 
-    // 3. Alert email only when there are real issues.
-    const hasIssues = checks.some((c) => c.status !== 'ok');
-    let emailSent = false;
-    if (hasIssues) {
-      try {
-        await sendAlertEmail(summary, checks, metrics);
-        emailSent = true;
-      } catch (err) {
-        console.error('[bl-agent] Alert email failed:', err);
-      }
+  // 2. Re-collect metrics so the health check reflects any newly created campaigns.
+  const metrics = await collectMetrics();
+  const checks  = buildChecks(metrics);
+  const summary = await generateAISummary(metrics, checks);
+
+  // 3. Alert email only when there are real issues.
+  const hasIssues = checks.some((c) => c.status !== 'ok');
+  let emailSent = false;
+  if (hasIssues) {
+    try {
+      await sendAlertEmail(summary, checks, metrics);
+      emailSent = true;
+    } catch (err) {
+      console.error('[bl-agent] Alert email failed:', err);
     }
+  }
 
-    return {
-      checkedAt: new Date().toISOString(),
-      summary,
-      checks,
-      metrics,
-      campaignsCreated: campaignResult.created,
-      campaignNames: campaignResult.names,
-      emailSent,
-    };
-  });
+  return {
+    checkedAt: new Date().toISOString(),
+    summary,
+    checks,
+    metrics,
+    campaignsCreated: campaignResult.created,
+    campaignNames: campaignResult.names,
+    emailSent,
+  };
 }

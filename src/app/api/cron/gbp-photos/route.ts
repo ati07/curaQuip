@@ -16,7 +16,7 @@ export async function POST() {
   return handle(async () => runPhotoPublisher());
 }
 
-async function runPhotoPublisher() {
+export async function runPhotoPublisher() {
   const settings = await prisma.gBPAgentSettings.findUnique({ where: { id: 'default' } });
   if (!settings?.photosEnabled) return { skipped: true, reason: 'photos disabled' };
 

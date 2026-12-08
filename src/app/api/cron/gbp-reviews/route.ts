@@ -24,7 +24,7 @@ export async function POST() {
   }
 }
 
-async function runReviewReplier() {
+export async function runReviewReplier() {
   const settings = await prisma.gBPAgentSettings.findUnique({ where: { id: 'default' } });
   if (!settings?.agentEnabled) return { skipped: true, reason: 'agent is off' };
   if (!settings.reviewsEnabled) return { skipped: true, reason: 'reviews disabled' };

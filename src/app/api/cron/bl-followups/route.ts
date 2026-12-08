@@ -45,7 +45,7 @@ function followUpBody(originalSubject: string, type: 'followup_1' | 'followup_2'
   return { subject, body };
 }
 
-async function runFollowUps() {
+export async function runFollowUps() {
   const now = new Date();
   const day3Cutoff = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
   const day7Cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);

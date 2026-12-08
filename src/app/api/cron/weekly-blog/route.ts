@@ -101,15 +101,15 @@ export async function GET(req: Request) {
   if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
     return unauthorized('Invalid cron secret');
   }
-  return handle(() => run());
+  return handle(() => runWeeklyBlog());
 }
 
 // POST: manual trigger from admin (no auth needed beyond proxy middleware)
 export async function POST() {
-  return handle(() => run());
+  return handle(() => runWeeklyBlog());
 }
 
-async function run(): Promise<{ ok: boolean; slug?: string; skipped?: boolean; error?: string }> {
+export async function runWeeklyBlog(): Promise<{ ok: boolean; slug?: string; skipped?: boolean; error?: string }> {
   // Only run on Mondays (day 1) — called daily from the main cron
   const dayOfWeek = new Date().getDay();
   if (dayOfWeek !== 1) {

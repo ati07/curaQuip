@@ -31,7 +31,7 @@ export async function POST() {
   return handle(async () => runPostScheduler());
 }
 
-async function runPostScheduler() {
+export async function runPostScheduler() {
   const settings = await prisma.gBPAgentSettings.findUnique({ where: { id: 'default' } });
   if (!settings?.agentEnabled) return { skipped: true, reason: 'agent is off' };
   if (!settings.postsEnabled) return { skipped: true, reason: 'posts disabled' };
