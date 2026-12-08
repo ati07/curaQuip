@@ -383,10 +383,15 @@ async function run(base: string, dailySendLimit: number, sendDays: number[], sea
   }
 
   // Count emails already sent today so manual triggers + cron never exceed the daily quota.
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
+  // Use IST midnight (UTC+5:30) — cron runs at 04:15 IST which is 22:45 UTC the previous day,
+  // so UTC midnight would miss emails sent between IST midnight and 05:30 IST.
+  const IST_OFFSET_MS = 330 * 60 * 1000; // 5h30m
+  const nowUtc = Date.now();
+  const istMidnightUtc = new Date(
+    Math.floor((nowUtc + IST_OFFSET_MS) / 86400000) * 86400000 - IST_OFFSET_MS
+  );
   const sentToday = await prisma.bLEmail.count({
-    where: { type: 'outreach', sentAt: { gte: todayStart } },
+    where: { type: 'outreach', sentAt: { gte: istMidnightUtc } },
   });
   const remainingQuota = Math.max(0, dailySendLimit - sentToday);
   if (remainingQuota === 0) {
