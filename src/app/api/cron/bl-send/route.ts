@@ -382,6 +382,17 @@ async function run(base: string, dailySendLimit: number, sendDays: number[], sea
     return { searched, scraped, drafted, sent: 0, failed: 0 };
   }
 
+  // Count emails already sent today so manual triggers + cron never exceed the daily quota.
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const sentToday = await prisma.bLEmail.count({
+    where: { type: 'outreach', sentAt: { gte: todayStart } },
+  });
+  const remainingQuota = Math.max(0, dailySendLimit - sentToday);
+  if (remainingQuota === 0) {
+    return { searched, scraped, drafted, sent: 0, failed: 0 };
+  }
+
   const readyProspects = await prisma.bLProspect.findMany({
     where: {
       status: 'email_found',
@@ -392,12 +403,12 @@ async function run(base: string, dailySendLimit: number, sendDays: number[], sea
       campaign: { select: { goal: true } },
       emails: { where: { type: 'outreach', sentAt: null } },
     },
-    take: dailySendLimit * 2,
+    take: remainingQuota * 2,
   });
 
   const toSend = readyProspects
     .filter((p) => p.emails.length > 0)
-    .slice(0, dailySendLimit);
+    .slice(0, remainingQuota);
 
   let sent = 0;
   let failed = 0;

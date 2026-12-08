@@ -84,6 +84,13 @@ function fmt(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+function fmtTime(iso: string) {
+  const d = new Date(iso);
+  const date = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  const time = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+  return `${date} at ${time}`;
+}
+
 function ProspectRow({
   prospect,
   onPreview,
@@ -116,7 +123,7 @@ function ProspectRow({
             )}
             {wasSent && outreach?.sentAt && (
               <span className="inline-flex items-center gap-1 text-teal-400/80">
-                <Send className="w-2.5 h-2.5" /> Sent {fmt(outreach.sentAt)}
+                <Send className="w-2.5 h-2.5" /> Sent {fmtTime(outreach.sentAt)}
               </span>
             )}
           </div>
@@ -199,8 +206,8 @@ function ProspectRow({
                   email.type === 'check_failed' ? 'eligibility failed' :
                   email.type.replace(/_/g, ' ')
                 }</span>
-                {email.sentAt && <span className="text-slate-500">Sent {fmt(email.sentAt)}</span>}
-                {email.openedAt && <span className="text-emerald-400">Opened {fmt(email.openedAt)}</span>}
+                {email.sentAt && <span className="text-slate-500">Sent {fmtTime(email.sentAt)}</span>}
+                {email.openedAt && <span className="text-emerald-400">Opened {fmtTime(email.openedAt)}</span>}
               </div>
               <p className="text-[11px] text-slate-400 bg-slate-900/60 rounded-lg p-3 border border-slate-700/50 whitespace-pre-wrap leading-relaxed">
                 {email.body}
