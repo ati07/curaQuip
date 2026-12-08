@@ -3,12 +3,108 @@ import { handle, notFound, badRequest } from '@/lib/api-helpers';
 
 export const dynamic = 'force-dynamic';
 
-const GOAL_SUFFIXES: Record<string, string[]> = {
-  guest_post:    ['"write for us"', '"guest post"', '"contribute"', '"submit a post"', '"become a contributor"'],
-  link_insert:   ['"resources"', '"useful links"', '"recommended sites"', '"further reading"', '"external links"'],
-  resource_page: ['"best tools"', '"top sites"', '"recommended resources"', '"tools and resources"', '"useful websites"'],
-  broken_link:   ['"resources"', '"links"', '"useful sites"', '"external resources"', '"related links"'],
+// ── Blocklist ─────────────────────────────────────────────────────────────────
+// Domains that are structurally bad targets — blocked before saving to DB.
+// Keeps the pipeline clean without wasting scrape attempts.
+const BLOCKED = new Set([
+  // Social / platforms
+  'wikipedia.org', 'facebook.com', 'twitter.com', 'x.com', 'linkedin.com',
+  'instagram.com', 'youtube.com', 'tiktok.com', 'pinterest.com', 'reddit.com',
+  // E-commerce
+  'amazon.com', 'amazon.in', 'flipkart.com', 'meesho.com', 'snapdeal.com',
+  'nykaa.com', 'healthkart.com', '1mg.com', 'netmeds.com', 'medplusmart.com',
+  'pharmeasy.in', 'tatahealth.com',
+  // Indian B2B directories
+  'indiamart.com', 'dir.indiamart.com', 'tradeindia.com', 'sulekha.com',
+  'justdial.com', 'getdistributors.com', 'exportersindia.com',
+  // Large Indian hospital chains / booking
+  'practo.com', 'apollo247.com', 'fortishealthcare.com', 'maxhealthcare.in',
+  'manipalhospitals.com', 'nh.org.in', 'narayanahealth.org', 'medanta.org',
+  // Research / academic / journals
+  'ncbi.nlm.nih.gov', 'pubmed.ncbi.nlm.nih.gov', 'researchgate.net',
+  'academia.edu', 'springer.com', 'nature.com', 'wiley.com',
+  'sciencedirect.com', 'journals.plos.org', 'bmj.com', 'thelancet.com',
+  'publications.ersnet.org', 'semanticscholar.org',
+  // Market research
+  'statista.com', 'imarcgroup.com', 'mordorintelligence.com',
+  'grandviewresearch.com', 'marketsandmarkets.com', 'researchandmarkets.com',
+  'globenewswire.com', 'businesswire.com', 'prnewswire.com',
+  // Major news / finance
+  'reuters.com', 'bloomberg.com', 'forbes.com', 'wsj.com', 'nytimes.com',
+  'theguardian.com', 'thehindu.com', 'hindustantimes.com',
+  'timesofindia.com', 'economictimes.indiatimes.com', 'ndtv.com',
+  'dnb.com', 'dnb.co.in', 'bajajfinserv.in', 'bankbazaar.com',
+  // Sports / entertainment
+  'espn.com', 'espncricinfo.com', 'africa.espn.com',
+  // Link brokers (spam farms)
+  'myguestposts.com', 'adsy.com', 'fatjoe.com', 'guestpostservice.com',
+  // Large equipment / pharma
+  'philips.com', 'resmed.com', 'devilbiss.com', 'invacare.com',
+  // International healthcare aggregators
+  'mckesson.com', 'apria.com', 'lincare.com', 'addus.com', 'sondercare.com',
+  'homemedical.thedacare.org', 'hduhealthcare.com', 'alltrade.ae',
+  // Sleep foundations (very editorial — never accept outside content)
+  'sleepapnea.org', 'sleepfoundation.org', 'bleepsleep.com',
+  // Known bad from past results
+  'medindia.net', 'naturalnews.com', 'drjudymorgan.com',
+  'kinjalhomehealthcare.com', 'mediaid.in', 'medilinkhealthcare.in',
+  'vibrantcolours.in', 'helpmedicalsupplies.com', 'oxygentimes.com',
+]);
+
+// TLDs that never accept guest posts or link inserts
+const BLOCKED_TLDS = ['.gov', '.edu', '.ac.in', '.gov.in', '.nic.in', '.ac.uk', '.mil'];
+
+function isBlocked(domain: string, goal: string): boolean {
+  const d = domain.toLowerCase();
+  if (BLOCKED.has(d) || [...BLOCKED].some((b) => d.endsWith('.' + b))) return true;
+  if (goal === 'guest_post' || goal === 'link_insert') {
+    if (BLOCKED_TLDS.some((t) => d.endsWith(t))) return true;
+  }
+  return false;
+}
+
+// ── Query templates ───────────────────────────────────────────────────────────
+// "blog India" steers Brave toward small independent health blogs instead of
+// corporate sites, hospital chains, and research databases.
+// Goal-specific anchor phrases then narrow to sites that actively accept
+// outside contributions or already curate external links.
+const GOAL_QUALIFIERS: Record<string, string[]> = {
+  guest_post: [
+    'health blog India "write for us"',
+    'wellness blog India "guest post"',
+    'medical blog India "contributor guidelines"',
+    'India blog "submit a guest post" health',
+    'health India blog "accept guest posts"',
+  ],
+  link_insert: [
+    'health blog India "useful links"',
+    'wellness blog India "recommended resources"',
+    'medical blog India "further reading"',
+    'India health blog "helpful resources"',
+    'wellness India blog "related articles"',
+  ],
+  resource_page: [
+    'health blog India "recommended resources"',
+    'wellness India blog "best tools"',
+    'medical India blog "useful websites"',
+    'India health blog "top resources"',
+    'wellness India "tools and resources"',
+  ],
+  broken_link: [
+    'health blog India "resources"',
+    'wellness India blog "useful links"',
+    'medical blog India "related links"',
+    'India health blog "external links"',
+  ],
 };
+
+// Top offenders excluded directly in Brave query string for extra signal
+const BRAVE_EXCLUSIONS = [
+  'wikipedia.org', 'linkedin.com', 'amazon.com', 'indiamart.com',
+  'facebook.com', 'statista.com', 'researchgate.net', 'tradeindia.com',
+].map((d) => `-site:${d}`).join(' ');
+
+// ── Brave API ─────────────────────────────────────────────────────────────────
 
 interface BraveResult {
   url: string;
@@ -16,7 +112,7 @@ interface BraveResult {
   description: string;
 }
 
-async function braveSearch(query: string, count = 10): Promise<BraveResult[]> {
+async function braveSearch(query: string, count = 20): Promise<BraveResult[]> {
   const key = process.env.BRAVE_SEARCH_API_KEY;
   if (!key) throw new Error('BRAVE_SEARCH_API_KEY not set');
 
@@ -28,7 +124,7 @@ async function braveSearch(query: string, count = 10): Promise<BraveResult[]> {
 
   const res = await fetch(url.toString(), {
     headers: {
-      'Accept': 'application/json',
+      Accept: 'application/json',
       'Accept-Encoding': 'gzip',
       'X-Subscription-Token': key,
     },
@@ -51,6 +147,8 @@ function extractDomain(url: string): string {
   }
 }
 
+// ── Route ─────────────────────────────────────────────────────────────────────
+
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   return handle(async () => {
     const { id } = await params;
@@ -58,28 +156,27 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     const campaign = await prisma.bLCampaign.findUnique({ where: { id } });
     if (!campaign) return notFound('Campaign not found');
 
-    const suffixes = GOAL_SUFFIXES[campaign.goal];
-    if (!suffixes) return badRequest('Unknown campaign goal');
+    const qualifiers = GOAL_QUALIFIERS[campaign.goal];
+    if (!qualifiers) return badRequest('Unknown campaign goal');
 
-    // Run up to 5 query variants, 20 results each = up to 100 prospects
-    const seen = new Set<string>();
-    const toCreate: { campaignId: string; url: string; domain: string; title: string | null; description: string | null }[] = [];
-
-    // Skip domains already in this campaign to avoid duplicates on re-run
+    // Domains already in this campaign — skip on re-run
     const existing = await prisma.bLProspect.findMany({
       where: { campaignId: id },
       select: { domain: true },
     });
-    existing.forEach((p) => seen.add(p.domain));
+    const seen = new Set(existing.map((p) => p.domain));
 
-    for (const suffix of suffixes) {
-      const query = `${campaign.keyword} ${suffix}`;
+    const toCreate: { campaignId: string; url: string; domain: string; title: string | null; description: string | null }[] = [];
+
+    for (const qualifier of qualifiers) {
+      const query = `${campaign.keyword} ${qualifier} ${BRAVE_EXCLUSIONS}`;
       try {
         const results = await braveSearch(query, 20);
         for (const r of results) {
           const domain = extractDomain(r.url);
-          // Skip duplicates and Zimedcare itself
-          if (seen.has(domain) || domain.includes('zimedcare')) continue;
+          if (seen.has(domain)) continue;
+          if (domain.includes('zimedcare')) continue;
+          if (isBlocked(domain, campaign.goal)) continue;
           seen.add(domain);
           toCreate.push({
             campaignId: id,
@@ -90,13 +187,12 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
           });
         }
       } catch (err) {
-        // Log but don't abort — partial results are still useful
         console.error(`Brave search failed for query "${query}":`, err);
       }
     }
 
     if (!toCreate.length) {
-      return { created: 0, message: 'No new prospects found (all domains already in this campaign).' };
+      return { created: 0, total: existing.length, message: 'No new prospects found.' };
     }
 
     await prisma.bLProspect.createMany({ data: toCreate });
