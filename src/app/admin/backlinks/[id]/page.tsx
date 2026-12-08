@@ -88,9 +88,21 @@ function fmt(iso: string) {
 
 function fmtTime(iso: string) {
   const d = new Date(iso);
-  const date = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: IST });
-  const time = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: IST });
-  return `${date} at ${time}`;
+  const parts = new Intl.DateTimeFormat('en-IN', {
+    day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: true,
+    timeZone: IST,
+  }).formatToParts(d);
+
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  const day   = get('day');
+  const month = get('month');
+  const year  = get('year');
+  const hour  = get('hour');
+  const min   = get('minute');
+  const ampm  = get('dayPeriod').toLowerCase();
+
+  return `${day} ${month} ${year} at ${hour}:${min} ${ampm}`;
 }
 
 function ProspectRow({
