@@ -49,6 +49,19 @@ const BLOCKED = new Set([
   'medindia.net', 'naturalnews.com', 'drjudymorgan.com',
   'kinjalhomehealthcare.com', 'mediaid.in', 'medilinkhealthcare.in',
   'vibrantcolours.in', 'helpmedicalsupplies.com', 'oxygentimes.com',
+  // Indian home healthcare / medical equipment competitors
+  'airrescuers.in', 'bhnhomehealthcare.com', 'elderliving.in',
+  'getwellgo.com', 'meddeygo.com', 'newlifecaresurgical.com',
+  'phehealthcare.com', 'psghospitals.com', 'rudrabrothers.in',
+  // Market research / business intelligence
+  'bonafideresearch.com', 'delveinsight.com', 'techsciresearch.com',
+  'marketresearchfuture.com',
+  // News / business media
+  'livemint.com', 'entrepreneur.com', 'yahoo.com',
+  // Content aggregators / warranty / unrelated SaaS
+  'feedspot.com', 'onsitego.com',
+  // Major hospital systems that only publish internal content
+  'clevelandclinic.org',
 ]);
 
 // TLDs that never accept guest posts or link inserts

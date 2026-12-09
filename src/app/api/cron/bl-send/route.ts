@@ -1,6 +1,5 @@
 import { prisma } from '@/lib/prisma';
 import { handle, unauthorized } from '@/lib/api-helpers';
-import { logCron } from '@/lib/cron-logger';
 import { generateText } from '@/lib/gbp-ai';
 import { siteUrl } from '@/lib/email';
 import * as cheerio from 'cheerio';
@@ -25,6 +24,7 @@ const BAD_EMAIL_PREFIXES = [
   'advertise', 'advertising', 'sales', 'help', 'support', 'customersupport',
   'customer-support', 'noreply', 'no-reply', 'webmaster', 'admin', 'marketing',
   'billing', 'accounts', 'legal', 'privacy', 'abuse', 'postmaster', 'newsletter',
+  'cs',
 ];
 
 // Layer 2: domains that structurally cannot accept guest posts
@@ -263,7 +263,7 @@ async function sendEmail(params: {
   return data.id ?? null;
 }
 
-async function run(base: string, dailySendLimit: number, sendDays: number[], searchThreshold: number): Promise<{
+export async function runBlSend(base: string, dailySendLimit: number, sendDays: number[], searchThreshold: number): Promise<{
   searched: number;
   scraped: number;
   drafted: number;
@@ -473,9 +473,7 @@ async function run(base: string, dailySendLimit: number, sendDays: number[], sea
     }
   }
 
-  const result = { searched, scraped, drafted, sent, failed };
-  await logCron('bl-send', failed > 0 || (sent === 0 && drafted === 0 && scraped === 0 && searched === 0) ? 'error' : 'ok', JSON.stringify(result));
-  return result;
+  return { searched, scraped, drafted, sent, failed };
 }
 
 export async function GET(req: Request) {
@@ -484,13 +482,13 @@ export async function GET(req: Request) {
   }
   return handle(async () => {
     const { dailySendLimit, sendDays, searchThreshold } = await getBLSettings();
-    return run(new URL(req.url).origin, dailySendLimit, sendDays, searchThreshold);
+    return runBlSend(new URL(req.url).origin, dailySendLimit, sendDays, searchThreshold);
   });
 }
 
 export async function POST(req: Request) {
   return handle(async () => {
     const { dailySendLimit, sendDays, searchThreshold } = await getBLSettings();
-    return run(new URL(req.url).origin, dailySendLimit, sendDays, searchThreshold);
+    return runBlSend(new URL(req.url).origin, dailySendLimit, sendDays, searchThreshold);
   });
 }

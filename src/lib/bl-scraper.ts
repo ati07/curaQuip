@@ -2,6 +2,8 @@ import * as cheerio from 'cheerio';
 
 const EMAIL_RE = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
 const JUNK_DOMAINS = new Set(['sentry.io', 'wixpress.com', 'example.com', 'yourdomain.com', 'domain.com', 'email.com']);
+// Image/media file extensions that appear after @ in responsive image filenames (e.g. image@2x.jpg, photo@mobile.avif)
+const FILE_EXTS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'bmp', 'ico', 'tiff', 'pdf', 'zip', 'mp4', 'mp3', 'woff', 'woff2']);
 const CONTACT_PATHS = ['/contact', '/contact-us', '/about', '/about-us', '/team', '/reach-us', '/get-in-touch', '/write-for-us'];
 
 function cleanEmails(raw: string[]): string[] {
@@ -10,9 +12,11 @@ function cleanEmails(raw: string[]): string[] {
       .map((e) => e.toLowerCase().trim())
       .filter((e) => {
         const domain = e.split('@')[1] ?? '';
+        const tld = domain.split('.').pop() ?? '';
         return (
           domain.includes('.') &&
           !JUNK_DOMAINS.has(domain) &&
+          !FILE_EXTS.has(tld) &&
           !e.includes('..') &&
           !e.startsWith('.') &&
           e.length < 80

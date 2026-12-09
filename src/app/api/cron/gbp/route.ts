@@ -7,9 +7,11 @@ import { runFollowUps } from '@/app/api/cron/bl-followups/route';
 import { runWeeklyBlog } from '@/app/api/cron/weekly-blog/route';
 import { runBlAgentCron } from '@/app/api/bl/agent/route';
 import { runDealerFollowUps } from '@/app/api/cron/dealer-followups/route';
+import { runBlSend } from '@/app/api/cron/bl-send/route';
+import { getBLSettings } from '@/app/api/bl/settings/route';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 export async function GET(req: Request) {
   if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
@@ -20,12 +22,12 @@ export async function GET(req: Request) {
 
 async function runAll(req: Request) {
   const base = new URL(req.url).origin;
-  const headers = { authorization: `Bearer ${process.env.CRON_SECRET}` };
+
+  const { dailySendLimit, sendDays, searchThreshold } = await getBLSettings();
 
   // Run all tasks directly in this process (no HTTP round-trips, no timeout issues).
   // GBP tasks skip automatically when agentEnabled/photosEnabled is off.
-  // bl-send fires after the parallel block so Neon is already warm for its invocation.
-  const [reviews, posts, photos, followups, weeklyBlog, blAgent, dealerFollowups] = await Promise.allSettled([
+  const [reviews, posts, photos, followups, weeklyBlog, blAgent, dealerFollowups, blSend] = await Promise.allSettled([
     runReviewReplier(),
     runPostScheduler(),
     runPhotoPublisher(),
@@ -33,9 +35,8 @@ async function runAll(req: Request) {
     runWeeklyBlog(),
     runBlAgentCron(),
     runDealerFollowUps(),
+    runBlSend(base, dailySendLimit, sendDays, searchThreshold),
   ]);
-
-  fetch(`${base}/api/cron/bl-send`, { headers }).catch(() => {});
 
   const taskResults: Array<[string, PromiseSettledResult<unknown>]> = [
     ['gbp-reviews', reviews],
@@ -45,6 +46,7 @@ async function runAll(req: Request) {
     ['weekly-blog', weeklyBlog],
     ['bl-agent', blAgent],
     ['dealer-followups', dealerFollowups],
+    ['bl-send', blSend],
   ];
 
   await Promise.allSettled(
@@ -66,7 +68,7 @@ async function runAll(req: Request) {
     posts:           toVal(posts),
     photos:          toVal(photos),
     followups:       toVal(followups),
-    blSend:          'started',
+    blSend:          toVal(blSend),
     weeklyBlog:      toVal(weeklyBlog),
     blAgent:         toVal(blAgent),
     dealerFollowups: toVal(dealerFollowups),
