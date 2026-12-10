@@ -108,21 +108,20 @@ function firstEmail(raw) {
   return null;
 }
 
-// ── Send via Resend ───────────────────────────────────────────────────────────
+// ── Send via Hostinger Email API ──────────────────────────────────────────────
 async function sendEmail(to, subject, body) {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) throw new Error('RESEND_API_KEY not set');
+  const token     = process.env.HOSTINGER_SMTP_PASSWORD;
+  const mailboxId = process.env.HOSTINGER_MAILBOX_ID;
   const fromName  = process.env.OUTREACH_FROM_NAME  || 'Ibrahim | Zimedcare';
-  const fromEmail = process.env.OUTREACH_FROM_EMAIL || 'info@zimedcare.com';
-  const html = `<pre style="font-family:Georgia,serif;font-size:14px;line-height:1.7;white-space:pre-wrap;max-width:600px;">${body}</pre>`;
-  const res = await fetch('https://api.resend.com/emails', {
+  if (!token)     throw new Error('HOSTINGER_SMTP_PASSWORD not set');
+  if (!mailboxId) throw new Error('HOSTINGER_MAILBOX_ID not set');
+  const res = await fetch(`https://api.mail.hostinger.com/api/v1/mailboxes/${mailboxId}/send`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: `${fromName} <${fromEmail}>`, to, subject, html, text: body }),
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to: [to], displayName: fromName, subject, text: body }),
   });
-  if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
-  const data = await res.json();
-  return data.id ?? null;
+  if (res.status === 204) return 'sent';
+  throw new Error(`Hostinger ${res.status}: ${await res.text()}`);
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────────
@@ -206,6 +205,7 @@ try {
       failed++;
       console.log(`  ❌ ${p.businessName}: ${err.message}`);
     }
+    await new Promise(r => setTimeout(r, 5000));
   }
 
   console.log(`\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
