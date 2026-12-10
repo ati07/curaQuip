@@ -86,7 +86,7 @@ ADAPTATION REQUIREMENTS:
 - End with this author bio (do not modify):
 
 ---
-*About the author: Atiur Rahman is a home healthcare specialist at [Zimedcare](https://www.zimedcare.com), Mumbai's leading provider of oxygen concentrators and CPAP/BiPAP equipment. He writes about respiratory health and home-based care in India.*
+*About the author: Ibrahim is a home healthcare specialist at [Zimedcare](https://www.zimedcare.com), Mumbai's leading provider of oxygen concentrators and CPAP/BiPAP equipment. He writes about respiratory health and home-based care in India.*
 ---
 
 OUTPUT: Valid JSON only:
@@ -117,7 +117,7 @@ async function generateArticle(params: {
 
   const prompt = `Write a high-quality guest post article for ${domain} (${title ?? domain}).
 
-ABOUT THE AUTHOR: Atiur Rahman, home healthcare specialist at Zimedcare — Mumbai's leading provider of oxygen concentrators, CPAP/BiPAP machines, and home healthcare equipment (www.zimedcare.com).
+ABOUT THE AUTHOR: Ibrahim, home healthcare specialist at Zimedcare — Mumbai's leading provider of oxygen concentrators, CPAP/BiPAP machines, and home healthcare equipment (www.zimedcare.com).
 
 TARGET KEYWORD: ${keyword}
 
@@ -130,7 +130,7 @@ ARTICLE REQUIREMENTS:
 - End with this author bio (do not modify):
 
 ---
-*About the author: Atiur Rahman is a home healthcare specialist at [Zimedcare](https://www.zimedcare.com), Mumbai's leading provider of oxygen concentrators and CPAP/BiPAP equipment. He writes about respiratory health and home-based care in India.*
+*About the author: Ibrahim is a home healthcare specialist at [Zimedcare](https://www.zimedcare.com), Mumbai's leading provider of oxygen concentrators and CPAP/BiPAP equipment. He writes about respiratory health and home-based care in India.*
 ---
 
 OUTPUT: Valid JSON only, no extra text:
@@ -195,7 +195,7 @@ async function generateConversationalReply(params: {
     ? 'They have declined. Reply warmly, thank them for their time, and leave the door open for the future. Keep it to 2-3 lines.'
     : `They need more information or have a question. Address their query naturally. Remind them this is free and you can offer a reciprocal link to their content from Zimedcare's blog.`;
 
-  const prompt = `You are Atiur from Zimedcare, replying to a response from ${domain}.
+  const prompt = `You are Ibrahim from Zimedcare, replying to a response from ${domain}.
 
 YOUR ORIGINAL EMAIL:
 Subject: ${originalSubject}
@@ -210,7 +210,7 @@ INSTRUCTION: ${intentInstruction}
 BUSINESS CONTEXT:
 - Guest posting is 100% FREE — no charge either way
 - You can offer a reciprocal link: Zimedcare will link to one of their articles in a Zimedcare blog post
-- Sign off as: Atiur / Zimedcare
+- Sign off as: Ibrahim / Zimedcare\n+91 7977336546\nwww.zimedcare.com
 
 Output ONLY valid JSON:
 {"subject":"Re: ${originalSubject}","body":"<reply — use \\n for line breaks>"}`;
@@ -344,7 +344,7 @@ export async function POST(req: Request) {
         console.log(`[hostinger-mail] Article review: ${review.approved ? 'APPROVED' : 'REJECTED'} — ${review.feedback}`);
 
         // Send even if review flagged issues — log it but don't block
-        const emailBody = `Hi,\n\nThank you for being open to this — here is the article draft:\n\n${'─'.repeat(60)}\n\n${article.articleTitle}\n\n${article.articleBody}\n\n${'─'.repeat(60)}\n\nFeel free to edit for style, length, or tone — this is just a starting point. If you would like a different angle, topic, or format, happy to adjust.\n\nLooking forward to seeing it published!\n\nBest,\nAtiur / Zimedcare\nwww.zimedcare.com`;
+        const emailBody = `Hi,\n\nThank you for being open to this — here is the article draft:\n\n${'─'.repeat(60)}\n\n${article.articleTitle}\n\n${article.articleBody}\n\n${'─'.repeat(60)}\n\nFeel free to edit for style, length, or tone — this is just a starting point. If you would like a different angle, topic, or format, happy to adjust.\n\nLooking forward to seeing it published!\n\nBest,\nIbrahim / Zimedcare\n+91 7977336546\nwww.zimedcare.com`;
 
         const subject = `Re: ${originalEmail.subject} — Article Draft`;
 

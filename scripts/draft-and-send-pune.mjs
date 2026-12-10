@@ -48,7 +48,8 @@ What we're proposing: whenever your customers ask about repairs, refer them to u
 If this sounds like a fit, just reply here or call us and we can sort out the details quickly.
 
 Warm regards,
-Atiur / Zimedcare`,
+Ibrahim / Zimedcare
++91 7977336546`,
     };
   }
 
@@ -66,7 +67,8 @@ Here's the arrangement we're offering: you refer your repair customers to us, we
 If this sounds like something worth exploring, reply to this email or give us a call. Happy to keep it brief.
 
 Regards,
-Atiur / Zimedcare`,
+Ibrahim / Zimedcare
++91 7977336546`,
     };
   }
 
@@ -84,7 +86,8 @@ The pitch is straightforward: most dealers in the city don't do repairs, so cust
 Interested in a quick chat? Reply here or call us at your convenience.
 
 Best,
-Atiur / Zimedcare`,
+Ibrahim / Zimedcare
++91 7977336546`,
   };
 }
 
@@ -109,7 +112,7 @@ function firstEmail(raw) {
 async function sendEmail(to, subject, body) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) throw new Error('RESEND_API_KEY not set');
-  const fromName  = process.env.OUTREACH_FROM_NAME  || 'Atiur | Zimedcare';
+  const fromName  = process.env.OUTREACH_FROM_NAME  || 'Ibrahim | Zimedcare';
   const fromEmail = process.env.OUTREACH_FROM_EMAIL || 'info@zimedcare.com';
   const html = `<pre style="font-family:Georgia,serif;font-size:14px;line-height:1.7;white-space:pre-wrap;max-width:600px;">${body}</pre>`;
   const res = await fetch('https://api.resend.com/emails', {

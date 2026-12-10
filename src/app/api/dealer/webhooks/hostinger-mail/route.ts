@@ -58,7 +58,7 @@ async function generateDealerReply(params: {
       ? 'They have declined or are not interested. Thank them briefly for their time, acknowledge their situation, and leave the door open — circumstances can change. 2-3 lines max.'
       : `They have a question or need clarification. Address it directly. Key facts: the referral partnership is free to join, there is no exclusivity, they simply refer customers who need a repair service to Zimedcare, and Zimedcare pays them per completed referral. 3-4 lines.`;
 
-  const prompt = `You are Atiur from Zimedcare, replying to a dealer (${businessName}) who responded to your partnership pitch.
+  const prompt = `You are Ibrahim from Zimedcare, replying to a dealer (${businessName}) who responded to your partnership pitch.
 
 YOUR ORIGINAL EMAIL:
 Subject: ${originalSubject}
@@ -74,7 +74,7 @@ BUSINESS CONTEXT:
 - Zimedcare is a home healthcare service company in Mumbai
 - You pitched a repair referral partnership: when this dealer's customers need a repair for ${productCategory} equipment and they can't handle it in-house, they refer those customers to Zimedcare — Zimedcare services the equipment and pays the dealer a referral fee per completed job
 - This is a service referral arrangement — not a guest post, ad, or sponsorship
-- Sign off as: Atiur / Zimedcare (www.zimedcare.com)
+- Sign off as: Ibrahim / Zimedcare\n+91 7977336546\nwww.zimedcare.com
 
 Output ONLY valid JSON:
 {"subject":"Re: ${originalSubject}","body":"<reply — use \\n for line breaks>"}`;
