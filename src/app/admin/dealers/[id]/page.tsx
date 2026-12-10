@@ -7,6 +7,7 @@ import {
   ArrowLeft, Search, Loader2, Upload, Mail, Phone, MapPin, Globe,
   CheckCircle2, Send, MessageSquare, Users, Download,
   FileText, XCircle, ExternalLink, Store, ChevronDown, ChevronUp,
+  ChevronLeft, ChevronRight,
   Sparkles, X, Bot,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
@@ -48,7 +49,12 @@ interface Campaign {
   createdAt: string;
   prospects: DealerProspect[];
   _count: { prospects: number };
+  _prospectTotal: number;
+  _statusCounts: Record<string, number>;
+  _sentEmailCount: number;
 }
+
+const PAGE_SIZE = 50;
 
 const STATUS_COLORS: Record<string, string> = {
   discovered:    'bg-slate-500/10 text-slate-400 border-slate-700',
@@ -159,7 +165,7 @@ function ProspectRow({
               <MessageSquare className="w-3 h-3" /> Replied
             </button>
           )}
-          {(s === 'replied') && (
+          {s === 'replied' && (
             <button
               type="button"
               disabled={updating}
@@ -251,6 +257,18 @@ export default function DealerCampaignPage() {
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Filter + pagination state (single object for atomic updates)
+  const [filter, setFilter] = useState({ q: '', status: null as string | null, page: 1 });
+  const [searchInput, setSearchInput] = useState('');
+
+  // Debounce search input → filter.q
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setFilter((f) => ({ ...f, q: searchInput.trim(), page: 1 }));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
   // Per-action loading + result states
   const [searching, setSearching] = useState(false);
   const [searchResult, setSearchResult] = useState<{ created: number; total: number; error?: string } | null>(null);
@@ -273,14 +291,16 @@ export default function DealerCampaignPage() {
   const [importResult, setImportResult] = useState<{ imported: number; skipped: number; errors?: string[] } | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    const sp = new URLSearchParams({ page: String(filter.page), pageSize: String(PAGE_SIZE) });
+    if (filter.q) sp.set('q', filter.q);
+    if (filter.status) sp.set('status', filter.status);
     try {
-      const res = await fetch(`/api/dealer/campaigns/${id}`);
+      const res = await fetch(`/api/dealer/campaigns/${id}?${sp}`);
       if (res.ok) setCampaign(await res.json());
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, filter]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -336,12 +356,7 @@ export default function DealerCampaignPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
       });
-      if (res.ok) {
-        setCampaign((prev) => prev ? {
-          ...prev,
-          prospects: prev.prospects.map((p) => p.id === prospectId ? { ...p, status } : p),
-        } : prev);
-      }
+      if (res.ok) await load();
     } finally { setUpdatingProspect(null); }
   };
 
@@ -393,17 +408,13 @@ export default function DealerCampaignPage() {
     );
   }
 
-  const statuses = campaign.prospects.reduce<Record<string, number>>((acc, p) => {
-    acc[p.status] = (acc[p.status] ?? 0) + 1;
-    return acc;
-  }, {});
-
-  const sentEmails = campaign.prospects.flatMap((p) => p.emails).filter((e) => e.sentAt && e.type !== 'check_failed');
-  const hasDiscovered = campaign.prospects.some((p) => p.status === 'discovered');
-  const hasContactFound = campaign.prospects.some((p) => p.status === 'contact_found');
-  const hasUnsent = campaign.prospects.some((p) =>
-    p.status === 'contact_found' && p.emails.some((e) => e.type === 'outreach' && !e.sentAt)
-  );
+  const sc = campaign._statusCounts ?? {};
+  const sentEmailCount = campaign._sentEmailCount ?? 0;
+  const hasDiscovered    = (sc['discovered']    ?? 0) > 0;
+  const hasContactFound  = (sc['contact_found'] ?? 0) > 0;
+  const hasUnsent        = hasContactFound;
+  const totalPages = Math.ceil(campaign._prospectTotal / PAGE_SIZE);
+  const isFiltered = !!(filter.q || filter.status);
 
   return (
     <div className="space-y-6">
@@ -430,30 +441,35 @@ export default function DealerCampaignPage() {
         </Link>
       </div>
 
-      {/* Pipeline stats */}
+      {/* Pipeline stats — clickable to filter */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {[
-          { label: 'Discovered',    key: 'discovered',    color: 'text-slate-300',   bg: 'bg-slate-800/40 border-slate-700' },
-          { label: 'Contact Found', key: 'contact_found', color: 'text-indigo-400',  bg: 'bg-slate-800/40 border-slate-700' },
-          { label: 'Emailed',       key: 'emailed',       color: 'text-teal-400',    bg: 'bg-slate-800/40 border-slate-700' },
-          { label: 'Partners',      key: 'partner',       color: 'text-emerald-400', bg: 'bg-slate-800/40 border-slate-700' },
-          { label: 'Declined',      key: 'declined',      color: 'text-rose-400',    bg: 'bg-rose-500/5 border-rose-500/20' },
-        ].map(({ label, key, color, bg }) => (
-          <div key={key} className={`border rounded-2xl p-4 ${bg}`}>
-            <div className={`text-2xl font-black ${color}`}>{statuses[key] ?? 0}</div>
+          { label: 'Discovered',    key: 'discovered',    color: 'text-slate-300',   bg: 'bg-slate-800/40', border: 'border-slate-700',     ring: 'ring-slate-500' },
+          { label: 'Contact Found', key: 'contact_found', color: 'text-indigo-400',  bg: 'bg-slate-800/40', border: 'border-slate-700',     ring: 'ring-indigo-500' },
+          { label: 'Emailed',       key: 'emailed',       color: 'text-teal-400',    bg: 'bg-slate-800/40', border: 'border-slate-700',     ring: 'ring-teal-500' },
+          { label: 'Partners',      key: 'partner',       color: 'text-emerald-400', bg: 'bg-slate-800/40', border: 'border-slate-700',     ring: 'ring-emerald-500' },
+          { label: 'Declined',      key: 'declined',      color: 'text-rose-400',    bg: 'bg-rose-500/5',   border: 'border-rose-500/20',   ring: 'ring-rose-500' },
+        ].map(({ label, key, color, bg, border, ring }) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setFilter((f) => ({ ...f, status: f.status === key ? null : key, page: 1 }))}
+            className={`border rounded-2xl p-4 text-left transition-all cursor-pointer hover:opacity-90 ${bg} ${border} ${filter.status === key ? `ring-2 ${ring}` : ''}`}
+          >
+            <div className={`text-2xl font-black ${color}`}>{sc[key] ?? 0}</div>
             <div className="text-xs text-slate-400 mt-0.5">{label}</div>
-          </div>
+          </button>
         ))}
       </div>
 
       {/* Email analytics row */}
-      {sentEmails.length > 0 && (
+      {sentEmailCount > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: 'Sent',         value: sentEmails.length,       color: 'text-teal-400' },
-            { label: 'Followed Up',  value: statuses['followed_up'] ?? 0, color: 'text-amber-400' },
-            { label: 'Replied',      value: statuses['replied'] ?? 0,     color: 'text-emerald-400' },
-            { label: 'Partners',     value: statuses['partner'] ?? 0,     color: 'text-emerald-300' },
+            { label: 'Sent',        value: sentEmailCount,          color: 'text-teal-400' },
+            { label: 'Followed Up', value: sc['followed_up'] ?? 0,  color: 'text-amber-400' },
+            { label: 'Replied',     value: sc['replied'] ?? 0,      color: 'text-emerald-400' },
+            { label: 'Partners',    value: sc['partner'] ?? 0,      color: 'text-emerald-300' },
           ].map(({ label, value, color }) => (
             <div key={label} className="bg-slate-800/20 border border-slate-700/50 rounded-2xl p-4">
               <div className={`text-2xl font-black ${color}`}>{value}</div>
@@ -553,14 +569,51 @@ export default function DealerCampaignPage() {
         )}
       </div>
 
-      {/* Prospect list in card */}
+      {/* Prospect list */}
       <div className="bg-slate-800/40 border border-slate-700 rounded-2xl p-5 space-y-4">
-        <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-          Dealers ({campaign.prospects.length})
+        {/* List header + search */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400 mr-auto">
+            Dealers ({isFiltered ? `${campaign._prospectTotal} of ${campaign._count.prospects}` : campaign._count.prospects})
+          </div>
+          {filter.status && (
+            <button
+              type="button"
+              onClick={() => setFilter((f) => ({ ...f, status: null, page: 1 }))}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-400 text-[10px] font-bold border border-slate-600/60 transition-colors"
+            >
+              <X className="w-3 h-3" /> {STATUS_LABELS[filter.status] ?? filter.status}
+            </button>
+          )}
         </div>
+
+        {/* Search input */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Search name, email, phone, city…"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            className="w-full pl-9 pr-8 py-2 bg-slate-900/60 border border-slate-700/60 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-teal-500 transition-colors"
+          />
+          {searchInput && (
+            <button
+              type="button"
+              onClick={() => { setSearchInput(''); setFilter((f) => ({ ...f, q: '', page: 1 })); }}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-500 hover:text-white transition-colors"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
+        {/* Rows */}
         {campaign.prospects.length === 0 ? (
           <p className="text-sm text-slate-500 py-6 text-center">
-            No dealers yet. Run "Find Dealers" to populate this list, or use "Import List" to add manually.
+            {isFiltered
+              ? 'No results for this filter.'
+              : 'No dealers yet. Run "Find Dealers" to populate this list, or use "Import List" to add manually.'}
           </p>
         ) : (
           <div className="space-y-2">
@@ -573,6 +626,36 @@ export default function DealerCampaignPage() {
                 updating={updatingProspect === p.id}
               />
             ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between pt-3 border-t border-slate-700/50">
+            <span className="text-[11px] text-slate-500">
+              {(filter.page - 1) * PAGE_SIZE + 1}–{Math.min(filter.page * PAGE_SIZE, campaign._prospectTotal)} of {campaign._prospectTotal}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={filter.page <= 1}
+                onClick={() => setFilter((f) => ({ ...f, page: f.page - 1 }))}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 disabled:opacity-40 transition-colors"
+              >
+                <ChevronLeft className="w-3 h-3" /> Prev
+              </button>
+              <span className="text-[11px] text-slate-400 min-w-[72px] text-center">
+                {filter.page} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={filter.page >= totalPages}
+                onClick={() => setFilter((f) => ({ ...f, page: f.page + 1 }))}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 disabled:opacity-40 transition-colors"
+              >
+                Next <ChevronRight className="w-3 h-3" />
+              </button>
+            </div>
           </div>
         )}
       </div>

@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   Link2, ArrowLeft, Loader2, Search, Mail, Send,
   CheckCircle2, PauseCircle, Archive, ExternalLink,
-  ChevronDown, ChevronUp, Sparkles, X, Download,
+  ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
+  Sparkles, X, Download,
   MessageSquare, XCircle, Kanban, Upload,
 } from 'lucide-react';
 
@@ -44,7 +45,13 @@ interface Campaign {
   template: string | null;
   createdAt: string;
   prospects: Prospect[];
+  _prospectTotal: number;
+  _statusCounts: Record<string, number>;
+  _sentEmailCount: number;
+  _openedEmailCount: number;
 }
+
+const PAGE_SIZE = 50;
 
 const GOAL_LABELS: Record<string, string> = {
   guest_post: 'Guest Post',
@@ -54,14 +61,14 @@ const GOAL_LABELS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  discovered: 'bg-slate-500/10 text-slate-400 border-slate-700',
-  email_found: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
-  emailed: 'bg-teal-500/10 text-teal-400 border-teal-500/20',
-  followed_up: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-  replied: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+  discovered:   'bg-slate-500/10 text-slate-400 border-slate-700',
+  email_found:  'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
+  emailed:      'bg-teal-500/10 text-teal-400 border-teal-500/20',
+  followed_up:  'bg-amber-500/10 text-amber-400 border-amber-500/20',
+  replied:      'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
   article_sent: 'bg-violet-500/10 text-violet-400 border-violet-500/20',
-  linked: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-  rejected: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+  linked:       'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+  rejected:     'bg-rose-500/10 text-rose-400 border-rose-500/20',
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -119,9 +126,6 @@ function ProspectRow({
   updating: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  // Prefer the sent outreach email (sentAt set) over an unsent draft — duplicates
-  // can exist if two bl-send invocations ran concurrently and both drafted before
-  // either one committed.
   const outreach = prospect.emails.find((e) => e.type === 'outreach' && e.sentAt != null)
     ?? prospect.emails.find((e) => e.type === 'outreach');
   const wasSent = !!outreach?.sentAt;
@@ -242,6 +246,19 @@ export default function CampaignDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Filter + pagination state (single object for atomic updates)
+  const [filter, setFilter] = useState({ q: '', status: null as string | null, page: 1 });
+  const [searchInput, setSearchInput] = useState('');
+
+  // Debounce search input → filter.q
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setFilter((f) => ({ ...f, q: searchInput.trim(), page: 1 }));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
   const [searching, setSearching] = useState(false);
   const [searchResult, setSearchResult] = useState<{ created: number; total: number; error?: string } | null>(null);
   const [scraping, setScraping] = useState(false);
@@ -261,15 +278,19 @@ export default function CampaignDetailPage() {
   const [linkedUrlInput, setLinkedUrlInput] = useState('');
   const [previewEmail, setPreviewEmail] = useState<{ prospect: Prospect; email: Email } | null>(null);
 
-  const load = async () => {
-    setLoading(true);
+  const load = useCallback(async () => {
+    const sp = new URLSearchParams({ page: String(filter.page), pageSize: String(PAGE_SIZE) });
+    if (filter.q) sp.set('q', filter.q);
+    if (filter.status) sp.set('status', filter.status);
     try {
-      const res = await fetch(`/api/bl/campaigns/${id}`);
+      const res = await fetch(`/api/bl/campaigns/${id}?${sp}`);
       if (res.ok) setCampaign(await res.json());
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, filter]);
+
+  useEffect(() => { load(); }, [load]);
 
   const runSearch = async () => {
     setSearching(true);
@@ -355,16 +376,7 @@ export default function CampaignDetailPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status, ...extra }),
       });
-      if (res.ok) {
-        setCampaign((prev) =>
-          prev ? {
-            ...prev,
-            prospects: prev.prospects.map((p) =>
-              p.id === prospectId ? { ...p, status, ...extra } : p
-            ),
-          } : prev
-        );
-      }
+      if (res.ok) await load();
     } finally {
       setUpdatingProspect(null);
     }
@@ -399,16 +411,14 @@ export default function CampaignDetailPage() {
       const ws = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
       return rows.map((row) => {
-        // Accept columns named url/URL/link/Link, email/Email, title/Title/name/Name
-        const url = row['url'] ?? row['URL'] ?? row['link'] ?? row['Link'] ?? Object.values(row)[0] ?? '';
+        const url   = row['url'] ?? row['URL'] ?? row['link'] ?? row['Link'] ?? Object.values(row)[0] ?? '';
         const email = row['email'] ?? row['Email'] ?? row['EMAIL'] ?? Object.values(row)[1] ?? '';
         const title = row['title'] ?? row['Title'] ?? row['name'] ?? row['Name'] ?? Object.values(row)[2] ?? '';
         return { url: String(url).trim(), email: String(email).trim() || undefined, title: String(title).trim() || undefined };
       }).filter((r) => r.url);
     }
 
-    // CSV fallback
-    const text = await importFile.text();
+    const text  = await importFile.text();
     const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
     const start = lines[0]?.toLowerCase().includes('url') ? 1 : 0;
     return lines.slice(start).map((line) => {
@@ -436,8 +446,6 @@ export default function CampaignDetailPage() {
     }
   };
 
-  useEffect(() => { load(); }, [id]);
-
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-slate-400 text-sm py-12 justify-center">
@@ -455,15 +463,13 @@ export default function CampaignDetailPage() {
     );
   }
 
-  const statuses = campaign.prospects.reduce<Record<string, number>>((acc, p) => {
-    acc[p.status] = (acc[p.status] ?? 0) + 1;
-    return acc;
-  }, {});
-
-  const allEmails = campaign.prospects.flatMap((p) => p.emails);
-  const sentEmails = allEmails.filter((e) => e.sentAt && e.type !== 'check_failed');
-  const openedEmails = allEmails.filter((e) => e.openedAt);
-  const openRate = sentEmails.length > 0 ? Math.round((openedEmails.length / sentEmails.length) * 100) : null;
+  const sc            = campaign._statusCounts ?? {};
+  const sentCount     = campaign._sentEmailCount ?? 0;
+  const openedCount   = campaign._openedEmailCount ?? 0;
+  const openRate      = sentCount > 0 ? Math.round((openedCount / sentCount) * 100) : null;
+  const totalPages    = Math.ceil(campaign._prospectTotal / PAGE_SIZE);
+  const isFiltered    = !!(filter.q || filter.status);
+  const totalProspects = Object.values(sc).reduce((a, b) => a + b, 0);
 
   return (
     <div className="space-y-6">
@@ -490,30 +496,35 @@ export default function CampaignDetailPage() {
         </div>
       </div>
 
-      {/* Pipeline stats */}
+      {/* Pipeline stats — clickable to filter */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {[
-          { label: 'Discovered', key: 'discovered', color: 'text-slate-300', bg: 'bg-slate-800/40 border-slate-700' },
-          { label: 'Email Found', key: 'email_found', color: 'text-indigo-400', bg: 'bg-slate-800/40 border-slate-700' },
-          { label: 'Emailed', key: 'emailed', color: 'text-teal-400', bg: 'bg-slate-800/40 border-slate-700' },
-          { label: 'Linked', key: 'linked', color: 'text-emerald-400', bg: 'bg-slate-800/40 border-slate-700' },
-          { label: 'Rejected', key: 'rejected', color: 'text-rose-400', bg: 'bg-rose-500/5 border-rose-500/20' },
-        ].map(({ label, key, color, bg }) => (
-          <div key={key} className={`border rounded-2xl p-4 ${bg}`}>
-            <div className={`text-2xl font-black ${color}`}>{statuses[key] ?? 0}</div>
+          { label: 'Discovered',  key: 'discovered',  color: 'text-slate-300',   bg: 'bg-slate-800/40', border: 'border-slate-700',    ring: 'ring-slate-500' },
+          { label: 'Email Found', key: 'email_found', color: 'text-indigo-400',  bg: 'bg-slate-800/40', border: 'border-slate-700',    ring: 'ring-indigo-500' },
+          { label: 'Emailed',     key: 'emailed',     color: 'text-teal-400',    bg: 'bg-slate-800/40', border: 'border-slate-700',    ring: 'ring-teal-500' },
+          { label: 'Linked',      key: 'linked',      color: 'text-emerald-400', bg: 'bg-slate-800/40', border: 'border-slate-700',    ring: 'ring-emerald-500' },
+          { label: 'Rejected',    key: 'rejected',    color: 'text-rose-400',    bg: 'bg-rose-500/5',   border: 'border-rose-500/20',  ring: 'ring-rose-500' },
+        ].map(({ label, key, color, bg, border, ring }) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setFilter((f) => ({ ...f, status: f.status === key ? null : key, page: 1 }))}
+            className={`border rounded-2xl p-4 text-left transition-all cursor-pointer hover:opacity-90 ${bg} ${border} ${filter.status === key ? `ring-2 ${ring}` : ''}`}
+          >
+            <div className={`text-2xl font-black ${color}`}>{sc[key] ?? 0}</div>
             <div className="text-xs text-slate-400 mt-0.5">{label}</div>
-          </div>
+          </button>
         ))}
       </div>
 
-      {/* Analytics + tools bar */}
-      {sentEmails.length > 0 && (
+      {/* Analytics row */}
+      {sentCount > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: 'Sent', value: sentEmails.length, color: 'text-teal-400' },
-            { label: 'Open Rate', value: openRate !== null ? `${openRate}%` : '—', color: 'text-amber-400' },
-            { label: 'Replied', value: statuses['replied'] ?? 0, color: 'text-emerald-400' },
-            { label: 'Linked', value: statuses['linked'] ?? 0, color: 'text-emerald-300' },
+            { label: 'Sent',      value: sentCount,                                              color: 'text-teal-400' },
+            { label: 'Open Rate', value: openRate !== null ? `${openRate}%` : '—',               color: 'text-amber-400' },
+            { label: 'Replied',   value: sc['replied'] ?? 0,                                     color: 'text-emerald-400' },
+            { label: 'Linked',    value: sc['linked'] ?? 0,                                      color: 'text-emerald-300' },
           ].map(({ label, value, color }) => (
             <div key={label} className="bg-slate-800/20 border border-slate-700/50 rounded-2xl p-4">
               <div className={`text-2xl font-black ${color}`}>{value}</div>
@@ -569,7 +580,7 @@ export default function CampaignDetailPage() {
           <button
             type="button"
             onClick={runScrape}
-            disabled={scraping || !campaign.prospects.some((p) => p.status === 'discovered')}
+            disabled={scraping || (sc['discovered'] ?? 0) === 0}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 text-xs font-bold border border-indigo-500/20 transition-colors disabled:opacity-50"
           >
             {scraping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
@@ -578,7 +589,7 @@ export default function CampaignDetailPage() {
           <button
             type="button"
             onClick={runDraft}
-            disabled={drafting || !campaign.prospects.some((p) => p.status === 'email_found')}
+            disabled={drafting || (sc['email_found'] ?? 0) === 0}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-xs font-bold border border-amber-500/20 transition-colors disabled:opacity-50"
           >
             {drafting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
@@ -587,7 +598,7 @@ export default function CampaignDetailPage() {
           <button
             type="button"
             onClick={runSend}
-            disabled={sending || !campaign.prospects.some((p) => p.status === 'email_found' && p.emails.some((e) => e.type === 'outreach' && !e.sentAt))}
+            disabled={sending || (sc['email_found'] ?? 0) === 0}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold border border-emerald-500/20 transition-colors disabled:opacity-50"
           >
             {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
@@ -616,14 +627,51 @@ export default function CampaignDetailPage() {
         )}
       </div>
 
-      {/* Prospects table */}
+      {/* Prospect list */}
       <div className="bg-slate-800/40 border border-slate-700 rounded-2xl p-5 space-y-4">
-        <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-          Prospects ({campaign.prospects.length})
+        {/* List header + active filter chip */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400 mr-auto">
+            Prospects ({isFiltered ? `${campaign._prospectTotal} of ${totalProspects}` : totalProspects})
+          </div>
+          {filter.status && (
+            <button
+              type="button"
+              onClick={() => setFilter((f) => ({ ...f, status: null, page: 1 }))}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-400 text-[10px] font-bold border border-slate-600/60 transition-colors"
+            >
+              <X className="w-3 h-3" /> {filter.status.replace('_', ' ')}
+            </button>
+          )}
         </div>
+
+        {/* Search input */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Search domain, email, title…"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            className="w-full pl-9 pr-8 py-2 bg-slate-900/60 border border-slate-700/60 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-teal-500 transition-colors"
+          />
+          {searchInput && (
+            <button
+              type="button"
+              onClick={() => { setSearchInput(''); setFilter((f) => ({ ...f, q: '', page: 1 })); }}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-500 hover:text-white transition-colors"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
+        {/* Rows */}
         {campaign.prospects.length === 0 ? (
           <p className="text-sm text-slate-500 py-6 text-center">
-            No prospects yet. Run "Find Opportunities" (Phase 2) to populate this list.
+            {isFiltered
+              ? 'No results for this filter.'
+              : 'No prospects yet. Run "Find Opportunities" (Phase 2) to populate this list.'}
           </p>
         ) : (
           <div className="space-y-2">
@@ -637,6 +685,36 @@ export default function CampaignDetailPage() {
                 updating={updatingProspect === p.id}
               />
             ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between pt-3 border-t border-slate-700/50">
+            <span className="text-[11px] text-slate-500">
+              {(filter.page - 1) * PAGE_SIZE + 1}–{Math.min(filter.page * PAGE_SIZE, campaign._prospectTotal)} of {campaign._prospectTotal}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={filter.page <= 1}
+                onClick={() => setFilter((f) => ({ ...f, page: f.page - 1 }))}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 disabled:opacity-40 transition-colors"
+              >
+                <ChevronLeft className="w-3 h-3" /> Prev
+              </button>
+              <span className="text-[11px] text-slate-400 min-w-[72px] text-center">
+                {filter.page} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={filter.page >= totalPages}
+                onClick={() => setFilter((f) => ({ ...f, page: f.page + 1 }))}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 disabled:opacity-40 transition-colors"
+              >
+                Next <ChevronRight className="w-3 h-3" />
+              </button>
+            </div>
           </div>
         )}
       </div>
