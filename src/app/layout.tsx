@@ -115,7 +115,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         src="https://t.contentsquare.net/uxa/e232993d34961.js"
         strategy="lazyOnload"
       />
-      <body suppressHydrationWarning className="min-h-screen bg-slate-50 text-slate-900 antialiased font-sans">
+      <body suppressHydrationWarning className="min-h-screen bg-slate-50 text-slate-900 antialiased font-sans pb-14 md:pb-0">
         <TopProgressBar />
         <AppProviders initialSettings={initialSettings} initialMarqueeItems={initialMarqueeItems}>
           {children}
