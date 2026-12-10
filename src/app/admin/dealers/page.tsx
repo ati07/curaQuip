@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   Store, Plus, Loader2, Users, CheckCircle2, PauseCircle,
   Archive, MapPin, ExternalLink, Trash2, Target, Bot,
+  Mail, MessageSquareReply, Handshake, Send,
 } from 'lucide-react';
 
 interface Campaign {
@@ -15,6 +16,8 @@ interface Campaign {
   status: string;
   createdAt: string;
   _count: { prospects: number };
+  statusCounts: Record<string, number>;
+  withEmail: number;
 }
 
 const CITY_LABELS: Record<string, string> = {
@@ -50,6 +53,50 @@ function StatusBadge({ status }: { status: string }) {
 
 function fmt(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function CampaignSummary({ c }: { c: Campaign }) {
+  const sc = c.statusCounts;
+  const emailed = (sc.emailed ?? 0) + (sc.followed_up ?? 0) + (sc.replied ?? 0) + (sc.partner ?? 0) + (sc.declined ?? 0);
+  const replied = sc.replied ?? 0;
+  const partners = sc.partner ?? 0;
+  const toSend = Math.max(0, c.withEmail - emailed);
+  const pct = c.withEmail > 0 ? Math.round((emailed / c.withEmail) * 100) : 0;
+
+  return (
+    <div className="mt-3 pt-3 border-t border-slate-700/60 space-y-2">
+      {/* Progress bar */}
+      <div className="flex items-center gap-2">
+        <div className="flex-1 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-teal-500 rounded-full transition-all"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <span className="text-[10px] text-slate-400 shrink-0 tabular-nums">
+          {emailed}/{c.withEmail} emailed ({pct}%)
+        </span>
+      </div>
+
+      {/* Stat chips */}
+      <div className="flex flex-wrap gap-2">
+        <StatChip icon={<Mail className="w-3 h-3" />} label="Emailed" value={emailed} color="text-sky-400" />
+        <StatChip icon={<MessageSquareReply className="w-3 h-3" />} label="Replied" value={replied} color="text-violet-400" />
+        <StatChip icon={<Handshake className="w-3 h-3" />} label="Partners" value={partners} color="text-emerald-400" />
+        <StatChip icon={<Send className="w-3 h-3" />} label="To Send" value={toSend} color="text-amber-400" />
+      </div>
+    </div>
+  );
+}
+
+function StatChip({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: number; color: string }) {
+  return (
+    <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${color} bg-slate-700/50 px-2 py-0.5 rounded-md`}>
+      {icon}
+      <span className="tabular-nums font-black">{value.toLocaleString()}</span>
+      <span className="text-slate-400 font-normal">{label}</span>
+    </span>
+  );
 }
 
 export default function DealersPage() {
@@ -160,38 +207,44 @@ export default function DealersPage() {
           {campaigns.map((c) => (
             <div
               key={c.id}
-              className="bg-slate-800/40 border border-slate-700 rounded-2xl p-5 flex items-center gap-4 flex-wrap hover:border-slate-600 transition-colors"
+              className="bg-slate-800/40 border border-slate-700 rounded-2xl p-5 hover:border-slate-600 transition-colors"
             >
-              <div className="flex-1 min-w-0 space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-black text-white truncate">{c.name}</span>
-                  <StatusBadge status={c.status} />
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-400 border border-teal-500/20">
-                    {CATEGORY_LABELS[c.productCategory] ?? c.productCategory}
-                  </span>
+              {/* Top row: name + actions */}
+              <div className="flex items-start gap-4 flex-wrap">
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-black text-white truncate">{c.name}</span>
+                    <StatusBadge status={c.status} />
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-400 border border-teal-500/20">
+                      {CATEGORY_LABELS[c.productCategory] ?? c.productCategory}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 text-xs text-slate-400 flex-wrap">
+                    <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{CITY_LABELS[c.city] ?? c.city}</span>
+                    <span>{c._count.prospects.toLocaleString()} dealer{c._count.prospects !== 1 ? 's' : ''}</span>
+                    <span>Created {fmt(c.createdAt)}</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3 text-xs text-slate-400 flex-wrap">
-                  <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{CITY_LABELS[c.city] ?? c.city}</span>
-                  <span>{c._count.prospects} dealer{c._count.prospects !== 1 ? 's' : ''}</span>
-                  <span>Created {fmt(c.createdAt)}</span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Link
+                    href={`/admin/dealers/${c.id}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold border border-teal-500/20 transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Open
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => deleteCampaign(c.id, c.name)}
+                    disabled={deleting === c.id}
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors disabled:opacity-50"
+                  >
+                    {deleting === c.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <Link
-                  href={`/admin/dealers/${c.id}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold border border-teal-500/20 transition-colors"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" /> Open
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => deleteCampaign(c.id, c.name)}
-                  disabled={deleting === c.id}
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors disabled:opacity-50"
-                >
-                  {deleting === c.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                </button>
-              </div>
+
+              {/* Summary bar */}
+              {c.statusCounts && <CampaignSummary c={c} />}
             </div>
           ))}
         </div>
