@@ -1,37 +1,16 @@
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 import { generateText } from '@/lib/gbp-ai';
+import { sendOutreachReply } from '@/lib/smtp-outreach';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
-
-const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 
 function extractEmail(from: string): string | null {
   const angled = from.match(/<([^>@\s]+@[^>@\s]+)>/);
   if (angled) return angled[1].toLowerCase();
   const bare = from.match(/([^\s<>,]+@[^\s<>,]+\.[^\s<>,]+)/);
   return bare ? bare[1].toLowerCase() : null;
-}
-
-function outreachFrom(): string {
-  const name = process.env.OUTREACH_FROM_NAME || 'Zimedcare';
-  const email = process.env.OUTREACH_FROM_EMAIL || 'info@zimedcare.com';
-  return `${name} <${email}>`;
-}
-
-async function sendEmail(to: string, subject: string, body: string): Promise<string | null> {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return 'dev-skip';
-  const html = `<pre style="font-family:Georgia,serif;font-size:14px;line-height:1.8;white-space:pre-wrap;max-width:680px;">${body}</pre>`;
-  const res = await fetch(RESEND_ENDPOINT, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: outreachFrom(), to, subject, html, text: body }),
-  });
-  if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text().catch(() => '')}`);
-  const data = await res.json() as { id?: string };
-  return data.id ?? null;
 }
 
 function cleanBody(raw: string): string {
@@ -192,7 +171,7 @@ export async function POST(req: Request) {
 
     if (reply) {
       try {
-        const resendId = await sendEmail(fromEmail, reply.subject, reply.body);
+        const resendId = await sendOutreachReply(fromEmail, reply.subject, reply.body);
         await prisma.dealerEmail.create({
           data: {
             prospectId: prospect.id,
