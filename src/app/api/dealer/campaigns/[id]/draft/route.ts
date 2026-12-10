@@ -51,7 +51,7 @@ WRITING RULES:
 - Do NOT mention Resend, cron, automation, or AI
 - Mention that most dealers don't do repair — this is their gap we fill
 - One clear call to action at the end (reply to this email or call)
-- Sign off: Atiur / Zimedcare
+- Sign off: Ibrahim / Zimedcare\n+91 7977336546
 
 Output ONLY valid JSON, no extra text:
 {"subject":"<subject line>","body":"<email body — use \\n for line breaks>"}`;

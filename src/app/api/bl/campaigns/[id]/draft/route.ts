@@ -68,7 +68,7 @@ WRITING STYLE — this is critical:
 - It is okay to be slightly informal, like you are emailing a colleague
 - 120 to 160 words max
 - Reference something real from their site to show you actually looked
-- Sign off as: Atiur / Zimedcare — no placeholders
+- Sign off as: Ibrahim / Zimedcare\n+91 7977336546 — no placeholders
 - One clear, easy call to action at the end
 
 Output ONLY valid JSON, no extra text:

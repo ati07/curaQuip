@@ -7,7 +7,7 @@ export const maxDuration = 120;
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 
 function outreachFrom(): string {
-  const name = process.env.OUTREACH_FROM_NAME || 'Atiur | Zimedcare';
+  const name = process.env.OUTREACH_FROM_NAME || 'Ibrahim | Zimedcare';
   const email = process.env.OUTREACH_FROM_EMAIL || 'info@zimedcare.com';
   return `${name} <${email}>`;
 }
@@ -30,8 +30,8 @@ function followUpBody(originalSubject: string, type: 'followup_1' | 'followup_2'
   const subject = `Re: ${originalSubject}`;
   const body =
     type === 'followup_1'
-      ? `Hi,\n\nJust following up on my earlier email about a repair referral partnership.\n\nMost dealers we speak with find it useful — when a customer brings in a broken machine that you can't fix, instead of turning them away, you can refer them to us and earn something from every job. No investment, no paperwork on your side.\n\nIf you'd like to know more, just reply here or call me directly.\n\nBest,\nAtiur\nZimedcare`
-      : `Hi,\n\nThis is my last follow-up — I don't want to keep pinging you.\n\nIf the timing isn't right or this isn't a fit, no problem at all. If you'd ever like to explore it in the future, feel free to get in touch.\n\nThanks for your time.\n\nBest,\nAtiur\nZimedcare`;
+      ? `Hi,\n\nJust following up on my earlier email about a repair referral partnership.\n\nMost dealers we speak with find it useful — when a customer brings in a broken machine that you can't fix, instead of turning them away, you can refer them to us and earn something from every job. No investment, no paperwork on your side.\n\nIf you'd like to know more, just reply here or call me directly.\n\nBest,\nIbrahim / Zimedcare\n+91 7977336546`
+      : `Hi,\n\nThis is my last follow-up — I don't want to keep pinging you.\n\nIf the timing isn't right or this isn't a fit, no problem at all. If you'd ever like to explore it in the future, feel free to get in touch.\n\nThanks for your time.\n\nBest,\nIbrahim / Zimedcare\n+91 7977336546`;
   return { subject, body };
 }
 

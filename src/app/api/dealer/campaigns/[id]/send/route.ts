@@ -8,7 +8,7 @@ const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 const DAILY_SEND_LIMIT = 20;
 
 function outreachFrom(): string {
-  const name = process.env.OUTREACH_FROM_NAME || 'Atiur | Zimedcare';
+  const name = process.env.OUTREACH_FROM_NAME || 'Ibrahim | Zimedcare';
   const email = process.env.OUTREACH_FROM_EMAIL || 'info@zimedcare.com';
   return `${name} <${email}>`;
 }

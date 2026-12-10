@@ -40,8 +40,8 @@ function followUpBody(originalSubject: string, type: 'followup_1' | 'followup_2'
   const subject = `Re: ${originalSubject}`;
   const body =
     type === 'followup_1'
-      ? `Hi,\n\nJust following up on my email from a few days ago.\n\nI wanted to check if you had a chance to consider the guest post idea I shared. I know inboxes get busy, so no pressure at all — just wanted to make sure it didn't get lost.\n\nHappy to share a few topic ideas if that would help you decide.\n\nBest,\nAtiur\nZimedcare`
-      : `Hi,\n\nThis will be my last follow-up — I don't want to clutter your inbox.\n\nIf the timing isn't right or this isn't a fit, completely understood. If you'd ever like to revisit a collaboration in the future, feel free to reach out.\n\nThanks for your time.\n\nBest,\nAtiur\nZimedcare`;
+      ? `Hi,\n\nJust following up on my email from a few days ago.\n\nI wanted to check if you had a chance to consider the guest post idea I shared. I know inboxes get busy, so no pressure at all — just wanted to make sure it didn't get lost.\n\nHappy to share a few topic ideas if that would help you decide.\n\nBest,\nIbrahim / Zimedcare\n+91 7977336546`
+      : `Hi,\n\nThis will be my last follow-up — I don't want to clutter your inbox.\n\nIf the timing isn't right or this isn't a fit, completely understood. If you'd ever like to revisit a collaboration in the future, feel free to reach out.\n\nThanks for your time.\n\nBest,\nIbrahim / Zimedcare\n+91 7977336546`;
   return { subject, body };
 }
 
