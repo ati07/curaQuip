@@ -1,5 +1,6 @@
 /**
  * Hostinger Email API sender for outreach AI replies.
+ *
  * Used by dealer and BL webhook handlers so replies don't consume
  * the Resend daily quota (which is reserved for cold outreach blasts).
  *
