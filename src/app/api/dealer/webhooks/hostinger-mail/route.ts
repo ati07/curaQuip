@@ -119,9 +119,9 @@ export async function POST(req: Request) {
     const dup = await prisma.dealerEmail.findFirst({ where: { resendId: body.id } });
     if (dup) return NextResponse.json({ ok: true, duplicate: true });
 
-    // Find matching dealer prospect
+    // Find matching dealer prospect — exact OR contains (handles semicolon-separated stored emails)
     const prospect = await prisma.dealerProspect.findFirst({
-      where: { contactEmail: fromEmail },
+      where: { OR: [{ contactEmail: fromEmail }, { contactEmail: { contains: fromEmail } }] },
       include: {
         campaign: true,
         emails: { where: { type: 'outreach' }, orderBy: { createdAt: 'asc' }, take: 1 },
@@ -147,7 +147,7 @@ export async function POST(req: Request) {
       },
     });
 
-    if (['emailed', 'followed_up'].includes(prospect.status)) {
+    if (!['replied', 'partner', 'declined'].includes(prospect.status)) {
       await prisma.dealerProspect.update({ where: { id: prospect.id }, data: { status: 'replied' } });
     }
 

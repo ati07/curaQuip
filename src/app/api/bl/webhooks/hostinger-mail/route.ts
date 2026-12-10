@@ -257,9 +257,9 @@ export async function POST(req: Request) {
     const dup = await prisma.bLEmail.findFirst({ where: { resendId: body.id } });
     if (dup) return NextResponse.json({ ok: true, duplicate: true });
 
-    // Find matching prospect + original outreach email
+    // Find matching prospect — exact OR contains (handles semicolon-separated stored emails)
     const prospect = await prisma.bLProspect.findFirst({
-      where: { contactEmail: fromEmail },
+      where: { OR: [{ contactEmail: fromEmail }, { contactEmail: { contains: fromEmail } }] },
       include: {
         campaign: true,
         emails: { where: { type: 'outreach' }, orderBy: { createdAt: 'asc' }, take: 1 },
@@ -285,7 +285,7 @@ export async function POST(req: Request) {
       },
     });
 
-    if (['emailed', 'followed_up'].includes(prospect.status)) {
+    if (!['replied', 'linked', 'rejected'].includes(prospect.status)) {
       await prisma.bLProspect.update({ where: { id: prospect.id }, data: { status: 'replied' } });
     }
 
