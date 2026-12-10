@@ -466,16 +466,25 @@ export default function DealerCampaignPage() {
       {sentEmailCount > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: 'Sent',        value: sentEmailCount,          color: 'text-teal-400' },
-            { label: 'Followed Up', value: sc['followed_up'] ?? 0,  color: 'text-amber-400' },
-            { label: 'Replied',     value: sc['replied'] ?? 0,      color: 'text-emerald-400' },
-            { label: 'Partners',    value: sc['partner'] ?? 0,      color: 'text-emerald-300' },
-          ].map(({ label, value, color }) => (
-            <div key={label} className="bg-slate-800/20 border border-slate-700/50 rounded-2xl p-4">
-              <div className={`text-2xl font-black ${color}`}>{value}</div>
-              <div className="text-xs text-slate-500 mt-0.5">{label}</div>
-            </div>
-          ))}
+            { label: 'Sent',        value: sentEmailCount,          color: 'text-teal-400',    statusKey: null },
+            { label: 'Followed Up', value: sc['followed_up'] ?? 0,  color: 'text-amber-400',   statusKey: 'followed_up' },
+            { label: 'Replied',     value: sc['replied'] ?? 0,      color: 'text-emerald-400', statusKey: 'replied' },
+            { label: 'Partners',    value: sc['partner'] ?? 0,      color: 'text-emerald-300', statusKey: 'partner' },
+          ].map(({ label, value, color, statusKey }) => {
+            const isActive = statusKey && filter.status === statusKey;
+            const cls = `bg-slate-800/20 border border-slate-700/50 rounded-2xl p-4 text-left ${statusKey ? 'cursor-pointer hover:opacity-90 transition-all' : ''} ${isActive ? 'ring-2 ring-slate-400' : ''}`;
+            return statusKey ? (
+              <button key={label} type="button" className={cls} onClick={() => setFilter((f) => ({ ...f, status: f.status === statusKey ? null : statusKey, page: 1 }))}>
+                <div className={`text-2xl font-black ${color}`}>{value}</div>
+                <div className="text-xs text-slate-500 mt-0.5">{label}</div>
+              </button>
+            ) : (
+              <div key={label} className={cls}>
+                <div className={`text-2xl font-black ${color}`}>{value}</div>
+                <div className="text-xs text-slate-500 mt-0.5">{label}</div>
+              </div>
+            );
+          })}
         </div>
       )}
 
