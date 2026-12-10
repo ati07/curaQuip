@@ -5,13 +5,35 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   return handle(async () => {
-    const campaigns = await prisma.bLCampaign.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: {
-        _count: { select: { prospects: true } },
-      },
-    });
-    return campaigns;
+    const [campaigns, statusGroups, emailGroups] = await Promise.all([
+      prisma.bLCampaign.findMany({
+        orderBy: { createdAt: 'desc' },
+        include: { _count: { select: { prospects: true } } },
+      }),
+      prisma.bLProspect.groupBy({
+        by: ['campaignId', 'status'],
+        _count: { id: true },
+      }),
+      prisma.bLProspect.groupBy({
+        by: ['campaignId'],
+        where: { contactEmail: { not: null } },
+        _count: { id: true },
+      }),
+    ]);
+
+    const statusMap: Record<string, Record<string, number>> = {};
+    for (const g of statusGroups) {
+      if (!statusMap[g.campaignId]) statusMap[g.campaignId] = {};
+      statusMap[g.campaignId][g.status] = g._count.id;
+    }
+    const emailMap: Record<string, number> = {};
+    for (const g of emailGroups) emailMap[g.campaignId] = g._count.id;
+
+    return campaigns.map((c) => ({
+      ...c,
+      statusCounts: statusMap[c.id] ?? {},
+      withEmail: emailMap[c.id] ?? 0,
+    }));
   });
 }
 
