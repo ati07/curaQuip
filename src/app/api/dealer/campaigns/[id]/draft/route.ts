@@ -108,7 +108,12 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
         });
         drafted++;
       } catch (err) {
-        console.error(`[dealer-draft] Failed for ${prospect.businessName}:`, err);
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error(`[dealer-draft] Failed for ${prospect.businessName}:`, msg);
+        // Surface AI quota/billing errors immediately rather than silently returning 0
+        if (msg.includes('402') || msg.includes('quota') || msg.includes('billing') || msg.includes('API key')) {
+          throw new Error(`AI error: ${msg}`);
+        }
       }
     }
 
