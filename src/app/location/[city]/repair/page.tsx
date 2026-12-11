@@ -6,7 +6,7 @@ import Footer from '@/components/layout/Footer';
 import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
 import { categoryRepo, productRepo } from '@/lib/repositories';
-import { Wrench, MapPin, Phone, Clock, ShieldCheck, ChevronRight, MessageCircle } from 'lucide-react';
+import { Wrench, MapPin, Phone, Clock, ShieldCheck, ChevronRight, MessageCircle, CheckCircle2, Zap } from 'lucide-react';
 import TrackedLink from '@/components/ui/TrackedLink';
 import type { Category, Product } from '@/types';
 
@@ -132,6 +132,27 @@ export default async function CityRepairPage({ params }: Props) {
     ],
   };
 
+  const howToJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: `How to get medical equipment repaired in ${city.name}`,
+    description: `Step-by-step guide to booking doorstep medical equipment repair in ${city.name} with Zimedcare certified biomedical engineers.`,
+    estimatedCost: { '@type': 'MonetaryAmount', currency: 'INR', minValue: '500', maxValue: '2500' },
+    totalTime: 'PT4H',
+    step: [
+      { '@type': 'HowToStep', position: 1, name: 'Call or WhatsApp', text: `Call ${city.phone} or WhatsApp to describe your equipment problem. Our team confirms availability in ${city.name} within 15 minutes.` },
+      { '@type': 'HowToStep', position: 2, name: 'Certified Engineer Visits Your Home', text: `A certified biomedical engineer visits your home in ${city.name} on the same day. Free on-site diagnosis — no call-out charge.` },
+      { '@type': 'HowToStep', position: 3, name: 'Equipment Repaired with Written Warranty', text: 'Most repairs are completed on-site in 1–2 hours. You receive a written service warranty covering parts and labour. Pay only if fixed.' },
+    ],
+  };
+
+  const REPAIR_SYMPTOMS = [
+    { name: 'Oxygen Concentrator', symptoms: ['No oxygen flow or low reading', 'O₂ purity below 90%', 'Alarm keeps beeping', 'Error codes on display', 'Noisy / rattling compressor', 'Won\'t power on'] },
+    { name: 'CPAP / BiPAP', symptoms: ['Not turning on', 'Pressure too high or too low', 'Humidifier not working', 'Error on display', 'Unusual grinding noise', 'Air leaking from mask'] },
+    { name: 'Nebulizer', symptoms: ['Weak or no mist output', 'Motor not running', 'Atomizer cup leaking', 'Battery not charging', 'Unusual motor noise', 'Mouthpiece blocked'] },
+    { name: 'Other Equipment', symptoms: ['Hospital bed motor fault', 'Wheelchair brake / wheel issue', 'Suction machine weak suction', 'Patient monitor alarm', 'Pulse oximeter error code', 'IV pole / stand damage'] },
+  ];
+
   const faqJsonLd = repairFaqs.length > 0 ? {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -146,7 +167,25 @@ export default async function CityRepairPage({ params }: Props) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(howToJsonLd) }} />
       {faqJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />}
+      <style>{`
+        @keyframes stepReveal {
+          from { opacity: 0; transform: perspective(900px) rotateX(28deg) translateY(44px) scale(0.96); }
+          to   { opacity: 1; transform: perspective(900px) rotateX(0deg)  translateY(0)    scale(1);    }
+        }
+        .step-3d {
+          animation: stepReveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+          transition: transform 0.35s ease, box-shadow 0.35s ease;
+        }
+        .step-3d:nth-child(1) { animation-delay: 0.05s; }
+        .step-3d:nth-child(2) { animation-delay: 0.22s; }
+        .step-3d:nth-child(3) { animation-delay: 0.39s; }
+        .step-3d:hover {
+          transform: perspective(900px) rotateY(-7deg) rotateX(4deg) translateY(-8px);
+          box-shadow: 20px 20px 56px rgba(0,0,0,0.38), 0 0 0 1px rgba(20,184,166,0.25);
+        }
+      `}</style>
 
       <div className="min-h-screen flex flex-col bg-slate-50">
         <Header />
@@ -204,6 +243,48 @@ export default async function CityRepairPage({ params }: Props) {
             </div>
           </section>
 
+          {/* Free Diagnosis Promise */}
+          <section className="bg-gradient-to-r from-teal-600 to-cyan-600 text-white">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-black leading-tight">
+                      Free Doorstep Diagnosis — Pay Only If We Fix It
+                    </h2>
+                    <p className="mt-1 text-sm text-teal-100 max-w-xl">
+                      No diagnosis charge, no call-out fee, zero obligation. If our engineer can&apos;t fix your equipment, you don&apos;t pay a rupee.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-3 text-xs font-semibold text-teal-100">
+                      <span className="flex items-center gap-1.5"><Zap className="w-3.5 h-3.5" /> We respond within 15 minutes</span>
+                      <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Same-day engineer visit in {city.name}</span>
+                      <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> Written warranty on every repair</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-col sm:items-end gap-2 shrink-0">
+                  <Link
+                    href="/repair"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-teal-700 text-sm font-black hover:bg-teal-50 transition-colors shadow-md whitespace-nowrap"
+                  >
+                    <Wrench className="w-4 h-4" /> Book Free Diagnosis
+                  </Link>
+                  <TrackedLink
+                    href={`tel:${city.phone}`}
+                    event="phone_click"
+                    params={{ source: 'city_repair_diagnosis', city: city.slug }}
+                    className="text-xs text-teal-100 hover:text-white text-center transition-colors"
+                  >
+                    or call {city.phone}
+                  </TrackedLink>
+                </div>
+              </div>
+            </div>
+          </section>
+
           {/* Dynamic equipment repair sections */}
           {sections.length > 0 && (
             <section className="bg-white border-t border-slate-100">
@@ -257,6 +338,120 @@ export default async function CityRepairPage({ params }: Props) {
               </div>
             </section>
           )}
+
+          {/* What We Fix — symptom matching */}
+          <section className="bg-slate-50 border-t border-slate-100">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+              <div className="mb-10">
+                <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
+                  Problems We Fix in {city.name}
+                </h2>
+                <p className="mt-2 text-sm text-slate-500 max-w-2xl">
+                  Our biomedical engineers handle these faults on-site at your home — most repaired in 1–2 hours. If you see any of these signs, call us now.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {REPAIR_SYMPTOMS.map(({ name, symptoms }) => (
+                  <div key={name} className="bg-white rounded-2xl border border-slate-200 p-5">
+                    <h3 className="text-sm font-black text-slate-900 mb-3 pb-2 border-b border-slate-100">{name}</h3>
+                    <ul className="space-y-1.5">
+                      {symptoms.map((s) => (
+                        <li key={s} className="flex items-start gap-2 text-xs text-slate-600">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-teal-500 mt-0.5 shrink-0" />
+                          {s}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-6 text-xs text-slate-400 text-center">
+                Not listed? We repair all home medical equipment brands and models.{' '}
+                <TrackedLink href={`tel:${city.phone}`} event="phone_click" params={{ source: 'city_repair_symptoms', city: city.slug }} className="text-teal-600 font-semibold hover:underline">Call to confirm →</TrackedLink>
+              </p>
+            </div>
+          </section>
+
+          {/* How It Works — 3D animated steps */}
+          <section className="bg-gradient-to-b from-slate-900 to-slate-950 text-white py-16">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-center mb-12">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-300 text-xs font-semibold mb-4">
+                  <Zap className="w-3.5 h-3.5" /> Simple 3-Step Process
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black">How Our Repair Service Works</h2>
+                <p className="mt-2 text-sm text-slate-400 max-w-xl mx-auto">
+                  From your first message to warranty in hand — fast, transparent, doorstep service in {city.name}.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 relative">
+                {/* Connecting line (desktop only) */}
+                <div className="hidden sm:block absolute top-10 left-[calc(16.67%+1rem)] right-[calc(16.67%+1rem)] h-px bg-gradient-to-r from-teal-500/40 via-cyan-400/40 to-teal-500/40 pointer-events-none" />
+
+                {/* Step 1 */}
+                <div className="step-3d bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-sm">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="w-12 h-12 rounded-xl bg-teal-500/20 flex items-center justify-center">
+                      <Phone className="w-6 h-6 text-teal-400" />
+                    </div>
+                    <span className="text-5xl font-black text-white/8 leading-none select-none">01</span>
+                  </div>
+                  <h3 className="text-base font-black text-white mb-2">Call or WhatsApp</h3>
+                  <p className="text-sm text-slate-400 leading-relaxed">
+                    Call <span className="text-teal-400 font-semibold">{city.phone}</span> or WhatsApp us. Tell us the problem — we confirm availability in {city.name} within <span className="text-white font-semibold">15 minutes</span>.
+                  </p>
+                  <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/15 text-teal-300 text-xs font-bold">
+                    <Zap className="w-3 h-3" /> 15-min response
+                  </div>
+                </div>
+
+                {/* Step 2 */}
+                <div className="step-3d bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-sm">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="w-12 h-12 rounded-xl bg-cyan-500/20 flex items-center justify-center">
+                      <MapPin className="w-6 h-6 text-cyan-400" />
+                    </div>
+                    <span className="text-5xl font-black text-white/8 leading-none select-none">02</span>
+                  </div>
+                  <h3 className="text-base font-black text-white mb-2">Engineer Visits Your Home</h3>
+                  <p className="text-sm text-slate-400 leading-relaxed">
+                    A certified biomedical engineer arrives at your home in {city.name} — <span className="text-white font-semibold">same day</span>. Free on-site diagnosis. No call-out charge.
+                  </p>
+                  <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-xs font-bold">
+                    <MapPin className="w-3 h-3" /> Same-day visit
+                  </div>
+                </div>
+
+                {/* Step 3 */}
+                <div className="step-3d bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-sm">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center">
+                      <ShieldCheck className="w-6 h-6 text-emerald-400" />
+                    </div>
+                    <span className="text-5xl font-black text-white/8 leading-none select-none">03</span>
+                  </div>
+                  <h3 className="text-base font-black text-white mb-2">Repaired with Warranty</h3>
+                  <p className="text-sm text-slate-400 leading-relaxed">
+                    Most repairs completed on-site in <span className="text-white font-semibold">1–2 hours</span>. Written service warranty on parts and labour. <span className="text-emerald-400 font-semibold">Pay only if fixed.</span>
+                  </p>
+                  <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-bold">
+                    <ShieldCheck className="w-3 h-3" /> Written warranty
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-10 text-center">
+                <Link
+                  href="/repair"
+                  className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-sm font-black transition-colors shadow-lg shadow-teal-900/40"
+                >
+                  <Wrench className="w-4 h-4" /> Book Free Doorstep Diagnosis in {city.name}
+                </Link>
+                <p className="mt-3 text-xs text-slate-500">Free diagnosis · Same-day visit · Pay only if fixed</p>
+              </div>
+            </div>
+          </section>
 
           {/* Cross-sell: O2 Repair + Rentals (only shown when oxygen category exists) */}
           {hasOxygen && (
