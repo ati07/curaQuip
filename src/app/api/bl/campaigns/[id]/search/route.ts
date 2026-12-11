@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { handle, notFound, badRequest } from '@/lib/api-helpers';
+import { webSearch } from '@/lib/web-search';
 
 export const dynamic = 'force-dynamic';
 
@@ -111,46 +112,11 @@ const GOAL_QUALIFIERS: Record<string, string[]> = {
   ],
 };
 
-// Top offenders excluded directly in Brave query string for extra signal
-const BRAVE_EXCLUSIONS = [
+// Top offenders excluded directly in query string — Google supports -site: operator
+const SEARCH_EXCLUSIONS = [
   'wikipedia.org', 'linkedin.com', 'amazon.com', 'indiamart.com',
   'facebook.com', 'statista.com', 'researchgate.net', 'tradeindia.com',
 ].map((d) => `-site:${d}`).join(' ');
-
-// ── Brave API ─────────────────────────────────────────────────────────────────
-
-interface BraveResult {
-  url: string;
-  title: string;
-  description: string;
-}
-
-async function braveSearch(query: string, count = 20): Promise<BraveResult[]> {
-  const key = process.env.BRAVE_SEARCH_API_KEY;
-  if (!key) throw new Error('BRAVE_SEARCH_API_KEY not set');
-
-  const url = new URL('https://api.search.brave.com/res/v1/web/search');
-  url.searchParams.set('q', query);
-  url.searchParams.set('count', String(count));
-  url.searchParams.set('safesearch', 'moderate');
-  url.searchParams.set('text_decorations', '0');
-
-  const res = await fetch(url.toString(), {
-    headers: {
-      Accept: 'application/json',
-      'Accept-Encoding': 'gzip',
-      'X-Subscription-Token': key,
-    },
-  });
-
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`Brave API error ${res.status}: ${body}`);
-  }
-
-  const data = await res.json() as { web?: { results?: { url: string; title: string; description: string }[] } };
-  return data.web?.results ?? [];
-}
 
 function extractDomain(url: string): string {
   try {
@@ -182,9 +148,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     const toCreate: { campaignId: string; url: string; domain: string; title: string | null; description: string | null }[] = [];
 
     for (const qualifier of qualifiers) {
-      const query = `${campaign.keyword} ${qualifier} ${BRAVE_EXCLUSIONS}`;
+      const query = `${campaign.keyword} ${qualifier} ${SEARCH_EXCLUSIONS}`;
       try {
-        const results = await braveSearch(query, 20);
+        const results = await webSearch(query, 10);
         for (const r of results) {
           const domain = extractDomain(r.url);
           if (seen.has(domain)) continue;

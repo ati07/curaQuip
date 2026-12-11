@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { handle, notFound } from '@/lib/api-helpers';
+import { webSearch } from '@/lib/web-search';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,35 +41,6 @@ const CATEGORY_QUERIES: Record<string, string[]> = {
   ],
 };
 
-interface BraveResult {
-  url: string;
-  title: string;
-  description: string;
-}
-
-async function braveSearch(query: string, count = 20): Promise<BraveResult[]> {
-  const key = process.env.BRAVE_SEARCH_API_KEY_DEALER ?? process.env.BRAVE_SEARCH_API_KEY;
-  if (!key) throw new Error('BRAVE_SEARCH_API_KEY_DEALER (or BRAVE_SEARCH_API_KEY) not set');
-
-  const url = new URL('https://api.search.brave.com/res/v1/web/search');
-  url.searchParams.set('q', query);
-  url.searchParams.set('count', String(count));
-  url.searchParams.set('safesearch', 'moderate');
-  url.searchParams.set('text_decorations', '0');
-
-  const res = await fetch(url.toString(), {
-    headers: {
-      Accept: 'application/json',
-      'Accept-Encoding': 'gzip',
-      'X-Subscription-Token': key,
-    },
-  });
-
-  if (!res.ok) throw new Error(`Brave API ${res.status}: ${await res.text()}`);
-  const data = await res.json() as { web?: { results?: BraveResult[] } };
-  return data.web?.results ?? [];
-}
-
 function extractDomain(url: string): string {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
 }
@@ -100,7 +72,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     for (const baseQuery of queries) {
       const query = `${baseQuery} ${cityLabel}`;
       try {
-        const results = await braveSearch(query, 20);
+        const results = await webSearch(query, 10);
         for (const r of results) {
           const domain = extractDomain(r.url);
           if (seenDomains.has(domain) || domain.includes('zimedcare')) continue;
