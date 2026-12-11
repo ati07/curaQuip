@@ -38,11 +38,11 @@ export default function CallbackPopup() {
 
   const isExcluded = pathname.startsWith('/admin') || pathname.startsWith('/checkout');
 
-  // Auto-show after 5 s (once per session, skip excluded pages)
+  // Auto-show after 10 s (once per session, skip excluded pages)
   useEffect(() => {
     if (isExcluded) return;
     if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SESSION_KEY)) return;
-    const timer = setTimeout(() => openPopup(), 5000);
+    const timer = setTimeout(() => openPopup(), 10000);
     return () => clearTimeout(timer);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
