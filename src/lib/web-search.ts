@@ -1,6 +1,6 @@
-// Serper.dev — Google Search API wrapper
-// 2,500 free queries/month. Requires SERPER_API_KEY env var.
-// Supports up to 100 results per request (vs Google CSE's hard limit of 10).
+// Brave Search API — 2,000 free queries/month (recurring).
+// Requires BRAVE_SEARCH_API_KEY env var.
+// Max 20 results per request.
 
 export interface SearchResult {
   url: string;
@@ -9,30 +9,33 @@ export interface SearchResult {
 }
 
 export async function webSearch(query: string, count = 10): Promise<SearchResult[]> {
-  const key = process.env.SERPER_API_KEY;
-  if (!key) throw new Error('SERPER_API_KEY not set');
+  const key = process.env.BRAVE_SEARCH_API_KEY;
+  if (!key) throw new Error('BRAVE_SEARCH_API_KEY not set');
 
-  const res = await fetch('https://google.serper.dev/search', {
-    method: 'POST',
+  const url = new URL('https://api.search.brave.com/res/v1/web/search');
+  url.searchParams.set('q', query);
+  url.searchParams.set('count', String(Math.min(count, 20)));
+
+  const res = await fetch(url.toString(), {
     headers: {
-      'X-API-KEY': key,
-      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'Accept-Encoding': 'gzip',
+      'X-Subscription-Token': key,
     },
-    body: JSON.stringify({ q: query, num: Math.min(count, 100) }),
   });
 
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(`Serper ${res.status}: ${body}`);
+    throw new Error(`Brave Search ${res.status}: ${body}`);
   }
 
   const data = await res.json() as {
-    organic?: { link: string; title: string; snippet: string }[];
+    web?: { results?: { url: string; title: string; description: string }[] };
   };
 
-  return (data.organic ?? []).map((item) => ({
-    url: item.link,
+  return (data.web?.results ?? []).map((item) => ({
+    url: item.url,
     title: item.title,
-    description: item.snippet ?? '',
+    description: item.description ?? '',
   }));
 }
