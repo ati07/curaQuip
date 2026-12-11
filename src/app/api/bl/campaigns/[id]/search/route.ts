@@ -147,26 +147,31 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
     const toCreate: { campaignId: string; url: string; domain: string; title: string | null; description: string | null }[] = [];
 
+    // 2 pages × 20 results = up to 40 results per qualifier, 10 API calls per run
+    const PAGES = 2;
+
     for (const qualifier of qualifiers) {
       const query = `${campaign.keyword} ${qualifier} ${SEARCH_EXCLUSIONS}`;
-      try {
-        const results = await webSearch(query, 20);
-        for (const r of results) {
-          const domain = extractDomain(r.url);
-          if (seen.has(domain)) continue;
-          if (domain.includes('zimedcare')) continue;
-          if (isBlocked(domain, campaign.goal)) continue;
-          seen.add(domain);
-          toCreate.push({
-            campaignId: id,
-            url: r.url,
-            domain,
-            title: r.title || null,
-            description: r.description || null,
-          });
+      for (let page = 0; page < PAGES; page++) {
+        try {
+          const results = await webSearch(query, 20, page);
+          for (const r of results) {
+            const domain = extractDomain(r.url);
+            if (seen.has(domain)) continue;
+            if (domain.includes('zimedcare')) continue;
+            if (isBlocked(domain, campaign.goal)) continue;
+            seen.add(domain);
+            toCreate.push({
+              campaignId: id,
+              url: r.url,
+              domain,
+              title: r.title || null,
+              description: r.description || null,
+            });
+          }
+        } catch (err) {
+          console.error(`[bl-search] Query failed (page ${page}): "${query}":`, err);
         }
-      } catch (err) {
-        console.error(`[bl-search] Query failed: "${query}":`, err);
       }
     }
 
