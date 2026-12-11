@@ -82,7 +82,10 @@ export default function AdminDashboardPage() {
     .filter((r) => r.repairPaymentStatus === 'Paid')
     .reduce((sum, r) => sum + (r.paymentAmount ?? r.finalCost ?? r.estimatedCost ?? 0), 0);
   const repairPending = repairs
-    .filter((r) => (r.repairPaymentStatus ?? 'Pending') === 'Pending' && r.status !== 'Cancelled')
+    .filter((r) => {
+      const ps = r.repairPaymentStatus ?? 'Pending';
+      return (ps === 'Pending' || ps === 'Link Sent' || ps === 'Failed') && r.status !== 'Cancelled';
+    })
     .reduce((sum, r) => sum + (r.finalCost ?? r.estimatedCost ?? 0), 0);
 
   const totalRevenue = salesTotal + rentalTotal + repairTotal;
