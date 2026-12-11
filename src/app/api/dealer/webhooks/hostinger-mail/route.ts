@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 import { generateText } from '@/lib/gbp-ai';
 import { sendOutreachReply } from '@/lib/smtp-outreach';
+import { WORKSHOP_LOCATIONS } from '@/lib/company';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -74,6 +75,8 @@ BUSINESS CONTEXT:
 - Zimedcare is a home healthcare service company in Mumbai
 - You pitched a repair referral partnership: when this dealer's customers need a repair for ${productCategory} equipment and they can't handle it in-house, they refer those customers to Zimedcare — Zimedcare services the equipment and pays the dealer a referral fee per completed job
 - This is a service referral arrangement — not a guest post, ad, or sponsorship
+- Workshop locations (use the most relevant one if they ask for an address):
+${WORKSHOP_LOCATIONS.map((l) => `  * ${l.city} (${l.badge}): ${l.address}`).join('\n')}
 - Sign off as: Ibrahim / Zimedcare\n+91 7977336546\nwww.zimedcare.com
 
 Output ONLY valid JSON:
