@@ -23,3 +23,14 @@ export function logWaClick(source: string): void {
     body: JSON.stringify({ source, page: window.location.pathname }),
   }).catch(() => {});
 }
+
+/** Log a Call Now button click to both GA4 and the server-side activity log. */
+export function logCallClick(source: string): void {
+  gaEvent('call_click', { source });
+  if (typeof window === 'undefined') return;
+  fetch('/api/activity-logs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ source, page: window.location.pathname, event: 'CALL_CLICK' }),
+  }).catch(() => {});
+}

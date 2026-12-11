@@ -25,19 +25,22 @@ export async function GET(req: Request) {
   });
 }
 
-// Public POST — only accepts WHATSAPP_CLICK from the website (browser-side events).
+// Public POST — accepts WHATSAPP_CLICK and CALL_CLICK from the website (browser-side events).
 export async function POST(req: Request) {
   return handle(async () => {
     const body = await req.json().catch(() => ({}));
     const source = String(body.source || 'unknown').slice(0, 100);
     const page = body.page ? String(body.page).slice(0, 200) : undefined;
+    const event = body.event === 'CALL_CLICK' ? 'CALL_CLICK' : 'WHATSAPP_CLICK';
     if (!source) return badRequest('source is required');
 
     const geo = getGeoFromRequest(req);
     logActivity({
-      event: 'WHATSAPP_CLICK',
+      event,
       source: 'website',
-      message: `WhatsApp clicked — ${source}${page ? ` (${page})` : ''}`,
+      message: event === 'CALL_CLICK'
+        ? `Call Now clicked — ${source}${page ? ` (${page})` : ''}`
+        : `WhatsApp clicked — ${source}${page ? ` (${page})` : ''}`,
       metadata: { source, page: page ?? null, ...geo },
     });
 

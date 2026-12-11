@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { logWaClick } from '@/lib/analytics';
+import { logWaClick, logCallClick } from '@/lib/analytics';
 
 const WA_NUMBER = '917977336546';
 const WA_MESSAGE = 'Hi, I need help with medical equipment.';
@@ -19,6 +19,7 @@ export default function WhatsAppButton() {
         <a
           href="tel:+917977336546"
           aria-label="Call us"
+          onClick={() => logCallClick('mobile_bar')}
           className="flex flex-1 items-center justify-center gap-2 bg-blue-600 text-white font-semibold text-sm active:bg-blue-700 transition-colors"
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5" aria-hidden="true">
