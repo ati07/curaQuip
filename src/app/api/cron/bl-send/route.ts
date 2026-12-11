@@ -8,8 +8,6 @@ import { getBLSettings } from '@/app/api/bl/settings/route';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
-const RESEND_ENDPOINT = 'https://api.resend.com/emails';
-
 const GOAL_CONTEXT: Record<string, string> = {
   guest_post:    'The goal is to pitch a guest post contribution to this website.',
   link_insert:   'The goal is to suggest adding a link to our website on a relevant page of theirs.',
@@ -148,12 +146,6 @@ async function checkEligibility(params: {
   return checkLayer4AI(params);
 }
 
-function outreachFrom(): string {
-  const name = process.env.OUTREACH_FROM_NAME || 'Zimedcare';
-  const email = process.env.OUTREACH_FROM_EMAIL || 'info@zimedcare.com';
-  return `${name} <${email}>`;
-}
-
 async function fetchSiteSnippet(url: string): Promise<string> {
   try {
     const ctrl = new AbortController();
@@ -245,22 +237,28 @@ async function sendEmail(params: {
   subject: string;
   body: string;
   emailId: string;
-}): Promise<string | null> {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return 'dev-skip';
+}): Promise<string> {
+  const token = process.env.HOSTINGER_SMTP_PASSWORD;
+  const mailboxId = process.env.HOSTINGER_MAILBOX_ID;
+  const fromName = process.env.OUTREACH_FROM_NAME || 'Ibrahim | Zimedcare';
+
+  if (!token || !mailboxId) {
+    throw new Error('Hostinger credentials not configured — set HOSTINGER_SMTP_PASSWORD and HOSTINGER_MAILBOX_ID');
+  }
 
   const trackingPixel = `<img src="${siteUrl()}/api/bl/track/${params.emailId}.png" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0;" />`;
   const html = `<pre style="font-family:Georgia,serif;font-size:14px;line-height:1.7;white-space:pre-wrap;max-width:600px;">${params.body}</pre>${trackingPixel}`;
 
-  const res = await fetch(RESEND_ENDPOINT, {
+  const res = await fetch(`https://api.mail.hostinger.com/api/v1/mailboxes/${mailboxId}/send`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: outreachFrom(), to: params.to, subject: params.subject, html, text: params.body }),
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to: [params.to], displayName: fromName, subject: params.subject, text: params.body, html }),
   });
 
-  if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text().catch(() => '')}`);
-  const data = await res.json() as { id?: string };
-  return data.id ?? null;
+  if (res.status === 204) return 'sent';
+  if (!res.ok) throw new Error(`Hostinger API ${res.status}: ${await res.text().catch(() => res.statusText)}`);
+  const data = await res.json().catch(() => ({})) as Record<string, unknown>;
+  return String(data.messageId ?? data.id ?? 'sent');
 }
 
 export async function runBlSend(base: string, dailySendLimit: number, sendDays: number[], searchThreshold: number): Promise<{
