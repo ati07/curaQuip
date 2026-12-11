@@ -18,6 +18,8 @@ interface AnalyticsData {
   totals: {
     searches: number;
     braveCalls: number;
+    braveUsed: number;
+    braveRemaining: number;
     sent: number;
     opens: number;
     replies: number;
@@ -59,7 +61,8 @@ export default function AnalyticsPage() {
   const t = data?.totals;
   const openRate = t ? pct(t.opens, t.sent) : '—';
   const replyRate = t ? pct(t.replies, t.sent) : '—';
-  const creditsUsed = t?.braveCalls ?? 0;
+  // braveUsed = real DB counter (accurate); fall back to cron-log estimate if DB not seeded yet
+  const creditsUsed = (t?.braveUsed ?? 0) > 0 ? t!.braveUsed : (t?.braveCalls ?? 0);
   const creditsPct = Math.min(Math.round((creditsUsed / 1000) * 100), 100);
 
   const activeDays = data?.days.filter((d) =>
