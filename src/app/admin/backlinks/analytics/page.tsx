@@ -154,7 +154,7 @@ export default function AnalyticsPage() {
               <div className="bg-slate-800/40 border border-slate-700 rounded-2xl overflow-hidden">
                 {/* Table header */}
                 <div className="grid grid-cols-6 gap-2 px-4 py-2.5 border-b border-slate-700 bg-slate-800/60">
-                  {['Date', 'Searches', 'Brave Calls', 'Emails Sent', 'Opens', 'Replies'].map((h) => (
+                  {['Date', 'Searches', '~Brave Calls', 'Emails Sent', 'Opens', 'Replies'].map((h) => (
                     <div key={h} className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
                       {h}
                     </div>

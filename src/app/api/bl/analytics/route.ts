@@ -33,7 +33,7 @@ export async function GET() {
         const s = msg.searched ?? 0;
         if (!cronByDay[key]) cronByDay[key] = { searches: 0, braveCalls: 0 };
         cronByDay[key].searches += s;
-        cronByDay[key].braveCalls += s * 10; // 5 qualifiers × 2 pages = 10 calls per campaign search
+        cronByDay[key].braveCalls += s * 5; // ~5 Brave API calls per campaign search (estimate)
       } catch { /* skip unparseable */ }
     }
 
