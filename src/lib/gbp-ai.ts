@@ -8,6 +8,22 @@ import Anthropic from '@anthropic-ai/sdk';
 //   ANTHROPIC_MODEL=claude-haiku-4-5-20251001
 //   ANTHROPIC_FALLBACK_MODEL=claude-haiku-4-5-20251001
 
+// ── Gemini rate limiter ────────────────────────────────────────────────────────
+// Gemini free tier limit: 15 RPM. We enforce 1 call per 5 s = 12 RPM max,
+// leaving a 3-call buffer. This prevents 429s when the cron fires many drafts
+// and eligibility checks in rapid succession.
+const GEMINI_MIN_INTERVAL_MS = 5_000; // 5 seconds between calls = 12 RPM
+let lastGeminiCallAt = 0;
+
+async function throttleGemini(): Promise<void> {
+  const now = Date.now();
+  const elapsed = now - lastGeminiCallAt;
+  if (elapsed < GEMINI_MIN_INTERVAL_MS) {
+    await new Promise((r) => setTimeout(r, GEMINI_MIN_INTERVAL_MS - elapsed));
+  }
+  lastGeminiCallAt = Date.now();
+}
+
 function geminiModels(): string[] {
   const primary = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
   const fallback = process.env.GEMINI_FALLBACK_MODEL?.trim() || 'gemini-3.1-flash-lite';
@@ -36,6 +52,7 @@ function isExhausted(err: unknown): boolean {
 async function callGemini(model: string, prompt: string): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY is not configured');
+  await throttleGemini();
   const genAI = new GoogleGenerativeAI(apiKey);
   try {
     const result = await genAI.getGenerativeModel({ model }).generateContent(prompt);
