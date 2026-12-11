@@ -150,7 +150,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     for (const qualifier of qualifiers) {
       const query = `${campaign.keyword} ${qualifier} ${SEARCH_EXCLUSIONS}`;
       try {
-        const results = await webSearch(query, 10);
+        const results = await webSearch(query, 20);
         for (const r of results) {
           const domain = extractDomain(r.url);
           if (seen.has(domain)) continue;
@@ -166,7 +166,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
           });
         }
       } catch (err) {
-        console.error(`Brave search failed for query "${query}":`, err);
+        console.error(`[bl-search] Query failed: "${query}":`, err);
       }
     }
 
