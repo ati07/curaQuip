@@ -8,6 +8,7 @@ import { CITIES, getCityBySlug } from '@/data/cities';
 import { categoryRepo, productRepo } from '@/lib/repositories';
 import { Wrench, MapPin, Phone, Clock, ShieldCheck, ChevronRight, MessageCircle, CheckCircle2, Zap } from 'lucide-react';
 import TrackedLink from '@/components/ui/TrackedLink';
+import RepairStepsReveal from '@/components/ui/RepairStepsReveal';
 import type { Category, Product } from '@/types';
 
 export const revalidate = 3600;
@@ -175,15 +176,21 @@ export default async function CityRepairPage({ params }: Props) {
           to   { opacity: 1; transform: perspective(900px) rotateX(0deg)  translateY(0)    scale(1);    }
         }
         .step-3d {
-          animation: stepReveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+          opacity: 0;
           transition: transform 0.35s ease, box-shadow 0.35s ease;
         }
-        .step-3d:nth-child(1) { animation-delay: 0.05s; }
-        .step-3d:nth-child(2) { animation-delay: 0.22s; }
-        .step-3d:nth-child(3) { animation-delay: 0.39s; }
+        .steps-visible .step-3d {
+          animation: stepReveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .steps-visible .step-3d:nth-child(1) { animation-delay: 0.05s; }
+        .steps-visible .step-3d:nth-child(2) { animation-delay: 0.22s; }
+        .steps-visible .step-3d:nth-child(3) { animation-delay: 0.39s; }
         .step-3d:hover {
           transform: perspective(900px) rotateY(-7deg) rotateX(4deg) translateY(-8px);
           box-shadow: 20px 20px 56px rgba(0,0,0,0.38), 0 0 0 1px rgba(20,184,166,0.25);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .step-3d, .steps-visible .step-3d { animation: none; opacity: 1; }
         }
       `}</style>
 
@@ -385,6 +392,7 @@ export default async function CityRepairPage({ params }: Props) {
                 </p>
               </div>
 
+              <RepairStepsReveal>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 relative">
                 {/* Connecting line (desktop only) */}
                 <div className="hidden sm:block absolute top-10 left-[calc(16.67%+1rem)] right-[calc(16.67%+1rem)] h-px bg-gradient-to-r from-teal-500/40 via-cyan-400/40 to-teal-500/40 pointer-events-none" />
@@ -440,6 +448,7 @@ export default async function CityRepairPage({ params }: Props) {
                   </div>
                 </div>
               </div>
+              </RepairStepsReveal>
 
               <div className="mt-10 text-center">
                 <Link
