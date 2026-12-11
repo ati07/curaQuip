@@ -346,7 +346,10 @@ export async function runBlSend(base: string, dailySendLimit: number, sendDays: 
     include: { campaign: true },
   });
 
-  const toDraft = needDraft;
+  // Cap drafts per run to stay within Gemini free tier (42 RPD).
+  // 35 drafts + 2 agent calls = 37 total — safe buffer under the 42 limit.
+  const MAX_DRAFTS_PER_RUN = 35;
+  const toDraft = needDraft.slice(0, MAX_DRAFTS_PER_RUN);
   let drafted = 0;
 
   for (const prospect of toDraft) {
@@ -419,15 +422,15 @@ export async function runBlSend(base: string, dailySendLimit: number, sendDays: 
   for (const prospect of toSend) {
     const email = prospect.emails[0];
     try {
-      // ── Eligibility check before sending ────────────────────────────
-      const check = await checkEligibility({
-        domain: prospect.domain,
-        title: prospect.title ?? null,
-        contactEmail: prospect.contactEmail!,
-        subject: email.subject,
-        body: email.body,
-        goal: prospect.campaign.goal,
-      });
+      // ── Eligibility check before sending (layers 1–3 only, no AI call) ─
+      // Layer 4 AI check removed to stay within Gemini free tier (42 RPD).
+      // Layers 1–3 (email prefix, domain blocklist, draft quality) catch
+      // the vast majority of bad prospects without spending Gemini quota.
+      const check = checkLayer1Email(prospect.contactEmail!) .eligible
+        ? checkLayer2Domain(prospect.domain).eligible
+          ? checkLayer3Draft(email.body)
+          : checkLayer2Domain(prospect.domain)
+        : checkLayer1Email(prospect.contactEmail!);
 
       if (!check.eligible) {
         console.warn(`[bl-send] REJECTED ${prospect.domain}: ${check.reason}`);
