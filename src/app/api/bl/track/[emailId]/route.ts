@@ -10,7 +10,9 @@ const PIXEL = Buffer.from(
 );
 
 export async function GET(_req: Request, { params }: { params: Promise<{ emailId: string }> }) {
-  const { emailId } = await params;
+  const { emailId: rawId } = await params;
+  // Strip .png extension — the pixel URL is built as /track/{id}.png
+  const emailId = rawId.replace(/\.png$/i, '');
 
   // Fire-and-forget — don't block the pixel response
   prisma.bLEmail.update({
