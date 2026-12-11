@@ -45,9 +45,9 @@ export async function GET() {
     for (const email of emails) {
       if (email.sentAt) {
         const key = dateKey(new Date(email.sentAt));
-        if (email.type === 'outreach')   { ensure(key); emailsByDay[key].newOutreach++; }
-        if (email.type === 'followup_1') { ensure(key); emailsByDay[key].followup++; }
-        if (email.type === 'followup_2') { ensure(key); emailsByDay[key].article++; }
+        if (email.type === 'outreach')                                   { ensure(key); emailsByDay[key].newOutreach++; }
+        if (email.type === 'followup_1' || email.type === 'followup_2')  { ensure(key); emailsByDay[key].followup++; }
+        if (email.type === 'article_sent')                               { ensure(key); emailsByDay[key].article++; }
       }
       if (email.openedAt) {
         const key = dateKey(new Date(email.openedAt));
