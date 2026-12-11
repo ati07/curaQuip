@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { handle } from '@/lib/api-helpers';
+import { getBraveUsage } from '@/lib/brave-budget';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +33,7 @@ export async function GET() {
         const s = msg.searched ?? 0;
         if (!cronByDay[key]) cronByDay[key] = { searches: 0, braveCalls: 0 };
         cronByDay[key].searches += s;
-        cronByDay[key].braveCalls += s * 5; // 5 Brave API calls per campaign search
+        cronByDay[key].braveCalls += s * 10; // 5 qualifiers × 2 pages = 10 calls per campaign search
       } catch { /* skip unparseable */ }
     }
 
@@ -82,6 +83,9 @@ export async function GET() {
       replies: monthDays.reduce((s, d) => s + d.replies, 0),
     };
 
-    return { days, totals };
+    // Real Brave usage from DB tracker (accurate, resets each month)
+    const { count: braveUsed, remaining: braveRemaining } = await getBraveUsage();
+
+    return { days, totals: { ...totals, braveUsed, braveRemaining } };
   });
 }

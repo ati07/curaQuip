@@ -248,6 +248,11 @@ interface HostingerPayload {
 // ── Main handler ──────────────────────────────────────────────────────────
 export async function POST(req: Request) {
   try {
+    const secret = process.env.HOSTINGER_WEBHOOK_SECRET;
+    if (secret && req.headers.get('x-webhook-secret') !== secret) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const rawBody = await req.text();
 
     const body = JSON.parse(rawBody) as HostingerPayload;

@@ -485,6 +485,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
+    return unauthorized('Invalid cron secret');
+  }
   return handle(async () => {
     const { dailySendLimit, sendDays, searchThreshold } = await getBLSettings();
     return runBlSend(new URL(req.url).origin, dailySendLimit, sendDays, searchThreshold);

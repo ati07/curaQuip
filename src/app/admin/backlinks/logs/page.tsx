@@ -18,12 +18,11 @@ interface LogsResponse {
   total: number;
 }
 
-type Filter = 'all' | 'bl-send' | 'bl-agent' | 'bl-followups' | 'errors';
+type Filter = 'all' | 'bl-send' | 'bl-agent' | 'errors';
 
 const TASK_COLORS: Record<string, string> = {
-  'bl-send':      'bg-teal-500/10 text-teal-400 border-teal-500/20',
-  'bl-agent':     'bg-violet-500/10 text-violet-400 border-violet-500/20',
-  'bl-followups': 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+  'bl-send':  'bg-teal-500/10 text-teal-400 border-teal-500/20',
+  'bl-agent': 'bg-violet-500/10 text-violet-400 border-violet-500/20',
 };
 
 function taskColor(task: string) {
@@ -117,7 +116,6 @@ export default function LogsPage() {
     { label: 'All', value: 'all' },
     { label: 'bl-send', value: 'bl-send' },
     { label: 'bl-agent', value: 'bl-agent' },
-    { label: 'bl-followups', value: 'bl-followups' },
     { label: 'Errors only', value: 'errors' },
   ];
 
