@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { handle, notFound, badRequest } from '@/lib/api-helpers';
 import { webSearch } from '@/lib/web-search';
+import { getBraveUsage, consumeBraveBudget, braveResetDate } from '@/lib/brave-budget';
 
 export const dynamic = 'force-dynamic';
 
@@ -149,12 +150,28 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
     // 2 pages × 20 results = up to 40 results per qualifier, 10 API calls per run
     const PAGES = 2;
+    const totalCallsNeeded = qualifiers.length * PAGES;
 
-    for (const qualifier of qualifiers) {
+    const { remaining } = await getBraveUsage();
+    if (remaining <= 0) {
+      return {
+        created: 0,
+        total: existing.length,
+        message: `Brave Search monthly limit reached (1000/1000). Resets on ${braveResetDate()}.`,
+      };
+    }
+
+    // Run only as many calls as the budget allows
+    const maxCalls = Math.min(totalCallsNeeded, remaining);
+    let callsMade = 0;
+
+    outer: for (const qualifier of qualifiers) {
       const query = `${campaign.keyword} ${qualifier} ${SEARCH_EXCLUSIONS}`;
       for (let page = 0; page < PAGES; page++) {
+        if (callsMade >= maxCalls) break outer;
         try {
           const results = await webSearch(query, 20, page);
+          callsMade++;
           for (const r of results) {
             const domain = extractDomain(r.url);
             if (seen.has(domain)) continue;
@@ -170,17 +187,29 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
             });
           }
         } catch (err) {
+          callsMade++; // count failed calls too — API still charged
           console.error(`[bl-search] Query failed (page ${page}): "${query}":`, err);
         }
       }
     }
 
+    const { remaining: remainingAfter } = await consumeBraveBudget(callsMade);
+
+    const budgetWarning = callsMade < totalCallsNeeded
+      ? ` (budget limited: ${callsMade}/${totalCallsNeeded} queries run, ${remainingAfter} remaining this month)`
+      : '';
+
     if (!toCreate.length) {
-      return { created: 0, total: existing.length, message: 'No new prospects found.' };
+      return { created: 0, total: existing.length, braveRemaining: remainingAfter, message: `No new prospects found.${budgetWarning}` };
     }
 
     await prisma.bLProspect.createMany({ data: toCreate });
 
-    return { created: toCreate.length, total: existing.length + toCreate.length };
+    return {
+      created: toCreate.length,
+      total: existing.length + toCreate.length,
+      braveRemaining: remainingAfter,
+      ...(budgetWarning && { message: `Found ${toCreate.length} prospects.${budgetWarning}` }),
+    };
   });
 }

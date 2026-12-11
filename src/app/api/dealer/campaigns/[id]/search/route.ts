@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { handle, notFound } from '@/lib/api-helpers';
 import { webSearch } from '@/lib/web-search';
+import { getBraveUsage, consumeBraveBudget, braveResetDate } from '@/lib/brave-budget';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,10 +70,20 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       source: string;
     }[] = [];
 
+    const { remaining } = await getBraveUsage();
+    if (remaining <= 0) {
+      return { created: 0, message: `Brave Search monthly limit reached (1000/1000). Resets on ${braveResetDate()}.` };
+    }
+
+    const maxCalls = Math.min(queries.length, remaining);
+    let callsMade = 0;
+
     for (const baseQuery of queries) {
+      if (callsMade >= maxCalls) break;
       const query = `${baseQuery} ${cityLabel}`;
       try {
         const results = await webSearch(query, 10);
+        callsMade++;
         for (const r of results) {
           const domain = extractDomain(r.url);
           if (seenDomains.has(domain) || domain.includes('zimedcare')) continue;
@@ -88,13 +99,16 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
           });
         }
       } catch (err) {
+        callsMade++;
         console.error(`[dealer-search] Query failed: "${query}":`, err);
       }
     }
 
-    if (!toCreate.length) return { created: 0, message: 'No new dealers found' };
+    const { remaining: remainingAfter } = await consumeBraveBudget(callsMade);
+
+    if (!toCreate.length) return { created: 0, braveRemaining: remainingAfter, message: 'No new dealers found' };
 
     await prisma.dealerProspect.createMany({ data: toCreate });
-    return { created: toCreate.length };
+    return { created: toCreate.length, braveRemaining: remainingAfter };
   });
 }
