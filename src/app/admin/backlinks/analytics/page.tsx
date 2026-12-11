@@ -8,7 +8,9 @@ interface DayRow {
   date: string;
   searches: number;
   braveCalls: number;
-  sent: number;
+  newOutreach: number;
+  followup: number;
+  article: number;
   opens: number;
   replies: number;
 }
@@ -20,7 +22,9 @@ interface AnalyticsData {
     braveCalls: number;
     braveUsed: number;
     braveRemaining: number;
-    sent: number;
+    newOutreach: number;
+    followup: number;
+    article: number;
     opens: number;
     replies: number;
   };
@@ -59,14 +63,15 @@ export default function AnalyticsPage() {
   useEffect(() => { load(); }, []);
 
   const t = data?.totals;
-  const openRate = t ? pct(t.opens, t.sent) : '—';
-  const replyRate = t ? pct(t.replies, t.sent) : '—';
+  const totalSent = t ? (t.newOutreach + t.followup + t.article) : 0;
+  const openRate = t ? pct(t.opens, totalSent) : '—';
+  const replyRate = t ? pct(t.replies, totalSent) : '—';
   // braveUsed = real DB counter (accurate); fall back to cron-log estimate if DB not seeded yet
   const creditsUsed = (t?.braveUsed ?? 0) > 0 ? t!.braveUsed : (t?.braveCalls ?? 0);
   const creditsPct = Math.min(Math.round((creditsUsed / 1000) * 100), 100);
 
   const activeDays = data?.days.filter((d) =>
-    d.searches > 0 || d.sent > 0 || d.opens > 0 || d.replies > 0,
+    d.searches > 0 || d.newOutreach > 0 || d.followup > 0 || d.article > 0 || d.opens > 0 || d.replies > 0,
   ) ?? [];
 
   return (
@@ -113,7 +118,7 @@ export default function AnalyticsPage() {
           {/* This-month summary */}
           <div>
             <p className="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-3">This Month</p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
               {[
                 { label: 'Searches', value: t!.searches, color: 'text-sky-400', sub: `${creditsUsed} Brave calls` },
                 {
@@ -122,7 +127,9 @@ export default function AnalyticsPage() {
                   color: creditsPct > 80 ? 'text-rose-400' : creditsPct > 50 ? 'text-amber-400' : 'text-emerald-400',
                   sub: `${100 - creditsPct}% remaining`,
                 },
-                { label: 'Emails Sent', value: t!.sent, color: 'text-teal-400', sub: 'outreach + follow-ups' },
+                { label: 'New Outreach', value: t!.newOutreach, color: 'text-teal-400', sub: 'first contact' },
+                { label: 'Follow-ups', value: t!.followup, color: 'text-cyan-400', sub: 'followup_1 sent' },
+                { label: 'Article Sent', value: t!.article, color: 'text-violet-400', sub: 'followup_2 sent' },
                 { label: 'Opens', value: t!.opens, color: 'text-amber-400', sub: `${openRate} open rate` },
                 { label: 'Replies', value: t!.replies, color: 'text-emerald-400', sub: `${replyRate} reply rate` },
               ].map(({ label, value, color, sub }) => (
@@ -151,10 +158,10 @@ export default function AnalyticsPage() {
                 <p className="text-sm text-slate-500">No pipeline activity in the last 30 days.</p>
               </div>
             ) : (
-              <div className="bg-slate-800/40 border border-slate-700 rounded-2xl overflow-hidden">
+              <div className="bg-slate-800/40 border border-slate-700 rounded-2xl overflow-hidden overflow-x-auto">
                 {/* Table header */}
-                <div className="grid grid-cols-6 gap-2 px-4 py-2.5 border-b border-slate-700 bg-slate-800/60">
-                  {['Date', 'Searches', '~Brave Calls', 'Emails Sent', 'Opens', 'Replies'].map((h) => (
+                <div className="grid grid-cols-8 gap-2 px-4 py-2.5 border-b border-slate-700 bg-slate-800/60 min-w-[640px]">
+                  {['Date', 'Searches', '~Brave', 'New', 'Follow-up', 'Article', 'Opens', 'Replies'].map((h) => (
                     <div key={h} className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
                       {h}
                     </div>
@@ -162,29 +169,38 @@ export default function AnalyticsPage() {
                 </div>
 
                 {/* Rows */}
-                {activeDays.map((day) => (
-                  <div
-                    key={day.date}
-                    className="grid grid-cols-6 gap-2 px-4 py-2.5 border-b border-slate-700/40 last:border-0 hover:bg-slate-800/30 transition-colors"
-                  >
-                    <div className="text-xs text-slate-300 font-medium">{fmtDate(day.date)}</div>
-                    <div className={`text-xs font-bold ${day.searches > 0 ? 'text-sky-400' : 'text-slate-600'}`}>
-                      {day.searches > 0 ? day.searches : '—'}
+                {activeDays.map((day) => {
+                  const daySent = day.newOutreach + day.followup + day.article;
+                  return (
+                    <div
+                      key={day.date}
+                      className="grid grid-cols-8 gap-2 px-4 py-2.5 border-b border-slate-700/40 last:border-0 hover:bg-slate-800/30 transition-colors min-w-[640px]"
+                    >
+                      <div className="text-xs text-slate-300 font-medium">{fmtDate(day.date)}</div>
+                      <div className={`text-xs font-bold ${day.searches > 0 ? 'text-sky-400' : 'text-slate-600'}`}>
+                        {day.searches > 0 ? day.searches : '—'}
+                      </div>
+                      <div className={`text-xs font-bold ${day.braveCalls > 0 ? 'text-sky-300' : 'text-slate-600'}`}>
+                        {day.braveCalls > 0 ? day.braveCalls : '—'}
+                      </div>
+                      <div className={`text-xs font-bold ${day.newOutreach > 0 ? 'text-teal-400' : 'text-slate-600'}`}>
+                        {day.newOutreach > 0 ? day.newOutreach : '—'}
+                      </div>
+                      <div className={`text-xs font-bold ${day.followup > 0 ? 'text-cyan-400' : 'text-slate-600'}`}>
+                        {day.followup > 0 ? day.followup : '—'}
+                      </div>
+                      <div className={`text-xs font-bold ${day.article > 0 ? 'text-violet-400' : 'text-slate-600'}`}>
+                        {day.article > 0 ? day.article : '—'}
+                      </div>
+                      <div className={`text-xs font-bold ${day.opens > 0 ? 'text-amber-400' : 'text-slate-600'}`}>
+                        {day.opens > 0 ? `${day.opens} (${pct(day.opens, daySent)})` : '—'}
+                      </div>
+                      <div className={`text-xs font-bold ${day.replies > 0 ? 'text-emerald-400' : 'text-slate-600'}`}>
+                        {day.replies > 0 ? day.replies : '—'}
+                      </div>
                     </div>
-                    <div className={`text-xs font-bold ${day.braveCalls > 0 ? 'text-sky-300' : 'text-slate-600'}`}>
-                      {day.braveCalls > 0 ? day.braveCalls : '—'}
-                    </div>
-                    <div className={`text-xs font-bold ${day.sent > 0 ? 'text-teal-400' : 'text-slate-600'}`}>
-                      {day.sent > 0 ? day.sent : '—'}
-                    </div>
-                    <div className={`text-xs font-bold ${day.opens > 0 ? 'text-amber-400' : 'text-slate-600'}`}>
-                      {day.opens > 0 ? `${day.opens} (${pct(day.opens, day.sent)})` : '—'}
-                    </div>
-                    <div className={`text-xs font-bold ${day.replies > 0 ? 'text-emerald-400' : 'text-slate-600'}`}>
-                      {day.replies > 0 ? day.replies : '—'}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

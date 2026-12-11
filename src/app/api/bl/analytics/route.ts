@@ -37,15 +37,17 @@ export async function GET() {
       } catch { /* skip unparseable */ }
     }
 
-    // Aggregate emails by day
-    const emailsByDay: Record<string, { sent: number; opens: number; replies: number }> = {};
+    // Aggregate emails by day — split by type
+    const emailsByDay: Record<string, { newOutreach: number; followup: number; article: number; opens: number; replies: number }> = {};
     const ensure = (key: string) => {
-      if (!emailsByDay[key]) emailsByDay[key] = { sent: 0, opens: 0, replies: 0 };
+      if (!emailsByDay[key]) emailsByDay[key] = { newOutreach: 0, followup: 0, article: 0, opens: 0, replies: 0 };
     };
     for (const email of emails) {
-      if (email.sentAt && ['outreach', 'followup_1', 'followup_2'].includes(email.type)) {
+      if (email.sentAt) {
         const key = dateKey(new Date(email.sentAt));
-        ensure(key); emailsByDay[key].sent++;
+        if (email.type === 'outreach')   { ensure(key); emailsByDay[key].newOutreach++; }
+        if (email.type === 'followup_1') { ensure(key); emailsByDay[key].followup++; }
+        if (email.type === 'followup_2') { ensure(key); emailsByDay[key].article++; }
       }
       if (email.openedAt) {
         const key = dateKey(new Date(email.openedAt));
@@ -66,7 +68,9 @@ export async function GET() {
         date: key,
         searches: cronByDay[key]?.searches ?? 0,
         braveCalls: cronByDay[key]?.braveCalls ?? 0,
-        sent: emailsByDay[key]?.sent ?? 0,
+        newOutreach: emailsByDay[key]?.newOutreach ?? 0,
+        followup: emailsByDay[key]?.followup ?? 0,
+        article: emailsByDay[key]?.article ?? 0,
         opens: emailsByDay[key]?.opens ?? 0,
         replies: emailsByDay[key]?.replies ?? 0,
       };
@@ -78,7 +82,9 @@ export async function GET() {
     const totals = {
       searches: monthDays.reduce((s, d) => s + d.searches, 0),
       braveCalls: monthDays.reduce((s, d) => s + d.braveCalls, 0),
-      sent: monthDays.reduce((s, d) => s + d.sent, 0),
+      newOutreach: monthDays.reduce((s, d) => s + d.newOutreach, 0),
+      followup: monthDays.reduce((s, d) => s + d.followup, 0),
+      article: monthDays.reduce((s, d) => s + d.article, 0),
       opens: monthDays.reduce((s, d) => s + d.opens, 0),
       replies: monthDays.reduce((s, d) => s + d.replies, 0),
     };
