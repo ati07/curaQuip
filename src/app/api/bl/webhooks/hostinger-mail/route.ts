@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 import { generateText } from '@/lib/gbp-ai';
 import { sendOutreachReply } from '@/lib/smtp-outreach';
+import { WORKSHOP_LOCATIONS } from '@/lib/company';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -210,6 +211,8 @@ INSTRUCTION: ${intentInstruction}
 BUSINESS CONTEXT:
 - Guest posting is 100% FREE — no charge either way
 - You can offer a reciprocal link: Zimedcare will link to one of their articles in a Zimedcare blog post
+- Workshop locations (use the most relevant one if they ask for an address):
+${WORKSHOP_LOCATIONS.map((l) => `  * ${l.city} (${l.badge}): ${l.address}`).join('\n')}
 - Sign off as: Ibrahim / Zimedcare\n+91 7977336546\nwww.zimedcare.com
 
 Output ONLY valid JSON:
