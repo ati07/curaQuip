@@ -320,8 +320,10 @@ View pipeline: https://www.zimedcare.com/admin/backlinks/agent`;
 // Called by the daily cron. Decides whether new campaigns are needed and
 // uses Gemini to pick keywords/goals — Zimedcare never hardcodes them here.
 
-const CAMPAIGN_MIN_PIPELINE = 10; // create new campaigns when actionable drops below this
-const CAMPAIGN_MAX_TOTAL    = 8;  // never exceed this many total campaigns
+// Target: 30 emails/day × 4 days/week = 120/week. Need ~60 email_found in
+// pipeline at all times (2-day buffer). Create campaigns when buffer runs low.
+const CAMPAIGN_MIN_EMAIL_FOUND = 60; // create campaigns when email_found drops below this
+const CAMPAIGN_MAX_TOTAL       = 15; // allow up to 15 campaigns to keep pipeline full
 
 interface CampaignSuggestion {
   name: string;
@@ -330,8 +332,10 @@ interface CampaignSuggestion {
 }
 
 async function manageCampaigns(metrics: PipelineMetrics): Promise<{ created: number; names: string[] }> {
-  const actionable = (metrics.prospects['discovered'] ?? 0) + (metrics.prospects['email_found'] ?? 0);
-  const needsMore  = metrics.campaigns.total === 0 || (actionable < CAMPAIGN_MIN_PIPELINE && metrics.campaigns.total < CAMPAIGN_MAX_TOTAL);
+  // Only count email_found — these are the prospects actually ready to draft and send.
+  // Discovered prospects haven't been scraped yet and ~60% will never yield an email.
+  const emailFound = metrics.prospects['email_found'] ?? 0;
+  const needsMore  = metrics.campaigns.total === 0 || (emailFound < CAMPAIGN_MIN_EMAIL_FOUND && metrics.campaigns.total < CAMPAIGN_MAX_TOTAL);
 
   if (!needsMore) return { created: 0, names: [] };
 
@@ -343,7 +347,7 @@ async function manageCampaigns(metrics: PipelineMetrics): Promise<{ created: num
 
 CURRENT STATE:
 - Total campaigns: ${metrics.campaigns.total}
-- Actionable prospects in pipeline: ${actionable}
+- email_found prospects ready to send: ${emailFound} (target: 60+)
 - Existing keywords already in use: ${existingKeywords}
 
 TASK: Create ${wantCount} new backlink outreach campaigns.

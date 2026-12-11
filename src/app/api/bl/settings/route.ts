@@ -12,7 +12,7 @@ export interface BLSettings {
 export const BL_DEFAULTS: BLSettings = {
   dailySendLimit: 30,
   sendDays: [1, 2, 3, 4],
-  searchThreshold: 15,
+  searchThreshold: 50,
 };
 
 export async function getBLSettings(): Promise<BLSettings> {
