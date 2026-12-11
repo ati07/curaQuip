@@ -1,3 +1,4 @@
+// Google Custom Search JSON API wrapper
 export interface SearchResult {
   url: string;
   title: string;
