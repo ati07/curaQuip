@@ -293,7 +293,13 @@ export async function POST(req: Request) {
       },
     });
 
-    if (!['replied', 'linked', 'rejected'].includes(prospect.status)) {
+    // Never auto-reply to rejected prospects — record the email but stop here.
+    if (prospect.status === 'rejected') {
+      console.log(`[hostinger-mail] ${prospect.domain} is rejected — reply recorded, AI suppressed`);
+      return NextResponse.json({ ok: true, matched: prospect.domain, skipped: 'rejected' });
+    }
+
+    if (!['replied', 'linked'].includes(prospect.status)) {
       await prisma.bLProspect.update({ where: { id: prospect.id }, data: { status: 'replied' } });
     }
 

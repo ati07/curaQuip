@@ -150,7 +150,13 @@ export async function POST(req: Request) {
       },
     });
 
-    if (!['replied', 'partner', 'declined'].includes(prospect.status)) {
+    // Never auto-reply to declined prospects — record the email but stop here.
+    if (prospect.status === 'declined') {
+      console.log(`[dealer-webhook] ${prospect.businessName} is declined — reply recorded, AI suppressed`);
+      return NextResponse.json({ ok: true, matched: prospect.businessName, skipped: 'declined' });
+    }
+
+    if (!['replied', 'partner'].includes(prospect.status)) {
       await prisma.dealerProspect.update({ where: { id: prospect.id }, data: { status: 'replied' } });
     }
 
