@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import NotificationBell from './NotificationBell';
+import WebActivityBell from './WebActivityBell';
 import FaviconNotifier from '@/components/admin/FaviconNotifier';
 import {
   LayoutDashboard,
@@ -204,6 +205,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           <div className="flex items-center gap-3">
             <NotificationBell />
+            <WebActivityBell />
             <Link
               href="/"
               target="_blank"

@@ -21,10 +21,14 @@ for (const line of envFile.split('\n')) {
 
 const prisma = new PrismaClient();
 const DRY_RUN = process.argv.includes('--dry-run');
-const DELAY_MS = 10_000;
 // Safety cap: run with --limit=N to override (e.g. --limit=100)
 const limitArg = process.argv.find(a => a.startsWith('--limit='));
 const SEND_LIMIT = limitArg ? parseInt(limitArg.split('=')[1]) : 50;
+
+// Random delay 40–80 s to avoid Hostinger rate-limit / suspension
+function randomDelay() {
+  return 40_000 + Math.floor(Math.random() * 40_000);
+}
 
 const EMAIL_RE = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/;
 const OWN_DOMAINS = new Set(['zimedcare.com', 'zimedcare.in']);
@@ -77,16 +81,37 @@ try {
     }
   }
 
+  // Deduplicate by resolved email address — keep only first occurrence
+  const seenEmails = new Set();
+  const dupes = [];
+  const deduped = [];
+  for (const item of queue) {
+    const to = firstEmail(item.prospect.contactEmail);
+    if (!to) continue;
+    if (seenEmails.has(to)) {
+      dupes.push({ name: item.prospect.businessName, email: to });
+    } else {
+      seenEmails.add(to);
+      deduped.push(item);
+    }
+  }
+  queue.length = 0;
+  queue.push(...deduped);
+
   console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   console.log(` Send All Remaining — ${DRY_RUN ? 'DRY RUN' : 'Live'}`);
   console.log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
+  if (dupes.length) {
+    console.log(` Duplicates skipped: ${dupes.length}`);
+    for (const d of dupes) console.log(`   ⟳ ${d.name} <${d.email}>`);
+  }
   // Apply per-run cap
   if (queue.length > SEND_LIMIT) queue.splice(SEND_LIMIT);
 
   console.log(` Emails in queue : ${queue.length} (capped at ${SEND_LIMIT} — use --limit=N to change)`);
-  console.log(` Delay           : ${DELAY_MS / 1000}s between sends`);
-  const mins = Math.ceil((queue.length * DELAY_MS) / 60000);
-  console.log(` Est. duration   : ~${mins} minutes`);
+  console.log(` Delay           : 40–80s random between sends`);
+  const estMins = Math.ceil((queue.length * 60_000) / 60000);
+  console.log(` Est. duration   : ~${estMins} minutes`);
   console.log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`);
 
   if (DRY_RUN) {
@@ -129,7 +154,9 @@ try {
     }
 
     if (i < queue.length - 1) {
-      await new Promise(r => setTimeout(r, DELAY_MS));
+      const delay = randomDelay();
+      console.log(`  ⏱  Next in ${Math.round(delay / 1000)}s…`);
+      await new Promise(r => setTimeout(r, delay));
     }
   }
 
