@@ -41,3 +41,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return updated;
   });
 }
+
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  return handle(async () => {
+    const { id } = await params;
+    const prospect = await prisma.dealerProspect.findUnique({ where: { id } });
+    if (!prospect) return notFound('Prospect not found');
+    await prisma.dealerProspect.delete({ where: { id } });
+    return { deleted: true };
+  });
+}

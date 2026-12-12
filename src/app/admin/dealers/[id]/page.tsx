@@ -8,7 +8,7 @@ import {
   CheckCircle2, Send, MessageSquare, Users, Download,
   FileText, XCircle, ExternalLink, Store, ChevronDown, ChevronUp,
   ChevronLeft, ChevronRight,
-  Sparkles, X, Bot,
+  Sparkles, X, Bot, Trash2,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
@@ -114,14 +114,17 @@ function ProspectRow({
   prospect,
   onPreview,
   onStatus,
+  onDelete,
   updating,
 }: {
   prospect: DealerProspect;
   onPreview: (p: DealerProspect, e: DealerEmail) => void;
   onStatus: (id: string, status: string) => void;
+  onDelete: (id: string) => void;
   updating: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const outreach = prospect.emails.find((e) => e.type === 'outreach');
   const s = prospect.status;
 
@@ -222,6 +225,34 @@ function ProspectRow({
               className="p-1.5 rounded-lg text-slate-500 hover:text-white transition-colors"
             >
               {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+          )}
+          {confirmDelete ? (
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] text-rose-400 font-bold">Delete?</span>
+              <button
+                type="button"
+                onClick={() => { setConfirmDelete(false); onDelete(prospect.id); }}
+                className="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 text-[10px] font-bold border border-rose-500/30 transition-colors"
+              >
+                Yes
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="px-2 py-1 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-400 text-[10px] font-bold border border-slate-600/60 transition-colors"
+              >
+                No
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="p-1.5 rounded-lg text-slate-600 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+              title="Delete prospect"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
@@ -346,6 +377,13 @@ export default function DealerCampaignPage() {
       else { setSendResult({ sent: data.sent ?? 0, failed: data.failed ?? 0 }); await load(); }
     } catch { setSendResult({ sent: 0, failed: 0, error: 'Network error — please try again' }); }
     finally { setSending(false); }
+  };
+
+  const deleteProspect = async (prospectId: string) => {
+    try {
+      await fetch(`/api/dealer/prospects/${prospectId}`, { method: 'DELETE' });
+      await load();
+    } catch { /* silent — list refreshes on next load */ }
   };
 
   const updateProspectStatus = async (prospectId: string, status: string) => {
@@ -632,6 +670,7 @@ export default function DealerCampaignPage() {
                 prospect={p}
                 onPreview={(pr, em) => setPreviewEmail({ prospect: pr, email: em })}
                 onStatus={updateProspectStatus}
+                onDelete={deleteProspect}
                 updating={updatingProspect === p.id}
               />
             ))}
