@@ -26,3 +26,13 @@ export async function PATCH(
     return prisma.bLProspect.update({ where: { id }, data });
   });
 }
+
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  return handle(async () => {
+    const { id } = await params;
+    const prospect = await prisma.bLProspect.findUnique({ where: { id } });
+    if (!prospect) return notFound('Prospect not found');
+    await prisma.bLProspect.delete({ where: { id } });
+    return { deleted: true };
+  });
+}

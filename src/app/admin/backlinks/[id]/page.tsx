@@ -9,7 +9,7 @@ import {
   CheckCircle2, PauseCircle, Archive, ExternalLink,
   ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
   Sparkles, X, Download,
-  MessageSquare, XCircle, Kanban, Upload,
+  MessageSquare, XCircle, Kanban, Upload, Trash2,
 } from 'lucide-react';
 
 interface Email {
@@ -117,15 +117,18 @@ function ProspectRow({
   onPreview,
   onStatus,
   onLinked,
+  onDelete,
   updating,
 }: {
   prospect: Prospect;
   onPreview: (p: Prospect, e: Email) => void;
   onStatus: (id: string, status: string) => void;
   onLinked: (p: Prospect) => void;
+  onDelete: (id: string) => void;
   updating: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const outreach = prospect.emails.find((e) => e.type === 'outreach' && e.sentAt != null)
     ?? prospect.emails.find((e) => e.type === 'outreach');
   const wasSent = !!outreach?.sentAt;
@@ -198,6 +201,30 @@ function ProspectRow({
           >
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
+          {confirmDelete ? (
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] text-rose-400 font-bold">Delete?</span>
+              <button
+                type="button"
+                onClick={() => { setConfirmDelete(false); onDelete(prospect.id); }}
+                className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 border border-rose-500/30 transition-colors"
+              >Yes</button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-700 hover:bg-slate-600 text-slate-300 transition-colors"
+              >No</button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              title="Delete prospect"
+              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
           {prospect.emails.length > 0 && (
             <button
               type="button"
@@ -380,6 +407,13 @@ export default function CampaignDetailPage() {
     } finally {
       setUpdatingProspect(null);
     }
+  };
+
+  const deleteProspect = async (prospectId: string) => {
+    try {
+      await fetch(`/api/bl/prospects/${prospectId}`, { method: 'DELETE' });
+      await load();
+    } catch { /* silent */ }
   };
 
   const confirmLinked = async () => {
@@ -691,6 +725,7 @@ export default function CampaignDetailPage() {
                 onPreview={(pr, em) => setPreviewEmail({ prospect: pr, email: em })}
                 onStatus={updateProspectStatus}
                 onLinked={(pr) => { setLinkedModal({ prospect: pr }); setLinkedUrlInput(''); }}
+                onDelete={deleteProspect}
                 updating={updatingProspect === p.id}
               />
             ))}
