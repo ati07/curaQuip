@@ -275,6 +275,27 @@ export default async function CityRentPage({ params }: Props) {
             </section>
           ))}
 
+          {/* Coverage Areas */}
+          {city.coverageAreas.length > 0 && (
+            <section className="bg-white border-t border-slate-100">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                <h2 className="text-lg font-black text-slate-900 mb-1">
+                  Medical Equipment Rental Delivery Across {city.name}
+                </h2>
+                <p className="text-xs text-slate-500 mb-4">
+                  We deliver, install, and service rental equipment in all major {city.name} localities.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {city.coverageAreas.map((area) => (
+                    <span key={area} className="px-3 py-1.5 rounded-full text-xs font-semibold bg-teal-50 border border-teal-100 text-teal-800">
+                      {area}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* FAQs */}
           {rentFaqs.length > 0 && (
             <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">

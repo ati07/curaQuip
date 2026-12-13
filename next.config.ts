@@ -21,6 +21,12 @@ const nextConfig: NextConfig = {
         source: '/admin(.*)',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
+      {
+        // ?type=buy / ?type=rental filtered shop views must not be indexed separately
+        source: '/shop',
+        has: [{ type: 'query', key: 'type' }],
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
     ];
   },
   // Allow access to remote image placeholder.

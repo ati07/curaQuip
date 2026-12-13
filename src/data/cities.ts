@@ -296,6 +296,56 @@ export const CITIES: CityConfig[] = [
         answer: 'Book a doorstep repair in Hyderabad at zimedcare.com/repair or by calling +91 7977336546. Our biomedical engineers cover all Hyderabad and Secunderabad localities.',
       },
     ],
+    repairFaqs: [
+      {
+        question: 'Is medical equipment repair available at home in Hyderabad?',
+        answer: 'Yes, Zimedcare offers doorstep biomedical repair across Hyderabad including Banjara Hills, Jubilee Hills, Hitech City, Kukatpally, and Secunderabad. Inspection is typically scheduled within 24 hours of booking.',
+      },
+      {
+        question: 'How much does oxygen concentrator repair cost in Hyderabad?',
+        answer: 'Oxygen concentrator repair in Hyderabad starts from ₹499 for a doorstep inspection. Sieve bed replacement and compressor repair ranges from ₹1,500 to ₹4,500. We service Philips, Nidek, Longfian, and other major brands.',
+      },
+      {
+        question: 'Which CPAP and BiPAP brands do you repair in Hyderabad?',
+        answer: 'Zimedcare repairs all major CPAP and BiPAP brands in Hyderabad including ResMed, Philips Respironics, BMC, DeVilbiss, and Fisher & Paykel. We cover motor faults, pressure calibration, humidifier leaks, and PCB failures.',
+      },
+      {
+        question: 'Can you repair a hospital bed at my home in Hyderabad?',
+        answer: 'Yes, our biomedical engineers repair electric and manual hospital beds at your home across Hyderabad — including Gachibowli, Kondapur, Madhapur, and Ameerpet. We handle motor replacement, remote control faults, side rail repairs, and frame adjustments.',
+      },
+    ],
+    rentFaqs: [
+      {
+        question: 'What is the monthly rental price for a BiPAP machine in Hyderabad?',
+        answer: 'BiPAP machine rental in Hyderabad starts from ₹1,999/month. CPAP machines are available from ₹1,299/month. Free mask fitting, device setup by a certified respiratory technician, and 24/7 support are included. Security deposit is fully refundable on return.',
+      },
+      {
+        question: 'Can I rent an oxygen concentrator in Hyderabad?',
+        answer: 'Yes, Zimedcare offers oxygen concentrator rentals in Hyderabad from ₹999/month for a 5L unit and ₹1,499/month for a 10L unit. Free home delivery and biomedical installation across Banjara Hills, Jubilee Hills, Hitech City, Kukatpally, and surrounding areas.',
+      },
+      {
+        question: 'Is hospital bed on rent available in Hyderabad?',
+        answer: 'Yes, Zimedcare provides hospital bed and electric ICU bed rentals in Hyderabad. Manual beds are available from ₹1,500/month and motorised beds from ₹3,000/month. Includes free delivery, assembly, and caregiver training across all Hyderabad localities.',
+      },
+      {
+        question: 'What areas in Hyderabad does Zimedcare deliver rental equipment to?',
+        answer: 'Zimedcare delivers medical equipment on rent across all major Hyderabad areas including Banjara Hills, Jubilee Hills, Madhapur, Hitech City, Kukatpally, Secunderabad, Ameerpet, Begumpet, Kondapur, and Gachibowli. Call +91 7977336546 to confirm same-day availability.',
+      },
+    ],
+    buyFaqs: [
+      {
+        question: 'Where can I buy an oxygen concentrator in Hyderabad?',
+        answer: 'Zimedcare sells certified oxygen concentrators in Hyderabad with free home delivery and biomedical installation. Models from Philips, DeVilbiss, Nidek, and Longfian are available. Order online at zimedcare.com or call +91 7977336546.',
+      },
+      {
+        question: 'Can I buy a CPAP machine with warranty in Hyderabad?',
+        answer: 'Yes, Zimedcare sells CPAP and BiPAP machines in Hyderabad from brands like ResMed, Philips Respironics, and BMC. Each device comes with manufacturer warranty of 1–3 years, free home delivery, and professional setup.',
+      },
+      {
+        question: 'Do you deliver hospital beds across Hyderabad?',
+        answer: 'Yes, Zimedcare delivers manual and motorised hospital beds across Hyderabad including Banjara Hills, Madhapur, Hitech City, Kondapur, and Secunderabad. Free professional assembly and caregiver instructions are included with every purchase.',
+      },
+    ],
   },
   {
     slug: 'chennai',
