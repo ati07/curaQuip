@@ -58,7 +58,7 @@ export async function generateMetadata(
   const post = await blogRepo.getBySlug(slug);
   if (!post) return { title: 'Article Not Found | Zimedcare' };
 
-  const title = post.seo?.metaTitle || `${post.title} | Zimedcare Medical Guides`;
+  const title = post.seo?.metaTitle || `${post.title} | Zimedcare Guides`;
   const description = post.seo?.metaDescription || post.excerpt;
   const canonical = post.seo?.canonicalUrl || `${SITE_URL}/blog/${post.slug}`;
   const ogImage = post.seo?.ogImage || post.featuredImage || `${SITE_URL}/og-default.png`;
@@ -72,12 +72,13 @@ export async function generateMetadata(
       description,
       type: 'article',
       url: canonical,
+      siteName: 'Zimedcare',
       images: [{ url: ogImage, alt: post.title }],
       publishedTime: post.publishedAt,
-      authors: [post.author?.name || 'Zimedcare Medical Team'],
+      authors: [post.author?.name || 'Zimedcare Team'],
       tags: post.tags,
     },
-    twitter: { card: 'summary_large_image', title, description },
+    twitter: { card: 'summary_large_image', title, description, images: [ogImage] },
   };
 }
 
@@ -120,13 +121,14 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
     dateModified: post.updatedAt ?? post.publishedAt,
     author: {
       '@type': 'Person',
-      name: post.author?.name || 'Zimedcare Medical Team',
+      name: post.author?.name || 'Zimedcare Team',
       jobTitle: post.author?.role || 'Biomedical Advisory',
     },
     publisher: {
       '@type': 'Organization',
-      name: 'Zimedcare Medical',
+      name: 'Zimedcare',
       url: SITE_URL,
+      areaServed: ['Mumbai', 'Pune', 'Lucknow'],
     },
     mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}/blog/${post.slug}` },
     keywords: post.tags?.join(', '),
@@ -154,6 +156,21 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
       }
     : null;
 
+  const howToJsonLd = post.howTo && post.howTo.step && post.howTo.step.length > 0
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'HowTo',
+        name: post.howTo.name,
+        description: post.howTo.description,
+        step: post.howTo.step.map((s, i) => ({
+          '@type': 'HowToStep',
+          position: i + 1,
+          name: s.name,
+          text: s.text,
+        })),
+      }
+    : null;
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Header />
@@ -170,6 +187,12 @@ export default async function BlogPostDetailPage({ params }: { params: Promise<{
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageJsonLd) }}
+        />
+      )}
+      {howToJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(howToJsonLd) }}
         />
       )}
 

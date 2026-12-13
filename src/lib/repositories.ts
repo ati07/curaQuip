@@ -759,7 +759,7 @@ export const customerRepo = {
 export const blogRepo = {
   async getAll(): Promise<BlogPost[]> {
     const rows = await prisma.blogPost.findMany({ orderBy: { publishedAt: 'desc' } });
-    return rows.map((r) => r.data as unknown as BlogPost);
+    return rows.map((r) => ({ ...(r.data as unknown as BlogPost), id: r.id }));
   },
 
   async create(input: Omit<BlogPost, 'id' | 'publishedAt'>): Promise<BlogPost> {
@@ -790,7 +790,7 @@ export const blogRepo = {
 
   async getBySlug(slug: string): Promise<BlogPost | null> {
     const row = await prisma.blogPost.findUnique({ where: { slug } });
-    return row ? (row.data as unknown as BlogPost) : null;
+    return row ? { ...(row.data as unknown as BlogPost), id: row.id } : null;
   },
 
   async delete(id: string): Promise<boolean> {

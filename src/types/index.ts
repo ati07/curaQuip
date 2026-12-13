@@ -379,6 +379,11 @@ export interface BlogPost {
   status: 'published' | 'draft';
   seo: SEOMetadata;
   faqs?: Array<{ question: string; answer: string }>;
+  howTo?: {
+    name: string;
+    description?: string;
+    step: Array<{ name: string; text: string }>;
+  };
 }
 
 export interface FAQItem {
