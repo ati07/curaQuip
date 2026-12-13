@@ -37,8 +37,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const sections = buildBuySections(allCategories, allProducts);
   const topNames = sections.slice(0, 3).map((s) => s.category.name).join(', ');
 
-  const title = `Buy ${topNames} & More Online | Best Price in India | Zimedcare`;
-  const description = `Buy ${topNames} and more online. Certified OEM products, free doorstep delivery & professional biomedical installation across India.`;
+  const title = `Buy ${topNames || 'Medical Equipment'} Online | ISO Certified | Zimedcare`;
+  const description = `Buy ${topNames || 'medical equipment'} online — ISO 13485 certified, OEM verified. Free doorstep delivery & biomedical installation across India. EMI available.`;
 
   return {
     title,

@@ -43,8 +43,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const city = getCityBySlug(citySlug);
   if (!city) return {};
 
-  const title = `Medical Equipment in ${city.name} — Rent, Buy & Repair | Zimedcare`;
-  const description = `Zimedcare ${city.name}: doorstep delivery of oxygen concentrators, hospital beds, CPAP/BiPAP & wheelchairs. Rent, buy or book repair in ${city.name}. Call ${city.phone}.`;
+  const title = `Medical Equipment in ${city.name} — Rent from ₹2,499/mo | Buy & Repair | Zimedcare`;
+  const description = `Rent, buy or repair medical equipment in ${city.name}. Oxygen concentrators, hospital beds, CPAP/BiPAP & wheelchairs from ₹2,499/mo. 2-hour delivery. Call ${city.phone}.`;
 
   return {
     title,

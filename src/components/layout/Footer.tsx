@@ -21,7 +21,7 @@ import { COMPANY, WORKSHOP_LOCATIONS } from '@/lib/company';
 import { CITIES } from '@/data/cities';
 import { useToast } from '@/context/ToastContext';
 import { CategoryService } from '@/services';
-import { gaEvent } from '@/lib/analytics';
+import { gaEvent, logCallClick } from '@/lib/analytics';
 import type { Category } from '@/types';
 
 export default function Footer() {
@@ -290,6 +290,7 @@ export default function Footer() {
                 <p className="text-xs text-slate-400 leading-relaxed">{loc.address}</p>
                 <a
                   href={`tel:${loc.phone.replace(/[^0-9+]/g, '')}`}
+                  onClick={() => logCallClick('footer')}
                   className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-teal-400 transition-colors"
                 >
                   <Phone className="w-3 h-3" /> {loc.phone}

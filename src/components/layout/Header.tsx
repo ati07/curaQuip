@@ -27,6 +27,7 @@ import { Product, Category } from '@/types';
 import { ProductService, CategoryService } from '@/services';
 import { useSettings } from '@/context/SettingsContext';
 import CartDrawer from '@/components/cart/CartDrawer';
+import { logCallClick } from '@/lib/analytics';
 
 export default function Header() {
   const router = useRouter();
@@ -507,6 +508,7 @@ export default function Header() {
               {settings?.emergencyPhone && (
                 <a
                   href={`tel:${settings.emergencyPhone}`}
+                  onClick={() => logCallClick('header')}
                   className="ml-auto hidden xl:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-teal-800 hover:text-teal-900 whitespace-nowrap"
                 >
                   <Phone className="w-3.5 h-3.5" /> {settings.emergencyPhone}

@@ -51,8 +51,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const sections = buildRentSections(allCategories, allProducts);
   const topNames = sections.slice(0, 4).map((s) => s.category.name).join(', ');
 
-  const title = `Rent Medical Equipment in ${city.name} — ${sections.slice(0, 2).map((s) => s.category.name).join(', ')} & More | Zimedcare`;
-  const description = `${topNames} on rent in ${city.name}. Daily, weekly & monthly plans. Free doorstep delivery & biomedical setup. Call ${city.phone}.`;
+  const title = `Rent Medical Equipment in ${city.name} — From ₹2,499/mo | Zimedcare`;
+  const description = `${topNames || 'Oxygen concentrators, hospital beds, CPAP/BiPAP'} on rent in ${city.name} from ₹2,499/mo. Same-day delivery, 7-stage sterilization, no long-term lock-in. Call ${city.phone}.`;
 
   return {
     title,
