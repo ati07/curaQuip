@@ -174,13 +174,13 @@ export default async function CityRentPage({ params }: Props) {
                 <span className="text-slate-200 font-semibold">Rent</span>
               </div>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight max-w-3xl">
-                Rent Medical Equipment in {city.name} —{' '}
-                <span className="text-teal-400">Free Delivery &amp; Setup</span>
+                Rent {city.popularEquipment.slice(0, 2).join(' & ')} &amp; More in {city.name} —{' '}
+                <span className="text-teal-400">From ₹999/mo</span>
               </h1>
               <p className="mt-4 text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
                 {sections.slice(0, 5).map((s) => s.category.name).join(', ')}
                 {sections.length > 5 ? ` and ${sections.length - 5} more` : ''} on rent in {city.name}.
-                Daily, weekly &amp; monthly plans with free biomedical installation.
+                Same-day delivery, 7-stage sterilization, no long-term lock-in.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <TrackedLink
