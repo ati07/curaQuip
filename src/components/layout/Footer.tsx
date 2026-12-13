@@ -338,7 +338,7 @@ export default function Footer() {
               <span>Payments secured by <span className="font-semibold text-blue-400">Razorpay</span></span>
             </span>
             <span>•</span>
-            <Link href="/admin" className="font-bold text-slate-400 hover:text-white">
+            <Link href="/admin" rel="nofollow" className="font-bold text-slate-400 hover:text-white">
               Admin Portal
             </Link>
           </div>

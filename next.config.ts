@@ -15,7 +15,13 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: false,
   },
   async headers() {
-    return [{ source: '/(.*)', headers: securityHeaders }];
+    return [
+      { source: '/(.*)', headers: securityHeaders },
+      {
+        source: '/admin(.*)',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+    ];
   },
   // Allow access to remote image placeholder.
   images: {
