@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { RepairRequest, RepairPriority, RepairStatus, RepairTrackingInfo } from '@/types';
-import { RepairService, ProductService } from '@/services';
+import { RepairService } from '@/services';
 import { gaEvent, logWaClick } from '@/lib/analytics';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -29,18 +29,13 @@ import {
   MessageCircle,
 } from 'lucide-react';
 
-function RepairContent() {
-  const searchParams = useSearchParams();
+function RepairContent({ initialBrands = [] }: { initialBrands?: string[] }) {
   const router = useRouter();
-  const preSelectedCategory = searchParams.get('category');
-  const initialTab = searchParams.get('tab') === 'track' ? 'track' : 'book';
 
   const { user } = useAuth();
   const { showToast } = useToast();
 
-  const [loading, setLoading] = useState(true);
-
-  const [activeTab, setActiveTab] = useState<'book' | 'track'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'book' | 'track'>('book');
 
   const [equipmentType, setEquipmentType] = useState('Oxygen Concentrator (5L / 10L)');
   const [brand, setBrand] = useState('');
@@ -61,22 +56,13 @@ function RepairContent() {
   const [trackError, setTrackError] = useState('');
   const [searchingTicket, setSearchingTicket] = useState(false);
 
-  const [brands, setBrands] = useState<string[]>([]);
+  const [brands] = useState<string[]>(initialBrands);
 
   useEffect(() => {
-    async function load() {
-      setLoading(true);
-      if (preSelectedCategory) setEquipmentType(preSelectedCategory);
-      const [defaultReq, brandsData] = await Promise.all([
-        RepairService.getByTicket('REP-2026-4821'),
-        ProductService.getBrands(),
-      ]);
-      if (defaultReq) setTrackedRequest(defaultReq);
-      setBrands(brandsData);
-      setLoading(false);
-    }
-    load();
-  }, [preSelectedCategory]);
+    RepairService.getByTicket('REP-2026-4821').then((req) => {
+      if (req) setTrackedRequest(req);
+    });
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -745,6 +731,6 @@ function RepairContent() {
   );
 }
 
-export default function RepairPageClient() {
-  return <RepairContent />;
+export default function RepairPageClient({ initialBrands = [] }: { initialBrands?: string[] }) {
+  return <RepairContent initialBrands={initialBrands} />;
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
 import { SITE_URL } from '@/app/sitemap';
+import { productRepo } from '@/lib/repositories';
 import RepairPageClient from '@/components/repair/RepairPageClient';
 
 export const metadata: Metadata = {
@@ -78,23 +78,14 @@ const breadcrumbJsonLd = {
   ],
 };
 
-export default function RepairPage() {
+export default async function RepairPage() {
+  const brands = await productRepo.getBrands().catch(() => []);
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      <Suspense
-        fallback={
-          <div className="min-h-screen bg-slate-50 flex flex-col">
-            <div className="flex-1 flex flex-col items-center justify-center gap-2">
-              <h1 className="text-teal-800 font-bold text-sm">Medical Equipment Repair &amp; Calibration Services</h1>
-              <span className="text-slate-500 text-xs">Loading biomedical repair center…</span>
-            </div>
-          </div>
-        }
-      >
-        <RepairPageClient />
-      </Suspense>
+      <RepairPageClient initialBrands={brands} />
     </>
   );
 }
