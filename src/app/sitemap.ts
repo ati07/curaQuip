@@ -74,6 +74,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.75,
   }));
 
+  const buyCategoryRoutes = categories
+    .filter((c) => c.isActive && c.slug)
+    .map((c) => ({
+      url: `${SITE_URL}/buy/${c.slug}`,
+      lastModified: now,
+      changeFrequency: 'weekly' as const,
+      priority: 0.85,
+    }));
+
   const cityRoutes = CITIES.flatMap((c) => [
     { url: `${SITE_URL}/location/${c.slug}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 },
     { url: `${SITE_URL}/location/${c.slug}/rent`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.6 },
@@ -93,5 +102,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ])
   );
 
-  return [...staticRoutes, ...productRoutes, ...categoryRoutes, ...blogRoutes, ...brandRepairRoutes, ...cityRoutes, ...cityCategoryRoutes];
+  return [...staticRoutes, ...productRoutes, ...categoryRoutes, ...buyCategoryRoutes, ...blogRoutes, ...brandRepairRoutes, ...cityRoutes, ...cityCategoryRoutes];
 }
