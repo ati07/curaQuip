@@ -1,13 +1,12 @@
 /**
- * Server-only transactional email. Uses the Resend REST API when
- * RESEND_API_KEY is configured (no SDK dependency — plain fetch, mirroring the
- * Razorpay helper). In development without a key, the message is logged to the
+ * Server-only transactional email via the Hostinger Mail API.
+ * In development without credentials, the message is logged to the
  * server console so auth flows work end-to-end without a provider.
  */
 import 'server-only';
 import type { Order, RepairRequest, CallbackRequest } from '@/types';
 
-const RESEND_ENDPOINT = 'https://api.resend.com/emails';
+const HOSTINGER_API = 'https://api.mail.hostinger.com/api/v1/mailboxes';
 
 interface SendEmailInput {
   to: string | string[];
@@ -28,25 +27,30 @@ export function siteUrl(): string {
 }
 
 export async function sendEmail({ to, subject, html, text }: SendEmailInput): Promise<void> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM || 'Zimedcare <onboarding@resend.dev>';
+  const token = process.env.HOSTINGER_SMTP_PASSWORD;
+  const mailboxId = process.env.HOSTINGER_MAILBOX_ID;
+  const displayName = process.env.OUTREACH_FROM_NAME || 'Zimedcare';
 
-  if (!apiKey) {
+  if (!token || !mailboxId) {
     // Dev fallback — surface the message (and any embedded link) in the logs.
     console.warn(
-      `[email] RESEND_API_KEY not set — email not sent.\n  to: ${to}\n  subject: ${subject}\n  ${text ?? html}`
+      `[email] HOSTINGER_SMTP_PASSWORD or HOSTINGER_MAILBOX_ID not set — email not sent.\n  to: ${to}\n  subject: ${subject}\n  ${text ?? html}`
     );
     return;
   }
 
-  const res = await fetch(RESEND_ENDPOINT, {
+  const recipients = Array.isArray(to) ? to : [to];
+
+  const res = await fetch(`${HOSTINGER_API}/${mailboxId}/send`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ from, to, subject, html, text }),
+    body: JSON.stringify({ to: recipients, displayName, subject, html, text }),
   });
+
+  if (res.status === 204) return;
 
   if (!res.ok) {
     const detail = await res.text().catch(() => '');

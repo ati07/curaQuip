@@ -266,11 +266,11 @@ Write a short, plain-English health report (3–5 sentences).
 }
 
 const ADMIN_EMAIL = 'atiurrahman.ansari@gmail.com';
-const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 
 async function sendAlertEmail(summary: string, checks: Check[], metrics: PipelineMetrics): Promise<void> {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return;
+  const token = process.env.HOSTINGER_SMTP_PASSWORD;
+  const mailboxId = process.env.HOSTINGER_MAILBOX_ID;
+  if (!token || !mailboxId) return;
 
   const issues = checks.filter((c) => c.status !== 'ok');
   const hasErrors = checks.some((c) => c.status === 'error');
@@ -305,14 +305,10 @@ View pipeline: https://www.zimedcare.com/admin/backlinks/agent`;
 
   const html = `<pre style="font-family:Georgia,serif;font-size:14px;line-height:1.8;white-space:pre-wrap;max-width:680px;">${body}</pre>`;
 
-  const from = process.env.OUTREACH_FROM_EMAIL
-    ? `Zimedcare Monitor <${process.env.OUTREACH_FROM_EMAIL}>`
-    : 'Zimedcare Monitor <info@zimedcare.com>';
-
-  await fetch(RESEND_ENDPOINT, {
+  await fetch(`https://api.mail.hostinger.com/api/v1/mailboxes/${mailboxId}/send`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: ADMIN_EMAIL, subject, html, text: body }),
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to: [ADMIN_EMAIL], displayName: 'Zimedcare Monitor', subject, html, text: body }),
   });
 }
 
