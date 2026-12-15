@@ -52,9 +52,7 @@ const CHART_COLORS = ['#2dd4bf', '#f59e0b', '#f43f5e', '#a78bfa', '#60a5fa', '#3
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
 function fmtRupee(n: number): string {
-  if (n >= 100000) return `₹${(n / 100000).toFixed(1)}L`;
-  if (n >= 1000)   return `₹${(n / 1000).toFixed(1)}K`;
-  return `₹${n}`;
+  return `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 }
 
 function pct(curr: number, prev: number): number | null {
@@ -90,7 +88,7 @@ function KpiCard({ label, value, prev, icon: Icon, color, sub }: {
   icon: React.ElementType; color: string; sub?: string;
 }) {
   return (
-    <div className="bg-slate-800/40 border border-slate-700 rounded-2xl p-5 space-y-2">
+    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-2">
       <div className="flex items-center justify-between">
         <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">{label}</span>
         <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${color}`}>
@@ -139,7 +137,7 @@ function SectionWrap({ title, icon: Icon, iconColor, children }: {
   title: string; icon: React.ElementType; iconColor: string; children: React.ReactNode;
 }) {
   return (
-    <div className="bg-slate-800/40 border border-slate-700 rounded-2xl p-6 space-y-6">
+    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 space-y-6">
       <div className="flex items-center gap-3">
         <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${iconColor}`}>
           <Icon className="w-4 h-4" />
@@ -178,7 +176,7 @@ function RevenueCompareChart({ data, prevLabel, currLabel }: {
     <ResponsiveContainer width="100%" height={200}>
       <BarChart data={data} margin={{ top: 4, right: 8, bottom: 4, left: 0 }}>
         <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} />
-        <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(v) => fmtRupee(v)} width={52} />
+        <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(v: number) => v >= 100000 ? `₹${(v/100000).toFixed(1)}L` : v >= 1000 ? `₹${(v/1000).toFixed(0)}K` : `₹${v}`} width={52} />
         <ReTooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
         <Legend wrapperStyle={{ fontSize: 11, color: '#94a3b8' }} />
         <Bar dataKey="current" name={currLabel} fill="#2dd4bf" radius={[4, 4, 0, 0]} />
@@ -356,7 +354,7 @@ export default function ReportsPage() {
 
       {/* Custom date range bar */}
       {period === 'custom' && (
-        <div className="flex flex-wrap items-center gap-3 bg-slate-800/40 border border-slate-700 rounded-2xl px-5 py-4">
+        <div className="flex flex-wrap items-center gap-3 bg-slate-950 border border-slate-800 rounded-2xl px-5 py-4">
           <Calendar className="w-4 h-4 text-violet-400 shrink-0" />
           <input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} max={customEnd || undefined}
             className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-violet-500" />
@@ -400,7 +398,7 @@ export default function ReportsPage() {
           </div>
 
           {/* Revenue comparison chart */}
-          <div className="bg-slate-800/40 border border-slate-700 rounded-2xl p-6">
+          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6">
             <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-4">Revenue Comparison</div>
             <RevenueCompareChart data={revCompare} currLabel={data.period.label} prevLabel={data.period.prevLabel} />
           </div>
