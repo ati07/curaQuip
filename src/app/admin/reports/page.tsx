@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis,
   Tooltip as ReTooltip, Legend, ResponsiveContainer,
@@ -224,7 +224,7 @@ function HBarChart({ data, color }: { data: TallyItem[]; color: string }) {
 
 // ── Export helpers ─────────────────────────────────────────────────────────────
 
-function buildExportUrl(period: Period, anchor: string, customStart: string, customEnd: string): string {
+function buildExportUrl(period: Period, anchor: string, customStart: string, customEnd: string, path = '/api/reports/export'): string {
   const p = new URLSearchParams({ period });
   if (period === 'custom') {
     p.set('start', customStart);
@@ -232,37 +232,7 @@ function buildExportUrl(period: Period, anchor: string, customStart: string, cus
   } else {
     p.set('anchor', anchor);
   }
-  return `/api/reports/export?${p.toString()}`;
-}
-
-async function exportPDF(ref: React.RefObject<HTMLDivElement | null>, label: string) {
-  const { default: html2canvas } = await import('html2canvas');
-  const { jsPDF } = await import('jspdf');
-
-  if (!ref.current) return;
-  const canvas = await html2canvas(ref.current, {
-    backgroundColor: '#0f172a',
-    scale: 1.5,
-    useCORS: true,
-    logging: false,
-  });
-
-  const imgData = canvas.toDataURL('image/png');
-  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const pageW = pdf.internal.pageSize.getWidth();
-  const pageH = pdf.internal.pageSize.getHeight();
-  const imgW  = pageW;
-  const imgH  = (canvas.height * imgW) / canvas.width;
-
-  let yPos = 0;
-  while (yPos < imgH) {
-    if (yPos > 0) pdf.addPage();
-    pdf.addImage(imgData, 'PNG', 0, -yPos, imgW, imgH);
-    yPos += pageH;
-  }
-
-  const filename = `zimedcare-report-${label.replace(/\s/g, '-').replace(/[^a-zA-Z0-9\-]/g, '')}.pdf`;
-  pdf.save(filename);
+  return `${path}?${p.toString()}`;
 }
 
 // ── Page ───────────────────────────────────────────────────────────────────────
@@ -276,8 +246,6 @@ export default function ReportsPage() {
   const [loading, setLoading]         = useState(true);
   const [error, setError]             = useState('');
   const [exportOpen, setExportOpen]   = useState(false);
-  const [pdfBusy, setPdfBusy]         = useState(false);
-  const printRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async (p: Period = period) => {
     if (p === 'custom' && (!customStart || !customEnd)) return;
@@ -310,13 +278,6 @@ export default function ReportsPage() {
   const applyCustom = () => {
     if (!customStart || !customEnd || customEnd < customStart) return;
     load('custom');
-  };
-
-  const handlePDF = async () => {
-    if (!data) return;
-    setPdfBusy(true);
-    try { await exportPDF(printRef, data.period.label); }
-    finally { setPdfBusy(false); setExportOpen(false); }
   };
 
   // Revenue compare chart data
@@ -378,14 +339,15 @@ export default function ReportsPage() {
                 >
                   <FileSpreadsheet className="w-4 h-4 text-emerald-400" /> Export Excel
                 </a>
-                <button
-                  onClick={handlePDF}
-                  disabled={pdfBusy}
-                  className="w-full flex items-center gap-2.5 px-4 py-3 text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition-colors disabled:opacity-50"
+                <a
+                  href={buildExportUrl(period, anchor, customStart, customEnd, '/admin/reports/print')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setExportOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-3 text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
                 >
-                  <FileText className="w-4 h-4 text-rose-400" />
-                  {pdfBusy ? 'Generating…' : 'Export PDF'}
-                </button>
+                  <FileText className="w-4 h-4 text-rose-400" /> Export PDF
+                </a>
               </div>
             )}
           </div>
@@ -420,7 +382,7 @@ export default function ReportsPage() {
       )}
 
       {data && (
-        <div ref={printRef} className="space-y-6">
+        <div className="space-y-6">
           {/* Summary cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <KpiCard label="Total Revenue" value={fmtRupee(data.summary.totalRevenue)}
