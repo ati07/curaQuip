@@ -51,7 +51,7 @@ const NAV_GROUPS: {
       { href: '/admin/orders', label: 'Sales', icon: ShoppingBag },
       { href: '/admin/rentals', label: 'Rental Operations', icon: Sparkles },
       { href: '/admin/repairs', label: 'Repairs & Servicing', icon: Wrench },
-      { href: '/admin/inventory', label: 'Fleet & Sterilization', icon: Layers },
+      { href: '/admin/reports', label: 'Reports', icon: FileBarChart2 },
     ],
   },
   {
@@ -85,7 +85,6 @@ const NAV_GROUPS: {
       { href: '/admin/gbp-agent', label: 'GBP AI Agent', icon: Bot },
       { href: '/admin/backlinks', label: 'Backlink Builder', icon: Link2 },
       { href: '/admin/dealers', label: 'Dealer Campaign', icon: Store },
-      { href: '/admin/reports', label: 'Reports', icon: FileBarChart2 },
     ],
   },
   {
