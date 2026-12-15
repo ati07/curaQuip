@@ -35,8 +35,9 @@ export async function GET(req: Request) {
     ]);
 
     // ── Sales ─────────────────────────────────────────────────────────────────
-    const od  = orders.map((o) => o.data as Rec);
-    const pod = prevOrders.map((o) => o.data as Rec);
+    // Normalize: older orders only store `total`, not `totalAmount`
+    const od  = orders.map((o) => { const d = o.data as Rec; return { ...d, totalAmount: d.totalAmount ?? d.total }; });
+    const pod = prevOrders.map((o) => { const d = o.data as Rec; return { ...d, totalAmount: d.totalAmount ?? d.total }; });
 
     const salesRevenue   = revenueWherePaid(od, 'paymentStatus', 'totalAmount');
     const salesPaidCount = countPaid(od, 'paymentStatus');
