@@ -755,3 +755,496 @@ Both well within the 1,000 free monthly credits.
 ---
 
 *Last updated: December 2026*
+
+
+
+# FEATURE: AI-POWERED BACKLINK RESEARCH AGENT
+## Extend Existing Daily Backlink Campaign
+
+Act as a Senior Full-Stack Engineer, AI Automation Architect, SEO Strategist, and Database Designer.
+
+I already have an existing Backlink Campaign feature running daily in this project.
+
+I want to upgrade the existing system into an intelligent **Backlink Research Agent**.
+
+IMPORTANT: Do NOT create a separate backlink application, duplicate the existing campaign, or replace working functionality. Extend the current implementation using its existing architecture and conventions.
+
+---
+
+# PHASE 1: REPOSITORY AUDIT (MANDATORY)
+
+Before writing code, inspect the entire existing backlink campaign implementation.
+
+Identify:
+
+1. Current frontend pages, components, and navigation.
+2. Backend APIs, services, and business logic.
+3. Existing database schema and relationships.
+4. Current daily scheduler, cron jobs, and execution mechanism.
+5. Existing AI integrations, models, and prompts.
+6. Existing prospect discovery and backlink campaign workflows.
+7. Existing Excel/CSV export functionality.
+8. Authentication, authorization, and campaign permissions.
+9. Existing logs, error handling, and retry mechanisms.
+10. Deployment environment and scheduled execution limitations.
+
+Trace the complete lifecycle:
+
+Daily Scheduler → Research → AI Processing → Prospect Storage → Campaign UI → Export.
+
+Identify which existing components can be extended and which new components are necessary.
+
+Do not assume any technology, database, framework, or provider. Read the actual repository.
+
+**First deliver an implementation assessment containing:**
+- Existing architecture.
+- Current campaign workflow.
+- Reusable components.
+- Database changes required.
+- Missing functionality.
+- Risks to existing functionality.
+- Proposed implementation plan.
+
+Do not start implementation until this assessment is complete.
+
+---
+
+# PHASE 2: BACKLINK RESEARCH AGENT
+
+Extend the existing daily campaign with an intelligent prospect discovery and verification pipeline.
+
+## A. Daily discovery
+
+Discover exactly 30 opportunities per daily run.
+
+Target website:
+
+https://www.zimedcare.com/
+
+Business: Zimedcare / Madina Medical Services.
+
+Primary geography: India.
+
+Relevant categories:
+- Medical equipment.
+- Oxygen concentrators.
+- CPAP and BiPAP.
+- Portable ventilators.
+- Hospital beds.
+- Home healthcare.
+- Respiratory care.
+- Medical equipment repair.
+- Medical equipment rental.
+
+International opportunities are allowed when relevant.
+
+## B. Discovery distribution
+
+Target distribution:
+
+- 8–12 new domains.
+- 10–14 re-verified or adjacent opportunities.
+- 6–8 emerging/verification-required opportunities.
+
+Rotate geographical research:
+India, Japan, South Korea, Taiwan, Southeast Asia, Europe, LATAM, CIS, Africa, education/edtech, and creator communities.
+
+Prioritize India and healthcare-relevant opportunities.
+
+Never falsely classify a domain as new when historical records are unavailable.
+
+## C. Publishing requirements
+
+The primary target is websites that allow:
+
+1. Free account registration.
+2. Independent article creation.
+3. Immediate public publication.
+4. No mandatory editor approval.
+5. Contextual external links inside articles.
+6. Publicly accessible article URLs.
+
+Classification:
+
+- YES: Immediate self-publishing independently verified.
+- VERIFY: One or more publishing requirements remain unconfirmed.
+- NO: Fails a mandatory requirement.
+
+Only YES opportunities qualify as confirmed instant publishing opportunities.
+
+## D. Strict exclusions
+
+Never recommend:
+
+Medium, Substack, Beehiiv, Differ, Dev.to, Hashnode, LinkedIn Pulse, Quora, Tumblr, Blogger, WordPress.com, HubPages, EzineArticles, HackerNoon, Publish0x, NewsBreak Contributor, moderated VC.ru, paid guest-post marketplaces, generic directory clones, comments, profile backlinks, forum signatures, or social bookmarking spam.
+
+Also reject editorial submission queues and paid link insertion services.
+
+Maintain an editable exclusion list in the existing admin/settings architecture if available.
+
+---
+
+# PHASE 3: VERIFICATION ENGINE
+
+Implement a structured verification pipeline.
+
+For each prospect, collect:
+
+- Domain and website URL.
+- Registration URL.
+- Registration availability.
+- Free publishing availability.
+- Article publishing permissions.
+- Mandatory editorial approval status.
+- Immediate publication status.
+- Public article accessibility.
+- Contextual external link permission.
+- Search engine indexability evidence.
+- Website content quality.
+- Topical relevance.
+- Evidence URLs.
+- Last verification date.
+
+Important:
+
+Do not claim a website is verified merely because an AI model says it supports publishing.
+
+Use available browser/search integrations to gather evidence.
+
+Distinguish between:
+- Verified directly.
+- Verified through reliable documentation.
+- AI-inferred.
+- Not verified.
+
+Never automatically create accounts or publish content without explicit authorization.
+
+Never claim that an article is indexed just because it is publicly accessible.
+
+---
+
+# PHASE 4: QUALITY SCORING
+
+Create a transparent 100-point scoring engine.
+
+| Criterion | Weight |
+|---|---:|
+| Topical relevance | 25 |
+| Website quality | 20 |
+| Organic traffic evidence | 15 |
+| Contextual backlink opportunity | 15 |
+| Indexability | 10 |
+| Publishing accessibility | 10 |
+| Geographic relevance | 5 |
+| Total | 100 |
+
+Metrics:
+
+- Moz DA.
+- Ahrefs DR.
+- Similarweb monthly visits.
+- Semrush organic traffic.
+
+Never fabricate metrics.
+
+When unavailable, store and display "Not published".
+
+Every metric must include its provider, measurement date/month, and evidence URL.
+
+Track link attributes:
+- Dofollow.
+- Nofollow.
+- Sponsored.
+- UGC.
+- Unknown.
+
+Do not assume dofollow status without verification.
+
+Flag:
+- Link farms.
+- Spam websites.
+- Suspicious outbound links.
+- Irrelevant content.
+- Repurposed expired domains.
+- Suspicious traffic.
+- Noindex articles or sections.
+
+---
+
+# PHASE 5: DUPLICATE DETECTION & HISTORY
+
+Extend the existing database.
+
+Prevent duplicate opportunities across daily campaigns.
+
+Use normalized domains for duplicate detection.
+
+Account for:
+- www/non-www.
+- HTTP/HTTPS.
+- Trailing slashes.
+- Subdomains.
+- Language editions.
+- Different publishing communities.
+
+Do not automatically merge genuinely independent publishing properties.
+
+Maintain historical records:
+
+- First discovered date.
+- Last discovered date.
+- Last verification date.
+- Original discovery source.
+- Verification status.
+- Quality score.
+- Account creation status.
+- Publication status.
+- Published article URL.
+- Backlink destination.
+- Link attribute.
+- Campaign association.
+- Notes and rejection reason.
+
+Support prospect lifecycle:
+
+DISCOVERED → VERIFY → VERIFIED → APPROVED → ACCOUNT CREATED → ARTICLE PUBLISHED → BACKLINK CHECKED → COMPLETED.
+
+Also support REJECTED and FAILED statuses.
+
+Preserve existing campaign data and relationships.
+
+---
+
+# PHASE 6: DAILY AUTOMATION
+
+Integrate with the existing daily scheduler.
+
+Do not create duplicate cron jobs.
+
+Daily workflow:
+
+1. Start the existing campaign scheduler.
+2. Load historical prospects.
+3. Generate research queries based on geographical rotation.
+4. Discover candidate domains.
+5. Normalize domains and remove duplicates.
+6. Check exclusion lists.
+7. Verify publishing requirements.
+8. Collect available SEO metrics.
+9. Evaluate quality and relevance.
+10. Calculate quality scores.
+11. Select exactly 30 report rows.
+12. Save results and evidence.
+13. Generate Excel report.
+14. Record campaign execution status.
+15. Display results in the existing dashboard.
+
+If fewer than 30 confirmed opportunities exist, use VERIFY-only prospects to complete the 30 rows.
+
+Never fabricate opportunities to satisfy the quota.
+
+Add:
+- Execution locking.
+- Retry handling.
+- API rate-limit handling.
+- Failure recovery.
+- Idempotency.
+- Execution logs.
+- Manual rerun support.
+
+Do not run overlapping daily campaigns.
+
+---
+
+# PHASE 7: EXCEL EXPORT
+
+Extend the existing export functionality.
+
+Generate a downloadable Excel workbook for every daily campaign.
+
+Required columns:
+
+1. #
+2. Domain
+3. Signup URL
+4. Instant? (YES/VERIFY)
+5. Free?
+6. Zimedcare niche fit
+7. Language
+8. Moz DA / Ahrefs DR
+9. Estimated monthly visits
+10. Metric source and month
+11. New / Re-verified / Verify-only
+12. Contextual link availability
+13. Risk
+14. Quality score /100
+15. Do today?
+16. Evidence URL
+17. Verification date
+18. Publication status
+19. Notes
+
+Create these worksheets:
+
+1. Daily Prospects (exactly 30 rows).
+2. Top 5 Opportunities.
+3. Five Rejected Prospects.
+4. Verification & Evidence.
+5. Historical Summary.
+
+Keep the original data available even if a later campaign fails.
+
+Use the project's existing Excel library if one exists.
+
+---
+
+# PHASE 8: DASHBOARD ENHANCEMENTS
+
+Extend the current Backlink Campaign UI.
+
+Do not redesign the entire application.
+
+Add or enhance:
+
+### Campaign Overview
+- Daily discovery count.
+- Confirmed instant publishing.
+- Verify-only prospects.
+- New domains.
+- Re-verified domains.
+- Average quality score.
+- Approved opportunities.
+- Published articles.
+- Verified backlinks.
+
+### Prospect Management
+- Search by domain.
+- Filter by verification status.
+- Filter by country/language.
+- Filter by quality score.
+- Filter by publishing availability.
+- Filter by new/repeated prospects.
+- Sort by relevance and score.
+- View evidence.
+- View historical activity.
+
+### Prospect Details
+Show:
+- Website information.
+- Publishing verification.
+- SEO metrics and sources.
+- Quality score breakdown.
+- Risks.
+- Suggested article topic.
+- Suggested landing page.
+- Recommended anchor text.
+- Publication history.
+
+### Actions
+- Approve prospect.
+- Reject prospect.
+- Mark account created.
+- Mark article published.
+- Record article URL.
+- Verify backlink.
+- Export campaign.
+- Manually rerun discovery.
+
+All actions must persist to the database.
+
+---
+
+# PHASE 9: ARTICLE RECOMMENDATIONS
+
+For the five best daily prospects, generate unique article suggestions.
+
+Potential subjects:
+
+- How to Choose an Oxygen Concentrator for Home Use.
+- Oxygen Concentrator Repair vs Replacement.
+- CPAP vs BiPAP.
+- Hospital Bed Rental vs Buying.
+- Home Healthcare Equipment.
+- Respiratory Equipment Maintenance.
+- Medical Equipment Safety.
+
+For each suggestion, provide:
+
+- Article title.
+- Search intent.
+- Target audience.
+- Relevant Zimedcare landing page.
+- Natural anchor text.
+- Suggested contextual link placement.
+
+Avoid duplicate content, keyword stuffing, and unsupported medical claims.
+
+Do not automatically publish articles.
+
+---
+
+# PHASE 10: TESTING & DELIVERY
+
+Implement automated tests for:
+
+1. Domain normalization.
+2. Duplicate detection.
+3. Exclusion filtering.
+4. Verification status.
+5. Quality scoring.
+6. Exactly 30 report rows.
+7. Historical data preservation.
+8. Daily execution locking.
+9. Retry and failure handling.
+10. Excel generation.
+11. Campaign permissions.
+12. Existing campaign regression.
+
+Ensure:
+- Existing daily campaign continues working.
+- No duplicate scheduler is introduced.
+- Existing records are not deleted or overwritten.
+- Failed research does not corrupt campaign data.
+- Missing metrics remain null/Not published.
+- Every report row has a traceable source or explicit verification limitation.
+
+---
+
+# IMPLEMENTATION RULES
+
+1. Follow the existing project's architecture and coding conventions.
+2. Use PRD → Architecture/ADR → Implementation phases.
+3. Keep changes modular and production-ready.
+4. Avoid unnecessary rewrites.
+5. Do not introduce a second database or scheduler.
+6. Reuse existing AI integrations wherever possible.
+7. Do not hardcode API keys.
+8. Add environment variables only when necessary and document them.
+9. Implement proper logging and error handling.
+10. Do not use mock data in production.
+11. Do not claim features are complete without testing them.
+12. Preserve existing functionality and campaign history.
+
+If an external API or paid SEO provider is unavailable, implement graceful fallbacks and mark missing information honestly.
+
+## REQUIRED DELIVERY
+
+Before implementation, provide the repository audit and phased implementation plan.
+
+After approval, implement each phase incrementally.
+
+At completion, provide:
+
+- Files created and modified.
+- Database migrations.
+- API endpoints.
+- Scheduler changes.
+- UI changes.
+- New environment variables.
+- Test results.
+- Deployment instructions.
+- Remaining limitations.
+
+**FINAL OBJECTIVE**
+
+Transform my existing daily backlink campaign into a reliable, evidence-driven Zimedcare Backlink Research Agent without rebuilding or disrupting the existing system.

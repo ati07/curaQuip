@@ -2,9 +2,19 @@ import * as cheerio from 'cheerio';
 
 const EMAIL_RE = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
 const JUNK_DOMAINS = new Set(['sentry.io', 'wixpress.com', 'example.com', 'yourdomain.com', 'domain.com', 'email.com']);
-// Image/media file extensions that appear after @ in responsive image filenames (e.g. image@2x.jpg, photo@mobile.avif)
 const FILE_EXTS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'bmp', 'ico', 'tiff', 'pdf', 'zip', 'mp4', 'mp3', 'woff', 'woff2']);
-const CONTACT_PATHS = ['/contact', '/contact-us', '/about', '/about-us', '/team', '/reach-us', '/get-in-touch', '/write-for-us'];
+
+// Ordered by likelihood of containing an editorial contact email
+const CONTACT_PATHS = [
+  '/write-for-us', '/write-for-us/', '/writeforus',
+  '/guest-post', '/guest-post/', '/guest-posts',
+  '/contribute', '/contribute/', '/contributors',
+  '/submit', '/submit/', '/submissions',
+  '/contact', '/contact-us', '/contact/',
+  '/about', '/about-us', '/about/',
+  '/team', '/reach-us', '/get-in-touch',
+  '/pitch', '/advertise', '/authors',
+];
 
 function cleanEmails(raw: string[]): string[] {
   return [...new Set(
@@ -32,8 +42,9 @@ async function fetchHtml(url: string, timeoutMs = 8000): Promise<string | null> 
     const res = await fetch(url, {
       signal: ctrl.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)',
-        'Accept': 'text/html',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml',
+        'Accept-Language': 'en-US,en;q=0.9',
       },
     });
     clearTimeout(timer);
@@ -46,23 +57,55 @@ async function fetchHtml(url: string, timeoutMs = 8000): Promise<string | null> 
   }
 }
 
+// Decode Cloudflare email protection: data-cfemail attribute contains a hex-encoded email
+function decodeCloudflareEmail(encoded: string): string | null {
+  try {
+    const r = parseInt(encoded.slice(0, 2), 16);
+    let email = '';
+    for (let i = 2; i < encoded.length; i += 2) {
+      email += String.fromCharCode(parseInt(encoded.slice(i, i + 2), 16) ^ r);
+    }
+    return email.includes('@') ? email : null;
+  } catch {
+    return null;
+  }
+}
+
 function extractEmails(html: string): string[] {
   const $ = cheerio.load(html);
-  // Remove script/style noise before scanning
   $('script, style, noscript').remove();
+
+  const found: string[] = [];
+
+  // 1. mailto: href links — most reliable source
+  $('a[href^="mailto:"]').each((_, el) => {
+    const href = $(el).attr('href') ?? '';
+    const email = href.replace('mailto:', '').split('?')[0].trim();
+    if (email.includes('@')) found.push(email);
+  });
+
+  // 2. Cloudflare email protection
+  $('[data-cfemail]').each((_, el) => {
+    const encoded = $(el).attr('data-cfemail') ?? '';
+    const decoded = decodeCloudflareEmail(encoded);
+    if (decoded) found.push(decoded);
+  });
+
+  // 3. Plain text emails in the remaining HTML
   const text = $.html();
-  return cleanEmails(text.match(EMAIL_RE) ?? []);
+  const plainEmails = text.match(EMAIL_RE) ?? [];
+  found.push(...plainEmails);
+
+  return cleanEmails(found);
 }
 
 function pickBestEmail(emails: string[], domain: string): string | null {
   if (!emails.length) return null;
-  // Priority: common contact prefixes > domain match > first found
-  const preferred = ['contact', 'editor', 'info', 'hello', 'hi', 'write', 'contribute', 'guest', 'submit'];
+  const preferred = ['contact', 'editor', 'info', 'hello', 'hi', 'write', 'contribute', 'guest', 'submit', 'pitch'];
   for (const prefix of preferred) {
     const match = emails.find((e) => e.startsWith(`${prefix}@`) || e.startsWith(`${prefix}.`));
     if (match) return match;
   }
-  // Prefer emails on the same domain
   const domainMatch = emails.find((e) => e.endsWith(`@${domain}`) || e.endsWith(`.${domain}`));
   if (domainMatch) return domainMatch;
   return emails[0];
@@ -70,7 +113,7 @@ function pickBestEmail(emails: string[], domain: string): string | null {
 
 export interface ScrapeResult {
   email: string | null;
-  source: string; // which URL the email was found on
+  source: string;
 }
 
 export async function scrapeContactEmail(baseUrl: string, domain: string): Promise<ScrapeResult> {
@@ -79,7 +122,7 @@ export async function scrapeContactEmail(baseUrl: string, domain: string): Promi
   })();
   if (!origin) return { email: null, source: '' };
 
-  // Try homepage first
+  // Try the prospect URL first (may be a /write-for-us page from Brave)
   const homepageHtml = await fetchHtml(baseUrl);
   if (homepageHtml) {
     const emails = extractEmails(homepageHtml);
@@ -87,7 +130,7 @@ export async function scrapeContactEmail(baseUrl: string, domain: string): Promi
     if (best) return { email: best, source: baseUrl };
   }
 
-  // Try contact/about subpages
+  // Try contact/guest-post subpages
   for (const path of CONTACT_PATHS) {
     const url = `${origin}${path}`;
     const html = await fetchHtml(url);

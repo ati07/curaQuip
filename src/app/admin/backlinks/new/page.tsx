@@ -30,11 +30,11 @@ const GOALS = [
 
 const TEMPLATE_HINTS: Record<string, string> = {
   guest_post:
-    'Subject: Guest post idea for [Site Name]\n\nHi [Name], I\'ve been reading [Site Name] and loved your recent piece on [topic]. I\'d love to contribute a guest post on [related topic]. I write about medical equipment, home healthcare, and oxygen therapy for Indian patients. Would you be open to a submission?',
+    'Subject: Guest post idea\n\nHi, I\'ve been reading your site and found your content on health and wellness really useful. I\'d love to contribute a guest post on home oxygen therapy or CPAP/BiPAP for Indian patients — topics I cover at Zimedcare. Would you be open to a submission?',
   link_insert:
-    'Subject: Resource suggestion for your [page title] page\n\nHi [Name], I came across your [page] while researching [keyword]. You might find our [specific Zimedcare page] useful to link to — it covers [specific value]. Happy to link back to a relevant page of yours as well.',
+    'Subject: Resource suggestion for your page\n\nHi, I came across your site while researching home healthcare in India. You might find our Zimedcare page on oxygen concentrators useful to link to — it covers renting and buying medical oxygen equipment in Mumbai. Happy to link back to a relevant page of yours as well.',
   resource_page:
-    'Subject: Zimedcare for your [keyword] resources list\n\nHi [Name], I noticed you have a resource page on [topic]. We run Zimedcare — a medical equipment provider in Mumbai specialising in oxygen concentrators, CPAP/BiPAP and home healthcare. Would you consider adding us?',
+    'Subject: Zimedcare for your resources list\n\nHi, I noticed you have a resources page on health topics. We run Zimedcare — a medical equipment provider in Mumbai specialising in oxygen concentrators, CPAP/BiPAP and home healthcare. Would you consider adding us?',
   broken_link: '',
 };
 
@@ -160,7 +160,7 @@ export default function NewCampaignPage() {
           <div>
             <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Email Template</div>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Starting point for AI personalisation. Use <span className="font-mono text-teal-400">[placeholders]</span> — Gemini will fill them in from each site's content.
+              Optional reference for AI tone and structure. Remove all <span className="font-mono text-rose-400">[bracket placeholders]</span> before saving — any bracket in the final email will cause it to be rejected by the eligibility checker.
             </p>
           </div>
           <textarea

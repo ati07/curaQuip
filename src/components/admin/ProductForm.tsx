@@ -14,6 +14,7 @@ import type {
   ProductDocument,
   ProductSpecification,
   ProductFAQ,
+  Review,
 } from '@/types';
 import { ProductService, CategoryService } from '@/services';
 import { useToast } from '@/context/ToastContext';
@@ -116,6 +117,7 @@ export default function ProductForm({ productId }: ProductFormProps) {
   const [newSpec, setNewSpec] = useState({ name: '', value: '' });
   const [newFeature, setNewFeature] = useState('');
   const [newFaq, setNewFaq] = useState({ question: '', answer: '' });
+  const [newReview, setNewReview] = useState({ name: '', location: '', rating: 5, date: new Date().toISOString().split('T')[0], comment: '', verified: true });
   const [newImageUrl, setNewImageUrl] = useState('');
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -1012,6 +1014,146 @@ export default function ProductForm({ productId }: ProductFormProps) {
           >
             + Add FAQ
           </button>
+        </div>
+      </Section>
+
+      {/* Ratings & Reviews — feeds aggregateRating in product JSON-LD for star snippets */}
+      <Section title="Ratings & Reviews (Star Snippet)">
+        <p className="text-[11px] text-slate-400">Add real customer reviews (from WhatsApp, calls, or in-person feedback). These populate the <code className="text-teal-400">aggregateRating</code> schema that Google uses to show ★ stars in search results.</p>
+
+        {/* Summary bar */}
+        {form.reviews.length > 0 && (
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-900 border border-slate-800">
+            <div className="text-3xl font-black text-white">{form.rating.toFixed(1)}</div>
+            <div>
+              <div className="flex gap-0.5">
+                {[1,2,3,4,5].map((s) => (
+                  <Star key={s} className={`w-3.5 h-3.5 ${s <= Math.round(form.rating) ? 'text-amber-400 fill-amber-400' : 'text-slate-700 fill-slate-700'}`} />
+                ))}
+              </div>
+              <p className="text-[11px] text-slate-400 mt-0.5">{form.reviews.length} review{form.reviews.length !== 1 ? 's' : ''}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Existing reviews */}
+        {form.reviews.length > 0 && (
+          <div className="space-y-2">
+            {form.reviews.map((r) => (
+              <div key={r.id} className="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-semibold text-white">{r.userName || r.author || 'Anonymous'}</span>
+                      {(r.userLocation) && <span className="text-[11px] text-slate-500">· {r.userLocation}</span>}
+                      {(r.verifiedBuyer || r.verifiedPurchase) && <span className="text-[10px] font-bold text-teal-400 bg-teal-900/40 px-1.5 py-0.5 rounded-full">Verified</span>}
+                      <span className="text-[11px] text-slate-500">{r.date}</span>
+                    </div>
+                    <div className="flex gap-0.5 mt-1">
+                      {[1,2,3,4,5].map((s) => (
+                        <Star key={s} className={`w-3 h-3 ${s <= r.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-700 fill-slate-700'}`} />
+                      ))}
+                    </div>
+                    <p className="text-[11px] text-slate-300 mt-1 leading-relaxed">{r.comment}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const updated = form.reviews.filter((x) => x.id !== r.id);
+                      const avg = updated.length > 0 ? updated.reduce((s, x) => s + x.rating, 0) / updated.length : 0;
+                      set('reviews', updated);
+                      set('rating', Math.round(avg * 10) / 10);
+                      set('reviewsCount', updated.length);
+                    }}
+                    className="shrink-0 p-1 rounded text-rose-400 hover:bg-slate-800"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Add review form */}
+        <div className="space-y-2 pt-2 border-t border-slate-800">
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              className={inputCls}
+              value={newReview.name}
+              onChange={(e) => setNewReview((r) => ({ ...r, name: e.target.value }))}
+              placeholder="Reviewer name (e.g. Priya S.)"
+            />
+            <input
+              className={inputCls}
+              value={newReview.location}
+              onChange={(e) => setNewReview((r) => ({ ...r, location: e.target.value }))}
+              placeholder="City (e.g. Mumbai) — optional"
+            />
+          </div>
+          <div className="flex items-center gap-3">
+            <label className={labelCls + ' mb-0 shrink-0'}>Rating</label>
+            <div className="flex gap-1">
+              {[1,2,3,4,5].map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setNewReview((r) => ({ ...r, rating: s }))}
+                  className="p-0.5"
+                >
+                  <Star className={`w-5 h-5 transition-colors ${s <= newReview.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-600 fill-slate-600 hover:text-amber-300'}`} />
+                </button>
+              ))}
+            </div>
+            <input
+              type="date"
+              className={inputCls + ' w-auto'}
+              value={newReview.date}
+              onChange={(e) => setNewReview((r) => ({ ...r, date: e.target.value }))}
+            />
+          </div>
+          <textarea
+            rows={2}
+            className={inputCls}
+            value={newReview.comment}
+            onChange={(e) => setNewReview((r) => ({ ...r, comment: e.target.value }))}
+            placeholder="Review text (what the customer said about their experience)"
+          />
+          <div className="flex items-center justify-between">
+            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={newReview.verified}
+                onChange={(e) => setNewReview((r) => ({ ...r, verified: e.target.checked }))}
+                className="accent-teal-500 w-4 h-4"
+              />
+              Verified buyer
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                if (!newReview.name.trim() || !newReview.comment.trim()) return;
+                const review: Review = {
+                  id: `rev-${Date.now()}`,
+                  userName: newReview.name.trim(),
+                  userLocation: newReview.location.trim() || undefined,
+                  rating: newReview.rating,
+                  date: newReview.date,
+                  comment: newReview.comment.trim(),
+                  verifiedBuyer: newReview.verified,
+                };
+                const updated = [...form.reviews, review];
+                const avg = updated.reduce((s, r) => s + r.rating, 0) / updated.length;
+                set('reviews', updated);
+                set('rating', Math.round(avg * 10) / 10);
+                set('reviewsCount', updated.length);
+                setNewReview({ name: '', location: '', rating: 5, date: new Date().toISOString().split('T')[0], comment: '', verified: true });
+              }}
+              className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-400 font-bold text-xs"
+            >
+              + Add Review
+            </button>
+          </div>
         </div>
       </Section>
     </form>

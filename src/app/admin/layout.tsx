@@ -33,6 +33,7 @@ import {
   PhoneCall,
   Radio,
   BarChart2,
+  FileBarChart2,
   Activity,
   Bot,
   Link2,
@@ -84,6 +85,7 @@ const NAV_GROUPS: {
       { href: '/admin/gbp-agent', label: 'GBP AI Agent', icon: Bot },
       { href: '/admin/backlinks', label: 'Backlink Builder', icon: Link2 },
       { href: '/admin/dealers', label: 'Dealer Campaign', icon: Store },
+      { href: '/admin/reports', label: 'Reports', icon: FileBarChart2 },
     ],
   },
   {

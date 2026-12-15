@@ -138,8 +138,25 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       aggregateRating: {
         '@type': 'AggregateRating',
         ratingValue: product.rating,
-        reviewCount: Math.max(1, product.reviews?.length ?? 1),
+        bestRating: 5,
+        worstRating: 1,
+        reviewCount: product.reviewsCount || product.reviews?.length || 1,
       },
+    }),
+    ...(product.reviews?.length > 0 && {
+      review: product.reviews.map((r) => ({
+        '@type': 'Review',
+        reviewRating: {
+          '@type': 'Rating',
+          ratingValue: r.rating,
+          bestRating: 5,
+          worstRating: 1,
+        },
+        author: { '@type': 'Person', name: r.userName || r.author || 'Customer' },
+        datePublished: r.date,
+        reviewBody: r.comment,
+        ...(r.verifiedBuyer || r.verifiedPurchase ? { verifiedPurchase: true } : {}),
+      })),
     }),
     offers: hasBuy && hasRental
       ? [

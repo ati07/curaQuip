@@ -170,7 +170,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       for (let page = 0; page < PAGES; page++) {
         if (callsMade >= maxCalls) break outer;
         try {
-          const results = await webSearch(query, 20, page);
+          const results = await webSearch(query, 20, page * 20);
           callsMade++;
           for (const r of results) {
             const domain = extractDomain(r.url);
