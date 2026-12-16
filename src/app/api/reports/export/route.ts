@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { prisma } from '@/lib/prisma';
-import { getPeriodRange, revenueWherePaid, toISTString, type Rec } from '@/lib/reports';
+import { getPeriodRange, revenueWherePaid, toISTString, filterActive, type Rec } from '@/lib/reports';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,19 +38,21 @@ export async function GET(req: Request) {
       prisma.repairRequest.findMany({ where: baseWhere(prevStart, prevEnd), select: { data: true } }),
     ]);
 
-    const od   = orders.map((o) => o.data as Rec);
+    // Normalize: older orders store `total` instead of `totalAmount`
+    const od   = orders.map((o)    => { const d = o.data as Rec; return { ...d, totalAmount: d.totalAmount ?? d.total } as Rec; });
+    const pod  = prevOrders.map((o) => { const d = o.data as Rec; return { ...d, totalAmount: d.totalAmount ?? d.total } as Rec; });
     const rd   = rentals.map((r) => r.data as Rec);
-    const repd = repairs.map((r) => r.data as Rec);
-    const pod  = prevOrders.map((o) => o.data as Rec);
     const prd  = prevRentals.map((r) => r.data as Rec);
-    const prepd = prevRepairs.map((r) => r.data as Rec);
+    // Normalize repairs: fall back to finalCost / estimatedCost when paymentAmount is absent
+    const repd  = repairs.map((r)     => { const d = r.data as Rec; return { ...d, paymentAmount: d.paymentAmount ?? d.finalCost ?? d.estimatedCost } as Rec; });
+    const prepd = prevRepairs.map((r) => { const d = r.data as Rec; return { ...d, paymentAmount: d.paymentAmount ?? d.finalCost ?? d.estimatedCost } as Rec; });
 
-    const salesRev   = revenueWherePaid(od,   'paymentStatus',       'totalAmount');
-    const rentRev    = revenueWherePaid(rd,    'rentalPaymentStatus', 'paymentAmount');
-    const repRev     = revenueWherePaid(repd,  'repairPaymentStatus', 'paymentAmount');
-    const pSalesRev  = revenueWherePaid(pod,   'paymentStatus',       'totalAmount');
-    const pRentRev   = revenueWherePaid(prd,   'rentalPaymentStatus', 'paymentAmount');
-    const pRepRev    = revenueWherePaid(prepd, 'repairPaymentStatus', 'paymentAmount');
+    const salesRev  = revenueWherePaid(filterActive(od),    'paymentStatus',       'totalAmount');
+    const rentRev   = revenueWherePaid(filterActive(rd),    'rentalPaymentStatus', 'totalAmount');
+    const repRev    = revenueWherePaid(filterActive(repd),  'repairPaymentStatus', 'paymentAmount');
+    const pSalesRev = revenueWherePaid(filterActive(pod),   'paymentStatus',       'totalAmount');
+    const pRentRev  = revenueWherePaid(filterActive(prd),   'rentalPaymentStatus', 'totalAmount');
+    const pRepRev   = revenueWherePaid(filterActive(prepd), 'repairPaymentStatus', 'paymentAmount');
 
     const wb = XLSX.utils.book_new();
 

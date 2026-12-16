@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { handle } from '@/lib/api-helpers';
-import { getPeriodRange, tally, countPaid, revenueWherePaid, type Rec } from '@/lib/reports';
+import { getPeriodRange, tally, countPaid, revenueWherePaid, filterActive, type Rec } from '@/lib/reports';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,11 +39,15 @@ export async function GET(req: Request) {
     const od  = orders.map((o) => { const d = o.data as Rec; return { ...d, totalAmount: d.totalAmount ?? d.total } as Rec; });
     const pod = prevOrders.map((o) => { const d = o.data as Rec; return { ...d, totalAmount: d.totalAmount ?? d.total } as Rec; });
 
-    const salesRevenue   = revenueWherePaid(od, 'paymentStatus', 'totalAmount');
-    const salesPaidCount = countPaid(od, 'paymentStatus');
+    // Exclude cancelled / returned / refunded from all revenue and count metrics
+    const activeOd  = filterActive(od);
+    const activePod = filterActive(pod);
+
+    const salesRevenue   = revenueWherePaid(activeOd, 'paymentStatus', 'totalAmount');
+    const salesPaidCount = countPaid(activeOd, 'paymentStatus');
 
     const productMap = new Map<string, { units: number; revenue: number }>();
-    for (const o of od) {
+    for (const o of activeOd) {
       const items = (o.items as { productName?: string; quantity?: number; totalPrice?: number }[]) ?? [];
       for (const item of items) {
         const name = item.productName ?? 'Unknown';
@@ -56,10 +60,10 @@ export async function GET(req: Request) {
       .map(([name, v]) => ({ name, ...v }));
 
     const salesSection = {
-      count:           orders.length,
-      prevCount:       prevOrders.length,
+      count:           orders.filter((o) => !['Cancelled', 'Returned', 'Refunded'].includes(o.status)).length,
+      prevCount:       activePod.length,
       revenue:         salesRevenue,
-      prevRevenue:     revenueWherePaid(pod, 'paymentStatus', 'totalAmount'),
+      prevRevenue:     revenueWherePaid(activePod, 'paymentStatus', 'totalAmount'),
       paidCount:       salesPaidCount,
       avgOrderValue:   salesPaidCount > 0 ? Math.round(salesRevenue / salesPaidCount) : 0,
       byStatus:        tally(orders.map((o) => o.status)),
@@ -73,24 +77,25 @@ export async function GET(req: Request) {
     const prd = prevRentals.map((r) => r.data as Rec);
 
     const rentalsSection = {
-      count:       rentals.length,
-      prevCount:   prevRentals.length,
-      revenue:     revenueWherePaid(rd, 'rentalPaymentStatus', 'paymentAmount'),
-      prevRevenue: revenueWherePaid(prd, 'rentalPaymentStatus', 'paymentAmount'),
+      count:       rentals.filter((r) => r.status !== 'Cancelled').length,
+      prevCount:   filterActive(prd).length,
+      revenue:     revenueWherePaid(filterActive(rd),  'rentalPaymentStatus', 'totalAmount'),
+      prevRevenue: revenueWherePaid(filterActive(prd), 'rentalPaymentStatus', 'totalAmount'),
       activeCount: rentals.filter((r) => r.status === 'Active' || r.status === 'active').length,
       byStatus:    tally(rentals.map((r) => r.status)),
       byProduct:   tally(rd.map((r) => String(r.productName ?? '')).filter(Boolean)),
     };
 
     // ── Repairs ───────────────────────────────────────────────────────────────
-    const repd  = repairs.map((r) => r.data as Rec);
-    const prepd = prevRepairs.map((r) => r.data as Rec);
+    // Normalize: fall back to finalCost / estimatedCost when paymentAmount is absent
+    const repd  = repairs.map((r)     => { const d = r.data as Rec; return { ...d, paymentAmount: d.paymentAmount ?? d.finalCost ?? d.estimatedCost } as Rec; });
+    const prepd = prevRepairs.map((r) => { const d = r.data as Rec; return { ...d, paymentAmount: d.paymentAmount ?? d.finalCost ?? d.estimatedCost } as Rec; });
 
     const repairsSection = {
-      count:           repairs.length,
-      prevCount:       prevRepairs.length,
-      revenue:         revenueWherePaid(repd, 'repairPaymentStatus', 'paymentAmount'),
-      prevRevenue:     revenueWherePaid(prepd, 'repairPaymentStatus', 'paymentAmount'),
+      count:           repairs.filter((r) => r.status !== 'Cancelled').length,
+      prevCount:       filterActive(prepd).length,
+      revenue:         revenueWherePaid(filterActive(repd),  'repairPaymentStatus', 'paymentAmount'),
+      prevRevenue:     revenueWherePaid(filterActive(prepd), 'repairPaymentStatus', 'paymentAmount'),
       completedCount:  repairs.filter((r) => r.status === 'Completed').length,
       byStatus:        tally(repairs.map((r) => r.status)),
       byServiceType:   tally(repd.map((r) => String(r.serviceType ?? '')).filter(Boolean)),

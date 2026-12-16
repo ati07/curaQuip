@@ -106,6 +106,23 @@ export function countPaid(rows: Rec[], statusField: string): number {
   return rows.filter((r) => String(r[statusField] ?? '').toLowerCase() === 'paid').length;
 }
 
+// Removes cancelled, returned, and refunded records from any collection.
+// Works for orders (checks paymentStatus='refunded'), rentals, and repairs
+// (rentalPaymentStatus / repairPaymentStatus don't use 'refunded', so the
+// paymentStatus check is a no-op for them — only the status field matters).
+export function filterActive(rows: Rec[]): Rec[] {
+  return rows.filter((r) => {
+    const status    = String(r.status ?? '');
+    const payStatus = String(r.paymentStatus ?? '');
+    return (
+      status !== 'Cancelled' &&
+      status !== 'Returned'  &&
+      status !== 'Refunded'  &&
+      payStatus !== 'refunded'
+    );
+  });
+}
+
 export function revenueWherePaid(rows: Rec[], statusField: string, amountField: string): number {
   return rows
     .filter((r) => String(r[statusField] ?? '').toLowerCase() === 'paid')

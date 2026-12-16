@@ -48,38 +48,47 @@ export default function AdminDashboardPage() {
     load();
   }, []);
 
+  // Orders that count toward revenue — exclude cancelled, returned, and refunded
+  const activeOrders = orders.filter(
+    (o) =>
+      o.status !== 'Cancelled' &&
+      o.status !== 'Returned' &&
+      o.status !== 'Refunded' &&
+      o.paymentStatus !== 'refunded',
+  );
+
   // ---- Revenue: Sales ----
-  const salesTotal = orders
-    .filter((o) => o.paymentStatus !== 'Cancelled')
-    .reduce((sum, o) => sum + (o.totalAmount ?? o.total ?? 0), 0);
-  const salesPaid = orders
+  const salesTotal = activeOrders.reduce((sum, o) => sum + (o.totalAmount ?? o.total ?? 0), 0);
+  const salesPaid = activeOrders
     .filter((o) => String(o.paymentStatus).toLowerCase() === 'paid' || o.paymentLinkStatus === 'Paid')
     .reduce((sum, o) => sum + (o.totalAmount ?? o.total ?? 0), 0);
-  const salesPending = orders
+  const salesPending = activeOrders
     .filter((o) => String(o.paymentStatus).toLowerCase() === 'pending')
     .reduce((sum, o) => sum + (o.totalAmount ?? o.total ?? 0), 0);
-  const salesProfit = orders
-    .filter((o) => o.paymentStatus !== 'Cancelled')
-    .reduce((sum, o) => sum + o.items.reduce((s, item) =>
-      item.mrp != null ? s + (item.unitPrice - item.mrp) * item.quantity : s, 0), 0);
+  const salesProfit = activeOrders.reduce(
+    (sum, o) =>
+      sum + o.items.reduce((s, item) =>
+        item.mrp != null ? s + (item.unitPrice - item.mrp) * item.quantity : s, 0),
+    0,
+  );
 
   // ---- Revenue: Rentals ----
   const rentalTotal = rentals
     .filter((r) => r.rentalPaymentStatus !== 'Cancelled')
     .reduce((sum, r) => sum + (r.totalAmount ?? 0), 0);
   const rentalPaid = rentals
-    .filter((r) => r.rentalPaymentStatus === 'Paid')
-    .reduce((sum, r) => sum + (r.paymentAmount ?? r.totalAmount ?? 0), 0);
+    .filter((r) => r.rentalPaymentStatus === 'Paid' && r.status !== 'Cancelled')
+    .reduce((sum, r) => sum + (r.totalAmount ?? 0), 0);
   const rentalPending = rentals
-    .filter((r) => (r.rentalPaymentStatus ?? 'Pending') === 'Pending')
-    .reduce((sum, r) => sum + (r.paymentAmount ?? r.totalAmount ?? 0), 0);
+    .filter((r) => (r.rentalPaymentStatus ?? 'Pending') === 'Pending' && r.status !== 'Cancelled')
+    .reduce((sum, r) => sum + (r.totalAmount ?? 0), 0);
 
   // ---- Revenue: Repairs ----
   const repairTotal = repairs
     .filter((r) => r.repairPaymentStatus !== 'Cancelled' && r.status !== 'Cancelled')
     .reduce((sum, r) => sum + (r.finalCost ?? r.estimatedCost ?? 0), 0);
   const repairPaid = repairs
-    .filter((r) => r.repairPaymentStatus === 'Paid')
+    .filter((r) => r.repairPaymentStatus === 'Paid' && r.status !== 'Cancelled')
     .reduce((sum, r) => sum + (r.paymentAmount ?? r.finalCost ?? r.estimatedCost ?? 0), 0);
   const repairPending = repairs
     .filter((r) => {
@@ -131,12 +140,12 @@ export default function AdminDashboardPage() {
         value: 0,
       });
     }
-    for (const o of orders) {
+    for (const o of activeOrders) {
       const d = new Date(o.createdAt);
       if (Number.isNaN(d.getTime())) continue;
       const key = `${d.getFullYear()}-${d.getMonth()}`;
       const bucket = buckets.find((b) => b.key === key);
-      if (bucket) bucket.value += o.total || o.totalAmount || 0;
+      if (bucket) bucket.value += o.totalAmount ?? o.total ?? 0;
     }
     return buckets.map(({ label, value }) => ({ label, value }));
   })();
