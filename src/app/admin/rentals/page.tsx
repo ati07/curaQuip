@@ -25,6 +25,20 @@ import { RentalRecord, RentalStatus, RentalDuration } from '@/types';
 import { RentalService } from '@/services';
 import { useToast } from '@/context/ToastContext';
 
+function calcEndDate(startDate: string, duration: RentalDuration): string {
+  if (!startDate) return '';
+  const d = new Date(startDate);
+  switch (duration) {
+    case 'daily':       d.setDate(d.getDate() + 1); break;
+    case 'weekly':      d.setDate(d.getDate() + 7); break;
+    case 'threeMonths': d.setMonth(d.getMonth() + 3); break;
+    case 'sixMonths':   d.setMonth(d.getMonth() + 6); break;
+    case 'yearly':      d.setFullYear(d.getFullYear() + 1); break;
+    default:            d.setMonth(d.getMonth() + 1); break; // monthly
+  }
+  return d.toISOString().split('T')[0];
+}
+
 function calcRentalTotal(startDate: string, endDate: string, duration: RentalDuration, rate: number): number {
   const ms = new Date(endDate).getTime() - new Date(startDate).getTime();
   const days = Math.max(1, Math.round(ms / (24 * 60 * 60 * 1000)));
@@ -846,7 +860,7 @@ export default function AdminRentalsPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block font-bold text-slate-300 mb-1">Start Date</label>
-                    <input type="date" value={editForm.startDate} onChange={(e) => setEditForm((f) => ({ ...f, startDate: e.target.value }))}
+                    <input type="date" value={editForm.startDate} onChange={(e) => setEditForm((f) => ({ ...f, startDate: e.target.value, endDate: calcEndDate(e.target.value, f.duration) }))}
                       className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
                   </div>
                   <div>
@@ -857,7 +871,7 @@ export default function AdminRentalsPage() {
                 </div>
                 <div>
                   <label className="block font-bold text-slate-300 mb-1">Duration Type</label>
-                  <select value={editForm.duration} onChange={(e) => setEditForm((f) => ({ ...f, duration: e.target.value as RentalDuration }))}
+                  <select value={editForm.duration} onChange={(e) => setEditForm((f) => { const dur = e.target.value as RentalDuration; return { ...f, duration: dur, endDate: calcEndDate(f.startDate, dur) }; })}
                     className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
                     <option value="monthly">Monthly</option>
                     <option value="threeMonths">3 Months</option>
@@ -994,7 +1008,7 @@ export default function AdminRentalsPage() {
                   <div>
                     <label className="block font-bold text-slate-300 mb-1">Start Date <span className="text-rose-400">*</span></label>
                     <input type="date" value={createForm.startDate}
-                      onChange={(e) => setCreateForm((f) => ({ ...f, startDate: e.target.value }))}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, startDate: e.target.value, endDate: calcEndDate(e.target.value, f.duration) }))}
                       className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
                   </div>
                   <div>
@@ -1007,7 +1021,7 @@ export default function AdminRentalsPage() {
                 <div>
                   <label className="block font-bold text-slate-300 mb-1">Duration Type</label>
                   <select value={createForm.duration}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, duration: e.target.value as RentalDuration }))}
+                    onChange={(e) => setCreateForm((f) => { const dur = e.target.value as RentalDuration; return { ...f, duration: dur, endDate: calcEndDate(f.startDate, dur) }; })}
                     className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none">
                     <option value="monthly">Monthly</option>
                     <option value="threeMonths">3 Months</option>

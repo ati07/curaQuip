@@ -105,7 +105,13 @@ export default function AdminDashboardPage() {
   const completedRentalRevenue = completedRentals.reduce((sum, r) => sum + (r.totalAmount || 0), 0);
 
   const activeRentals = rentals.filter((r) => r.status === 'Active');
-  const expiringSoonRentals = rentals.filter((r) => r.status === 'Expiring Soon');
+  const TERMINAL = new Set(['Completed', 'Returned', 'Cancelled']);
+  const sevenDaysFromNow = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  const expiringSoonRentals = rentals.filter((r) => {
+    if (TERMINAL.has(r.status)) return false;
+    const end = new Date(r.endDate).getTime();
+    return !Number.isNaN(end) && end <= sevenDaysFromNow;
+  });
   const pendingDeliveries = orders.filter((o) => o.status === 'Confirmed' || o.status === 'Pending');
 
   // Order fulfillment rate — delivered/completed as a share of all orders.
