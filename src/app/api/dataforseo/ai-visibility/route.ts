@@ -17,43 +17,46 @@ export async function POST(req: Request) {
     if (!body.domain) return badRequest('domain is required');
     if (!body.confirmed) return badRequest('confirmed must be true — user must acknowledge cost before proceeding');
 
+    // target is an array of entity objects — domain type uses { domain, search_filter }
     const payload = [{
-      target:        body.domain,
-      type:          'domain',
+      target: [{ domain: body.domain, search_filter: 'include', include_subdomains: true }],
       language_code: body.language_code ?? 'en',
       location_code: body.location_code ?? 2356,
     }];
 
     const result = await dfsPost('ai_optimization/llm_mentions/target_metrics/live', payload);
 
-    // Each task result contains metrics_by_platform (one entry per LLM platform)
+    // Response: result[0].aggregated_metrics.platform[] = [{key, mentions, ai_search_volume}]
+    //           result[0].aggregated_metrics.total      = {mentions, ai_search_volume}
     const tasks = result.tasks ?? [];
     for (const task of tasks) {
       for (const row of (task.result ?? [])) {
-        const r = row as Record<string, unknown>;
-        const byPlatform = (r['metrics_by_platform'] ?? []) as Array<Record<string, unknown>>;
+        const r         = row as Record<string, unknown>;
+        const agg       = r['aggregated_metrics'] as Record<string, unknown> | undefined;
+        const total     = agg?.['total'] as Record<string, unknown> | undefined;
+        const platforms = (agg?.['platform'] ?? []) as Array<Record<string, unknown>>;
 
-        if (byPlatform.length === 0) {
-          // No per-platform breakdown — save a single summary row
+        if (platforms.length === 0) {
           await prisma.seoAiVisibility.create({
             data: {
               domain:        body.domain,
               platform:      'all',
-              promptsTotal:  r['total_count'] != null ? Number(r['total_count']) : 0,
-              mentionsCount: r['mentions_count'] != null ? Number(r['mentions_count']) : 0,
-              avgPosition:   r['avg_position'] != null ? Number(r['avg_position']) : null,
+              promptsTotal:  total?.['ai_search_volume'] != null ? Number(total['ai_search_volume']) : 0,
+              mentionsCount: total?.['mentions'] != null ? Number(total['mentions']) : 0,
+              avgPosition:   null,
               data:          r as never,
             },
           }).catch(() => {});
         } else {
-          for (const p of byPlatform) {
+          const totalSearchVol = total?.['ai_search_volume'] != null ? Number(total['ai_search_volume']) : 0;
+          for (const p of platforms) {
             await prisma.seoAiVisibility.create({
               data: {
                 domain:        body.domain,
-                platform:      String(p['platform'] ?? p['ai_provider'] ?? 'unknown'),
-                promptsTotal:  p['total_count'] != null ? Number(p['total_count']) : 0,
-                mentionsCount: p['mentions_count'] != null ? Number(p['mentions_count']) : 0,
-                avgPosition:   p['avg_position'] != null ? Number(p['avg_position']) : null,
+                platform:      String(p['key'] ?? 'unknown'),
+                promptsTotal:  totalSearchVol,
+                mentionsCount: p['mentions'] != null ? Number(p['mentions']) : 0,
+                avgPosition:   null,
                 data:          p as never,
               },
             }).catch(() => {});
