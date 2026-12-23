@@ -16,49 +16,52 @@ export async function POST(req: Request) {
     if (!body.domain) return badRequest('domain is required');
     if (!body.confirmed) return badRequest('confirmed must be true — user must acknowledge cost');
 
-    const payload = [{
-      target: body.domain,
-      limit:  body.limit ?? 1000,
-    }];
+    // Run summary (accurate totals) + backlinks list in parallel
+    const [summaryResult, blResult] = await Promise.all([
+      dfsPost('backlinks/summary/live', [{ target: body.domain }]),
+      dfsPost('backlinks/backlinks/live', [{ target: body.domain, limit: body.limit ?? 1000 }]),
+    ]);
 
-    const result = await dfsPost('backlinks/backlinks/live', payload);
+    // Summary gives accurate referring_domains / total backlinks counts
+    const sumRow = summaryResult.tasks?.[0]?.result?.[0] as Record<string, unknown> | undefined;
+    const blTotal        = sumRow?.['backlinks']         != null ? Number(sumRow['backlinks'])         : 0;
+    const refDomains     = sumRow?.['referring_domains'] != null ? Number(sumRow['referring_domains']) : 0;
+    const domainRankSum  = sumRow?.['rank']              != null ? Number(sumRow['rank'])              : null;
+    const spamScore      = sumRow?.['backlinks_spam_score'] != null ? Number(sumRow['backlinks_spam_score']) : null;
 
-    const tasks = result.tasks ?? [];
-    let blTotal = 0, dfCount = 0, nfCount = 0;
-    const domainSet = new Set<string>();
+    // Backlinks list: result[0] is a wrapper { total_count, items_count, items[] }
+    const wrapper  = blResult.tasks?.[0]?.result?.[0] as Record<string, unknown> | undefined;
+    const items    = (wrapper?.['items'] ?? []) as Array<Record<string, unknown>>;
+
+    let dfCount = 0, nfCount = 0;
     const rowData: Array<{
       referringDomain: string; anchor: string | null;
       backlinkCount: number; dofollow: boolean; domainRank: number | null;
     }> = [];
 
-    for (const task of tasks) {
-      for (const row of (task.result ?? [])) {
-        const r = row as Record<string, unknown>;
-        const sourceUrl = String(r['url_from'] ?? '');
-        let refDomain = sourceUrl;
-        try { refDomain = new URL(sourceUrl).hostname; } catch {}
-        domainSet.add(refDomain);
-        blTotal++;
-        const df = Boolean(r['dofollow'] ?? true);
-        if (df) dfCount++; else nfCount++;
-        rowData.push({
-          referringDomain: refDomain,
-          anchor:          r['anchor'] != null ? String(r['anchor']) : null,
-          backlinkCount:   1,
-          dofollow:        df,
-          domainRank:      r['domain_from_rank'] != null ? Number(r['domain_from_rank']) : null,
-        });
-      }
+    for (const r of items) {
+      const df = r['dofollow'] !== false;
+      if (df) dfCount++; else nfCount++;
+      const urlFrom = String(r['url_from'] ?? '');
+      let refDomain = urlFrom;
+      try { refDomain = new URL(urlFrom).hostname; } catch {}
+      rowData.push({
+        referringDomain: refDomain,
+        anchor:          r['anchor'] != null ? String(r['anchor']) : null,
+        backlinkCount:   1,
+        dofollow:        df,
+        domainRank:      r['domain_from_rank'] != null ? Number(r['domain_from_rank']) : null,
+      });
     }
 
     const snap = await prisma.seoBacklinkSnapshot.create({
       data: {
         domain:           body.domain,
-        referringDomains: domainSet.size,
+        referringDomains: refDomains,
         backlinksTotal:   blTotal,
         dofollow:         dfCount,
         nofollow:         nfCount,
-        data:             result as never,
+        data:             { summary: sumRow, backlinksReturned: items.length } as never,
       },
     });
 
@@ -72,9 +75,12 @@ export async function POST(req: Request) {
       snapshotId:       snap.id,
       domain:           body.domain,
       backlinksTotal:   blTotal,
-      referringDomains: domainSet.size,
+      referringDomains: refDomains,
+      domainRank:       domainRankSum,
+      spamScore,
       dofollow:         dfCount,
       nofollow:         nfCount,
+      backlinksReturned: items.length,
     };
   });
 }
