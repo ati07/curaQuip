@@ -539,6 +539,226 @@ model CronLog {
   @@index([task])
 }
 
+// ── SEO Intelligence ─────────────────────────────────────────────────────────
+
+// One row per GA4 + GSC data pull. Stores the config used for reproducibility.
+model SeoSnapshot {
+  id           String   @id @default(cuid())
+  periodStart  DateTime
+  periodEnd    DateTime
+  compareStart DateTime?
+  compareEnd   DateTime?
+  pulledAt     DateTime @default(now())
+  meta         Json     // { sectionRules, brandTerms, leadEvents, normalizeCase }
+
+  ga4Pages     SeoGa4Page[]
+  ga4Events    SeoGa4Event[]
+  ga4Countries SeoGa4Country[]
+  gscPages     SeoGscPage[]
+  gscQueries   SeoGscQuery[]
+
+  @@index([pulledAt(sort: Desc)])
+}
+
+model SeoGa4Page {
+  id              String      @id @default(cuid())
+  snapshotId      String
+  snapshot        SeoSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  path            String
+  section         String
+  sessions        Int         @default(0)
+  engagedSessions Int         @default(0)
+  addToCarts      Int         @default(0)
+  keyEvents       Int         @default(0)
+  engagementRate  Float?
+
+  @@unique([snapshotId, path])
+  @@index([snapshotId])
+}
+
+model SeoGa4Event {
+  id          String      @id @default(cuid())
+  snapshotId  String
+  snapshot    SeoSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  eventName   String
+  eventCount  Int         @default(0)
+
+  @@unique([snapshotId, eventName])
+  @@index([snapshotId])
+}
+
+model SeoGa4Country {
+  id         String      @id @default(cuid())
+  snapshotId String
+  snapshot   SeoSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  country    String
+  sessions   Int         @default(0)
+  keyEvents  Int         @default(0)
+
+  @@unique([snapshotId, country])
+  @@index([snapshotId])
+}
+
+model SeoGscPage {
+  id          String      @id @default(cuid())
+  snapshotId  String
+  snapshot    SeoSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  path        String
+  section     String
+  clicks      Int         @default(0)
+  impressions Int         @default(0)
+  ctr         Float?
+  position    Float?
+
+  @@unique([snapshotId, path])
+  @@index([snapshotId])
+}
+
+// Private — contains raw search query text; never exposed publicly
+model SeoGscQuery {
+  id          String      @id @default(cuid())
+  snapshotId  String
+  snapshot    SeoSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  path        String
+  query       String
+  clicks      Int         @default(0)
+  impressions Int         @default(0)
+  ctr         Float?
+  position    Float?
+  brandClass  String?     // BRAND | NON-BRAND | UNAVAILABLE
+
+  @@unique([snapshotId, path, query])
+  @@index([snapshotId])
+}
+
+model SeoCompetitor {
+  id      String   @id @default(cuid())
+  domain  String   @unique
+  label   String?
+  addedAt DateTime @default(now())
+}
+
+// DataForSEO AI Visibility (LLM Mentions) — paid, stored permanently
+model SeoAiVisibility {
+  id            String   @id @default(cuid())
+  domain        String
+  platform      String   // chatgpt | perplexity | gemini | copilot | ...
+  promptsTotal  Int      @default(0)
+  mentionsCount Int      @default(0)
+  avgPosition   Float?
+  costUsd       Float?
+  ranAt         DateTime @default(now())
+  data          Json
+
+  @@index([domain])
+  @@index([ranAt(sort: Desc)])
+}
+
+// Individual LLM Mention prompt rows
+model SeoAiPrompt {
+  id             String   @id @default(cuid())
+  domain         String
+  prompt         String   @db.Text
+  platform       String
+  aiSearchVolume Int?
+  isMentioned    Boolean  @default(false)
+  citedUrls      Json     @default("[]")
+  competitors    Json     @default("[]")
+  firstSeen      DateTime?
+  lastSeen       DateTime?
+  responseText   String?  @db.Text
+  costUsd        Float?
+  ranAt          DateTime @default(now())
+  data           Json
+
+  @@index([domain])
+  @@index([platform])
+  @@index([ranAt(sort: Desc)])
+}
+
+// Prompt research / AI keyword sessions
+model SeoPromptResearch {
+  id       String   @id @default(cuid())
+  seed     String
+  language String   @default("en")
+  location String   @default("India")
+  costUsd  Float?
+  ranAt    DateTime @default(now())
+  data     Json
+
+  keywords SeoKeywordRow[]
+
+  @@index([ranAt(sort: Desc)])
+}
+
+model SeoKeywordRow {
+  id           String            @id @default(cuid())
+  researchId   String
+  research     SeoPromptResearch @relation(fields: [researchId], references: [id], onDelete: Cascade)
+  keyword      String
+  searchVolume Int?
+  aiVolume     Int?
+  cpc          Float?
+  competition  Float?
+  intent       String?
+  isSaved      Boolean           @default(false)
+
+  @@index([researchId])
+}
+
+// DataForSEO Backlinks summary — one row per domain per pull
+model SeoBacklinkSnapshot {
+  id               String   @id @default(cuid())
+  domain           String
+  referringDomains Int      @default(0)
+  backlinksTotal   Int      @default(0)
+  dofollow         Int      @default(0)
+  nofollow         Int      @default(0)
+  rank             Int?
+  spamScore        Float?
+  costUsd          Float?
+  ranAt            DateTime @default(now())
+  data             Json
+
+  rows SeoBacklinkRow[]
+
+  @@index([domain])
+  @@index([ranAt(sort: Desc)])
+}
+
+model SeoBacklinkRow {
+  id              String              @id @default(cuid())
+  snapshotId      String
+  snapshot        SeoBacklinkSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  referringDomain String
+  anchor          String?
+  backlinkCount   Int                 @default(0)
+  dofollow        Boolean             @default(true)
+  domainRank      Int?
+  firstSeen       DateTime?
+  lastSeen        DateTime?
+  isNew           Boolean             @default(false)
+  isLost          Boolean             @default(false)
+
+  @@index([snapshotId])
+}
+
+// Audit log of all paid DataForSEO API calls and their cost
+model SeoApiCostLog {
+  id       String   @id @default(cuid())
+  endpoint String
+  params   Json
+  costUsd  Float?
+  status   String   // ok | error
+  message  String?
+  calledAt DateTime @default(now())
+
+  @@index([calledAt(sort: Desc)])
+  @@index([endpoint])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
 // One-time tokens for email verification and password reset. Only the SHA-256
 // hash of the token is stored; the raw token is emailed and never persisted.
 model VerificationToken {

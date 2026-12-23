@@ -38,6 +38,15 @@ import {
   Bot,
   Link2,
   Store,
+  TrendingUp,
+  MessageSquare,
+  Eye,
+  Search,
+  Globe,
+  Swords,
+  ArrowUpRight,
+  GitCompare,
+  Map,
 } from 'lucide-react';
 
 const NAV_GROUPS: {
@@ -85,6 +94,21 @@ const NAV_GROUPS: {
       { href: '/admin/gbp-agent', label: 'GBP AI Agent', icon: Bot },
       { href: '/admin/backlinks', label: 'Backlink Builder', icon: Link2 },
       { href: '/admin/dealers', label: 'Dealer Campaign', icon: Store },
+    ],
+  },
+  {
+    section: 'SEO Intelligence',
+    items: [
+      { href: '/admin/seo', label: 'SEO Overview', icon: TrendingUp, exact: true },
+      { href: '/admin/seo/pages', label: 'Pages', icon: Globe },
+      { href: '/admin/seo/ai-visibility', label: 'AI Visibility', icon: Eye },
+      { href: '/admin/seo/ai-prompts', label: 'AI Prompts', icon: MessageSquare },
+      { href: '/admin/seo/prompt-research', label: 'Prompt Research', icon: Search },
+      { href: '/admin/seo/competitors', label: 'Competitors', icon: Swords },
+      { href: '/admin/seo/backlinks', label: 'Backlinks', icon: ArrowUpRight },
+      { href: '/admin/seo/link-comparison', label: 'Link Comparison', icon: GitCompare },
+      { href: '/admin/seo/traffic-sources', label: 'Traffic Sources', icon: Map },
+      { href: '/admin/seo/settings', label: 'SEO Settings', icon: Settings },
     ],
   },
   {
