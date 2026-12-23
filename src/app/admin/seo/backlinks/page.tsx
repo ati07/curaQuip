@@ -24,9 +24,25 @@ export default function SeoBacklinksPage() {
   const [confirmed, setConfirmed] = useState(false);
   const [costInfo, setCostInfo]   = useState<{ balance: number; estimates: Record<string, { usd: number; label: string }> } | null>(null);
 
+  const loadRows = async (snapshotId: string) => {
+    try {
+      const r = await fetch(`/api/dataforseo/backlinks?snapshotId=${snapshotId}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json();
+      if (!Array.isArray(data)) throw new Error(data.error ?? 'Unexpected response');
+      setRows(data);
+    } catch (e) { setError(String(e)); }
+  };
+
   useEffect(() => {
     fetch('/api/dataforseo/cost').then(r => r.json()).then(d => setCostInfo(d)).catch(() => {});
-    fetch('/api/dataforseo/backlinks').then(r => r.json()).then(d => setSnapshots(d)).catch(() => {});
+    fetch('/api/dataforseo/backlinks')
+      .then(r => r.json())
+      .then((d: BacklinkSnapshot[]) => {
+        setSnapshots(d);
+        if (d.length > 0 && d[0]._count.rows > 0) loadRows(d[0].id);
+      })
+      .catch(() => {});
   }, []);
 
   const handleRun = async () => {
@@ -39,15 +55,13 @@ export default function SeoBacklinksPage() {
         body: JSON.stringify({ domain, limit, confirmed: true }),
       });
       if (!r.ok) { const e = await r.json(); throw new Error(e.error ?? r.statusText); }
-      const updated = await fetch('/api/dataforseo/backlinks').then(r => r.json());
-      setSnapshots(updated); setConfirmed(false);
+      const res = await r.json();
+      const updated: BacklinkSnapshot[] = await fetch('/api/dataforseo/backlinks').then(r => r.json());
+      setSnapshots(updated);
+      setConfirmed(false);
+      if (res.snapshotId) await loadRows(res.snapshotId);
     } catch (e) { setError(String(e)); }
     finally { setRunning(false); }
-  };
-
-  const loadRows = async (snapshotId: string) => {
-    const r = await fetch(`/api/dataforseo/backlinks?snapshotId=${snapshotId}`);
-    setRows(await r.json());
   };
 
   const est = costInfo?.estimates?.['backlinks'];
@@ -121,11 +135,20 @@ export default function SeoBacklinksPage() {
                   <span className="text-slate-400">backlinks</span>
                   <span className="text-white font-bold">{s.referringDomains.toLocaleString()}</span>
                   <span className="text-slate-400">domains</span>
+                  <span className={s._count.rows > 0 ? 'text-teal-400' : 'text-rose-400'}>
+                    {s._count.rows} rows
+                  </span>
                 </div>
                 <div className="text-[11px] text-slate-500">{new Date(s.ranAt).toLocaleDateString('en-IN')}</div>
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {rows.length === 0 && snapshots.length > 0 && (
+        <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-700/40 text-xs text-slate-400 text-center">
+          No rows found for this snapshot — the data may be stale. Re-run to pull fresh backlinks.
         </div>
       )}
 
