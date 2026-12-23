@@ -5,7 +5,8 @@ import { Search, AlertCircle, Info, Zap } from 'lucide-react';
 
 interface KeywordRow {
   id: string; keyword: string; searchVolume: number | null;
-  cpc: number | null; competition: number | null; intent: string | null;
+  aiVolume: number | null; cpc: number | null;
+  competition: number | null; intent: string | null;
 }
 interface ResearchSession {
   id: string; seed: string; language: string; location: string; ranAt: string;
@@ -30,8 +31,13 @@ export default function SeoPromptResearchPage() {
   }, []);
 
   const loadSession = async (id: string) => {
-    const r = await fetch(`/api/dataforseo/prompt-research?researchId=${id}`);
-    setKeywords(await r.json());
+    try {
+      const r = await fetch(`/api/dataforseo/prompt-research?researchId=${id}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json();
+      if (!Array.isArray(data)) throw new Error(data.error ?? 'Unexpected response');
+      setKeywords(data);
+    } catch (e) { setError(String(e)); }
   };
 
   const handleRun = async () => {
@@ -130,6 +136,7 @@ export default function SeoPromptResearchPage() {
               <tr className="border-b border-slate-700/60 text-slate-400">
                 <th className="text-left px-4 py-3 font-bold">Keyword</th>
                 <th className="text-right px-4 py-3 font-bold">Volume</th>
+                <th className="text-right px-4 py-3 font-bold">AI Vol</th>
                 <th className="text-right px-4 py-3 font-bold">CPC</th>
                 <th className="text-right px-4 py-3 font-bold">Competition</th>
                 <th className="text-left px-4 py-3 font-bold">Intent</th>
@@ -140,6 +147,7 @@ export default function SeoPromptResearchPage() {
                 <tr key={k.id} className="border-b border-slate-700/30 hover:bg-slate-700/20">
                   <td className="px-4 py-2.5 text-slate-300">{k.keyword}</td>
                   <td className="px-4 py-2.5 text-right text-white font-bold">{fmt(k.searchVolume)}</td>
+                  <td className="px-4 py-2.5 text-right text-teal-300 font-bold">{fmt(k.aiVolume)}</td>
                   <td className="px-4 py-2.5 text-right text-slate-300">{k.cpc != null ? `$${k.cpc.toFixed(2)}` : '—'}</td>
                   <td className="px-4 py-2.5 text-right text-slate-300">{k.competition != null ? `${(k.competition * 100).toFixed(0)}%` : '—'}</td>
                   <td className="px-4 py-2.5 text-slate-400">{k.intent ?? '—'}</td>
