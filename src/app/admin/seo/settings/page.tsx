@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Settings, AlertCircle, CheckCircle, Save, X, Plus } from 'lucide-react';
+import { Settings, AlertCircle, CheckCircle, Save, X } from 'lucide-react';
 
 interface SeoConfig {
   ga4PropertyId: string; gscProperty: string;
@@ -52,23 +52,10 @@ function TagInput({
   );
 }
 
-function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <div className="space-y-1.5">
-      <label className="text-xs font-bold text-slate-400">{label}</label>
-      <input
-        type="date"
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-teal-500"
-      />
-    </div>
-  );
-}
 
 export default function SeoSettingsPage() {
   const [cfg, setCfg]       = useState<SeoConfig | null>(null);
-  const [form, setForm]     = useState({ reportStart: '', reportEnd: '', compareStart: '', compareEnd: '', brandTerms: [] as string[], leadEvents: [] as string[] });
+  const [form, setForm]     = useState({ brandTerms: [] as string[], leadEvents: [] as string[] });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving]   = useState(false);
   const [error, setError]     = useState<string | null>(null);
@@ -80,12 +67,8 @@ export default function SeoSettingsPage() {
       .then((d: SeoConfig) => {
         setCfg(d);
         setForm({
-          reportStart:  d.reportStart,
-          reportEnd:    d.reportEnd,
-          compareStart: d.compareStart,
-          compareEnd:   d.compareEnd,
-          brandTerms:   d.brandTerms ?? [],
-          leadEvents:   d.leadEvents ?? [],
+          brandTerms: d.brandTerms ?? [],
+          leadEvents: d.leadEvents ?? [],
         });
         setLoading(false);
       })
@@ -99,12 +82,8 @@ export default function SeoSettingsPage() {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          reportStart:  form.reportStart,
-          reportEnd:    form.reportEnd,
-          compareStart: form.compareStart,
-          compareEnd:   form.compareEnd,
-          brandTerms:   form.brandTerms.join(','),
-          leadEvents:   form.leadEvents.join(','),
+          brandTerms: form.brandTerms.join(','),
+          leadEvents: form.leadEvents.join(','),
         }),
       });
       if (!r.ok) { const e = await r.json(); throw new Error(e.error ?? r.statusText); }
@@ -144,21 +123,8 @@ export default function SeoSettingsPage() {
         </div>
       )}
 
-      {/* Date Ranges */}
-      <div className="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-5 space-y-5">
-        <div className="text-xs font-bold text-slate-200">Report Period</div>
-        <div className="grid grid-cols-2 gap-4">
-          <DateField label="Start Date" value={form.reportStart} onChange={v => setForm(f => ({ ...f, reportStart: v }))} />
-          <DateField label="End Date"   value={form.reportEnd}   onChange={v => setForm(f => ({ ...f, reportEnd: v }))} />
-        </div>
-
-        <div className="border-t border-slate-700/60 pt-4">
-          <div className="text-xs font-bold text-slate-200 mb-4">Comparison Period (Year-over-Year)</div>
-          <div className="grid grid-cols-2 gap-4">
-            <DateField label="Compare Start" value={form.compareStart} onChange={v => setForm(f => ({ ...f, compareStart: v }))} />
-            <DateField label="Compare End"   value={form.compareEnd}   onChange={v => setForm(f => ({ ...f, compareEnd: v }))} />
-          </div>
-        </div>
+      <div className="text-xs text-slate-500 -mt-2">
+        Date range is set directly on the <span className="text-teal-400 font-bold">SEO Overview</span> page.
       </div>
 
       {/* Brand Terms */}

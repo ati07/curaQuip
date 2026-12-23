@@ -23,24 +23,24 @@ export async function POST() {
           leadEvents:   cfg.leadEvents,
           normalizeCase: cfg.normalizeCase,
         } as never,
-        ga4Pages:    { createMany: { data: ga4.pages.map(p => ({
+        ga4Pages:    { createMany: { skipDuplicates: true, data: ga4.pages.map(p => ({
           path: p.path, section: p.section,
           sessions: p.sessions, engagedSessions: p.engagedSessions,
           addToCarts: p.addToCarts, keyEvents: p.keyEvents,
           engagementRate: p.engagementRate,
         })) } },
-        ga4Events:   { createMany: { data: ga4.events.map(e => ({
+        ga4Events:   { createMany: { skipDuplicates: true, data: ga4.events.map(e => ({
           eventName: e.eventName, eventCount: e.eventCount,
         })) } },
-        ga4Countries: { createMany: { data: ga4.countries.map(c => ({
+        ga4Countries: { createMany: { skipDuplicates: true, data: ga4.countries.map(c => ({
           country: c.country, sessions: c.sessions, keyEvents: c.keyEvents,
         })) } },
-        gscPages:    { createMany: { data: gsc.pages.map(p => ({
+        gscPages:    { createMany: { skipDuplicates: true, data: gsc.pages.map(p => ({
           path: p.path, section: p.section,
           clicks: p.clicks, impressions: p.impressions,
           ctr: p.ctr, position: p.position,
         })) } },
-        gscQueries:  { createMany: { data: gsc.queries.map(q => ({
+        gscQueries:  { createMany: { skipDuplicates: true, data: gsc.queries.map(q => ({
           path: q.path, query: q.query,
           clicks: q.clicks, impressions: q.impressions,
           ctr: q.ctr, position: q.position,
