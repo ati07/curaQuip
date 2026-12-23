@@ -18,14 +18,13 @@ export async function GET() {
     });
     const json = await res.json();
 
-    // Pull result from tasks[0].result[0]
     const r = json.tasks?.[0]?.result?.[0] as Record<string, unknown> | undefined;
 
     return {
       balance:    Number(r?.money_balance ?? 0),
       money_used: Number(r?.money_used   ?? 0),
       estimates:  COST_ESTIMATES,
-      _debug: r,
+      _rawFull:   json,   // full DataForSEO response for debugging
     };
   });
 }
