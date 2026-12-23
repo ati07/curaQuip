@@ -17,29 +17,32 @@ export async function POST(req: Request) {
     if (!body.domain) return badRequest('domain is required');
     if (!body.confirmed) return badRequest('confirmed must be true — user must acknowledge cost');
 
+    // llm_mentions/search/live: find AI prompts where this domain appears as a cited source
     const payload = [{
-      target:        body.domain,
+      target: [{ domain: body.domain, search_filter: 'include', search_scope: ['sources'], include_subdomains: true }],
       language_code: body.language_code ?? 'en',
       location_code: body.location_code ?? 2356,
-      confirmed:     true,
+      limit: 100,
     }];
 
-    const result = await dfsPost('content_analysis/ai_prompts/live', payload);
+    const result = await dfsPost('ai_optimization/llm_mentions/search/live', payload);
 
+    // Each item: { question, answer, platform, model_name, ai_search_volume, sources[], brand_entities[] }
     const tasks = result.tasks ?? [];
     for (const task of tasks) {
-      for (const row of (task.result ?? [])) {
-        const r = row as Record<string, unknown>;
+      const items = (task.result?.[0] as Record<string, unknown> | undefined)?.['items'] as Array<Record<string, unknown>> ?? [];
+      for (const item of items) {
+        const sources = (item['sources'] ?? []) as Array<Record<string, unknown>>;
         await prisma.seoAiPrompt.create({
           data: {
-            domain:        body.domain,
-            prompt:        String(r['prompt'] ?? ''),
-            platform:      String(r['platform'] ?? r['ai_provider'] ?? ''),
-            isMentioned:   Boolean(r['is_mentioned']),
-            aiSearchVolume: r['search_volume'] != null ? Number(r['search_volume']) : null,
-            citedUrls:     (r['cited_urls'] ?? []) as never,
-            competitors:   (r['competitors'] ?? []) as never,
-            data:          r as never,
+            domain:         body.domain,
+            prompt:         String(item['question'] ?? ''),
+            platform:       String(item['platform'] ?? ''),
+            isMentioned:    true,
+            aiSearchVolume: item['ai_search_volume'] != null ? Number(item['ai_search_volume']) : null,
+            citedUrls:      sources.map(s => s['url'] ?? s['domain'] ?? '').filter(Boolean) as never,
+            competitors:    (item['brand_entities'] ?? []) as never,
+            data:           item as never,
           },
         }).catch(() => {});
       }

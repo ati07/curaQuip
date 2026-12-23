@@ -17,9 +17,8 @@ export async function POST(req: Request) {
     if (!body.confirmed) return badRequest('confirmed must be true — user must acknowledge cost');
 
     const payload = [{
-      target:    body.domain,
-      limit:     body.limit ?? 1000,
-      confirmed: true,
+      target: body.domain,
+      limit:  body.limit ?? 1000,
     }];
 
     const result = await dfsPost('backlinks/backlinks/live', payload);

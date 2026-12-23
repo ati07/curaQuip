@@ -24,7 +24,6 @@ export async function POST(req: Request) {
       keyword:       kw,
       language_code: 'en',
       location_code: body.location_code ?? 2356,
-      confirmed:     true,
     }));
 
     const result = await dfsPost('keywords_data/google_ads/search_volume/live', payload);

@@ -15,20 +15,19 @@ export async function POST(req: Request) {
     if (body.targets.length > 5) return badRequest('maximum 5 targets for comparison');
     if (!body.confirmed) return badRequest('confirmed must be true — user must acknowledge cost');
 
-    const payload = body.targets.map(t => ({ target: t, confirmed: true }));
-
+    // backlinks/summary/live: one task per domain, returns full profile summary
     const results = await Promise.all(
-      payload.map(p => dfsPost('backlinks/domain_pages_summary/live', [p]))
+      body.targets.map(t => dfsPost('backlinks/summary/live', [{ target: t }]))
     );
 
     return body.targets.map((target, i) => {
-      const task = results[i].tasks?.[0];
-      const r = task?.result?.[0] as Record<string, unknown> | undefined;
+      const r = results[i].tasks?.[0]?.result?.[0] as Record<string, unknown> | undefined;
       return {
         target,
-        backlinks:         r?.['total_count'] ?? 0,
-        referringDomains:  r?.['referring_domains'] ?? 0,
-        domainRank:        r?.['rank'] ?? null,
+        backlinks:        r?.['backlinks']          ?? 0,
+        referringDomains: r?.['referring_domains']  ?? 0,
+        domainRank:       r?.['rank']               ?? null,
+        spamScore:        r?.['backlinks_spam_score'] ?? null,
       };
     });
   });
