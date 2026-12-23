@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 
 const DFS_BASE = 'https://api.dataforseo.com/v3';
 
-function basicAuth(): string {
+export function basicAuth(): string {
   const login    = process.env.DATAFORSEO_LOGIN ?? '';
   const password = process.env.DATAFORSEO_PASSWORD ?? '';
   if (!login || !password) throw new Error('DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD are not set');
@@ -65,15 +65,18 @@ export async function dfsGet<T = unknown>(endpoint: string): Promise<DfsResponse
   return json;
 }
 
-/** Estimate cost from /appendix/user_data — returns account balance and pricing info. */
+/** Fetch account balance from DataForSEO. */
 export async function dfsUserData(): Promise<{ balance: number; money_used: number }> {
-  const res = await fetch(`${DFS_BASE}/appendix/user_data`, {
+  const res  = await fetch(`${DFS_BASE}/appendix/user_data`, {
     headers: { Authorization: basicAuth() },
   });
   const json = await res.json();
-  if (!res.ok) throw new Error('DataForSEO: failed to fetch user data');
+  if (!res.ok) throw new Error(`DataForSEO user_data: HTTP ${res.status}`);
+
+  // DataForSEO wraps results in tasks[0].result[0]
+  const r = json.tasks?.[0]?.result?.[0] as Record<string, unknown> | undefined;
   return {
-    balance:    json.tasks?.[0]?.result?.[0]?.money_balance   ?? 0,
-    money_used: json.tasks?.[0]?.result?.[0]?.money_used ?? 0,
+    balance:    Number(r?.money_balance ?? 0),
+    money_used: Number(r?.money_used   ?? 0),
   };
 }

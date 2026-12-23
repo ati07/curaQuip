@@ -1,24 +1,31 @@
 import { handle } from '@/lib/api-helpers';
-import { dfsUserData } from '@/lib/seo/dataforseo';
+import { basicAuth } from '@/lib/seo/dataforseo';
 
 export const dynamic = 'force-dynamic';
 
-// Approximate per-call cost estimates (USD) based on DataForSEO pricing page
 const COST_ESTIMATES: Record<string, { usd: number; label: string }> = {
-  'ai-visibility':    { usd: 0.015, label: 'per AI model checked' },
-  'ai-prompts':       { usd: 0.0025, label: 'per prompt' },
-  'prompt-research':  { usd: 0.002, label: 'per keyword' },
-  'backlinks':        { usd: 0.003, label: 'per 1k rows' },
-  'link-comparison':  { usd: 0.003, label: 'per domain' },
+  'ai-visibility':   { usd: 0.015,  label: 'per AI model checked' },
+  'ai-prompts':      { usd: 0.0025, label: 'per prompt' },
+  'prompt-research': { usd: 0.002,  label: 'per keyword' },
+  'backlinks':       { usd: 0.003,  label: 'per 1k rows' },
+  'link-comparison': { usd: 0.003,  label: 'per domain' },
 };
 
 export async function GET() {
   return handle(async () => {
-    const account = await dfsUserData();
+    const res  = await fetch('https://api.dataforseo.com/v3/appendix/user_data', {
+      headers: { Authorization: basicAuth() },
+    });
+    const json = await res.json();
+
+    // Pull result from tasks[0].result[0]
+    const r = json.tasks?.[0]?.result?.[0] as Record<string, unknown> | undefined;
+
     return {
-      balance:    account.balance,
-      money_used: account.money_used,
+      balance:    Number(r?.money_balance ?? 0),
+      money_used: Number(r?.money_used   ?? 0),
       estimates:  COST_ESTIMATES,
+      _debug: r,
     };
   });
 }
