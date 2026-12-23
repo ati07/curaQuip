@@ -73,10 +73,10 @@ export async function dfsUserData(): Promise<{ balance: number; money_used: numb
   const json = await res.json();
   if (!res.ok) throw new Error(`DataForSEO user_data: HTTP ${res.status}`);
 
-  // DataForSEO wraps results in tasks[0].result[0]
-  const r = json.tasks?.[0]?.result?.[0] as Record<string, unknown> | undefined;
+  const r     = json.tasks?.[0]?.result?.[0] as Record<string, unknown> | undefined;
+  const money = r?.money as Record<string, unknown> | undefined;
   return {
-    balance:    Number(r?.money_balance ?? 0),
-    money_used: Number(r?.money_used   ?? 0),
+    balance:    Number(money?.balance ?? 0),
+    money_used: Number(money?.total   ?? 0) - Number(money?.balance ?? 0),
   };
 }
