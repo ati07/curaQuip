@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST() {
   return handle(async () => {
-    const cfg = getSeoConfig();
+    const cfg = await getSeoConfig();
     const [ga4, gsc] = await Promise.all([collectGa4(cfg), collectGsc(cfg)]);
     const report = buildReport(ga4, gsc);
 

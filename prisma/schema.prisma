@@ -541,6 +541,18 @@ model CronLog {
 
 // ── SEO Intelligence ─────────────────────────────────────────────────────────
 
+// Singleton row (id = "default") — editable from the admin dashboard.
+model SeoSettings {
+  id           String   @id
+  reportStart  String
+  reportEnd    String
+  compareStart String
+  compareEnd   String
+  brandTerms   String   @default("")
+  leadEvents   String   @default("")
+  updatedAt    DateTime @updatedAt
+}
+
 // One row per GA4 + GSC data pull. Stores the config used for reproducibility.
 model SeoSnapshot {
   id           String   @id @default(cuid())
