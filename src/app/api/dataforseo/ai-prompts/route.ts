@@ -1,6 +1,7 @@
 import { handle, badRequest } from '@/lib/api-helpers';
 import { dfsPost } from '@/lib/seo/dataforseo';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
     const result = await dfsPost('ai_optimization/llm_mentions/search_mentions/live', payload);
 
     const tasks = result.tasks ?? [];
-    const rows: Array<Parameters<typeof prisma.seoAiPrompt.createMany>[0]['data'][number]> = [];
+    const rows: Prisma.SeoAiPromptCreateManyInput[] = [];
 
     for (const task of tasks) {
       const items = (task.result?.[0] as Record<string, unknown> | undefined)?.['items'] as Array<Record<string, unknown>> ?? [];
