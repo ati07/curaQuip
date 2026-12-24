@@ -5,7 +5,8 @@ import { MessageSquare, AlertCircle, Info, Zap } from 'lucide-react';
 
 interface AiPromptRow {
   id: string; domain: string; prompt: string; platform: string;
-  isMentioned: boolean; aiSearchVolume: number | null; ranAt: string;
+  aiSearchVolume: number | null; citedUrls: string[]; competitors: { title: string; category: string }[];
+  ranAt: string;
 }
 
 export default function SeoAiPromptsPage() {
@@ -16,9 +17,19 @@ export default function SeoAiPromptsPage() {
   const [confirmed, setConfirmed] = useState(false);
   const [costInfo, setCostInfo]   = useState<{ balance: number; estimates: Record<string, { usd: number; label: string }> } | null>(null);
 
+  const loadRows = async (d: string) => {
+    try {
+      const r = await fetch(`/api/dataforseo/ai-prompts?domain=${encodeURIComponent(d)}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json();
+      if (!Array.isArray(data)) throw new Error(data.error ?? 'Unexpected response');
+      setRows(data);
+    } catch (e) { setError(String(e)); }
+  };
+
   useEffect(() => {
     fetch('/api/dataforseo/cost').then(r => r.json()).then(d => setCostInfo(d)).catch(() => {});
-    fetch('/api/dataforseo/ai-prompts').then(r => r.json()).then(d => setRows(d)).catch(() => {});
+    loadRows(domain);
   }, []);
 
   const handleRun = async () => {
@@ -31,8 +42,8 @@ export default function SeoAiPromptsPage() {
         body: JSON.stringify({ domain, confirmed: true }),
       });
       if (!r.ok) { const e = await r.json(); throw new Error(e.error ?? r.statusText); }
-      const updated = await fetch('/api/dataforseo/ai-prompts').then(r => r.json());
-      setRows(updated); setConfirmed(false);
+      await loadRows(domain);
+      setConfirmed(false);
     } catch (e) { setError(String(e)); }
     finally { setRunning(false); }
   };
@@ -59,6 +70,7 @@ export default function SeoAiPromptsPage() {
         <input
           value={domain}
           onChange={e => setDomain(e.target.value)}
+          onBlur={() => loadRows(domain)}
           placeholder="zimedcare.com"
           className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-teal-500"
         />
@@ -88,30 +100,46 @@ export default function SeoAiPromptsPage() {
               <tr className="border-b border-slate-700/60 text-slate-400">
                 <th className="text-left px-4 py-3 font-bold">Prompt</th>
                 <th className="text-left px-4 py-3 font-bold">Platform</th>
-                <th className="text-center px-4 py-3 font-bold">Mentioned</th>
-                <th className="text-right px-4 py-3 font-bold">AI Volume</th>
+                <th className="text-right px-4 py-3 font-bold">AI Vol</th>
+                <th className="text-left px-4 py-3 font-bold">Cited URLs</th>
+                <th className="text-left px-4 py-3 font-bold">Competitors</th>
                 <th className="text-right px-4 py-3 font-bold">Date</th>
               </tr>
             </thead>
             <tbody>
               {rows.map(r => (
-                <tr key={r.id} className="border-b border-slate-700/30 hover:bg-slate-700/20">
-                  <td className="px-4 py-2.5 text-slate-300 max-w-xs">{r.prompt}</td>
-                  <td className="px-4 py-2.5 text-slate-400">{r.platform}</td>
-                  <td className="px-4 py-2.5 text-center">
-                    <span className={r.isMentioned ? 'text-teal-400' : 'text-slate-600'}>
-                      {r.isMentioned ? '✓' : '✗'}
-                    </span>
+                <tr key={r.id} className="border-b border-slate-700/30 hover:bg-slate-700/20 align-top">
+                  <td className="px-4 py-2.5 text-slate-300 max-w-sm">{r.prompt}</td>
+                  <td className="px-4 py-2.5 text-slate-400 whitespace-nowrap">{r.platform}</td>
+                  <td className="px-4 py-2.5 text-right text-teal-300 font-bold whitespace-nowrap">
+                    {r.aiSearchVolume != null ? r.aiSearchVolume.toLocaleString() : '—'}
                   </td>
-                  <td className="px-4 py-2.5 text-right text-slate-300">{r.aiSearchVolume ?? '—'}</td>
-                  <td className="px-4 py-2.5 text-right text-slate-500">{new Date(r.ranAt).toLocaleDateString('en-IN')}</td>
+                  <td className="px-4 py-2.5 max-w-xs">
+                    {(r.citedUrls ?? []).slice(0, 3).map((u, i) => (
+                      <div key={i} className="text-[10px] text-slate-400 truncate">{u}</div>
+                    ))}
+                    {(r.citedUrls ?? []).length > 3 && (
+                      <div className="text-[10px] text-slate-600">+{r.citedUrls.length - 3} more</div>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5 max-w-[160px]">
+                    {(r.competitors ?? []).slice(0, 3).map((c, i) => (
+                      <div key={i} className="text-[10px] text-amber-400/80 truncate">{c.title}</div>
+                    ))}
+                    {(r.competitors ?? []).length > 3 && (
+                      <div className="text-[10px] text-slate-600">+{r.competitors.length - 3} more</div>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5 text-right text-slate-500 whitespace-nowrap">
+                    {new Date(r.ranAt).toLocaleDateString('en-IN')}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      {rows.length === 0 && <div className="text-center py-16 text-slate-500 text-xs">No data yet.</div>}
+      {rows.length === 0 && <div className="text-center py-16 text-slate-500 text-xs">No data yet. Run a check above.</div>}
     </div>
   );
 }

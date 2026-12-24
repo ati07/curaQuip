@@ -17,7 +17,6 @@ export async function POST(req: Request) {
     if (!body.domain) return badRequest('domain is required');
     if (!body.confirmed) return badRequest('confirmed must be true — user must acknowledge cost');
 
-    // llm_mentions/search/live: find AI prompts where this domain appears as a cited source
     const payload = [{
       target: [{ domain: body.domain, search_filter: 'include', search_scope: ['sources'], include_subdomains: true }],
       language_code: body.language_code ?? 'en',
@@ -27,28 +26,34 @@ export async function POST(req: Request) {
 
     const result = await dfsPost('ai_optimization/llm_mentions/search_mentions/live', payload);
 
-    // Each item: { question, answer, platform, model_name, ai_search_volume, sources[], brand_entities[] }
     const tasks = result.tasks ?? [];
+    const rows: Array<Parameters<typeof prisma.seoAiPrompt.createMany>[0]['data'][number]> = [];
+
     for (const task of tasks) {
       const items = (task.result?.[0] as Record<string, unknown> | undefined)?.['items'] as Array<Record<string, unknown>> ?? [];
       for (const item of items) {
         const sources = (item['sources'] ?? []) as Array<Record<string, unknown>>;
-        await prisma.seoAiPrompt.create({
-          data: {
-            domain:         body.domain,
-            prompt:         String(item['question'] ?? ''),
-            platform:       String(item['platform'] ?? ''),
-            isMentioned:    true,
-            aiSearchVolume: item['ai_search_volume'] != null ? Number(item['ai_search_volume']) : null,
-            citedUrls:      sources.map(s => s['url'] ?? s['domain'] ?? '').filter(Boolean) as never,
-            competitors:    (item['brand_entities'] ?? []) as never,
-            data:           item as never,
-          },
-        }).catch(() => {});
+        rows.push({
+          domain:         body.domain,
+          prompt:         String(item['question'] ?? ''),
+          platform:       String(item['platform'] ?? ''),
+          isMentioned:    true,
+          aiSearchVolume: item['ai_search_volume'] != null ? Number(item['ai_search_volume']) : null,
+          responseText:   item['answer']           != null ? String(item['answer'])           : null,
+          citedUrls:      sources.map(s => String(s['url'] ?? s['domain'] ?? '')).filter(Boolean) as never,
+          competitors:    (item['brand_entities'] ?? []) as never,
+          firstSeen:      item['first_response_at'] != null ? new Date(String(item['first_response_at'])) : null,
+          lastSeen:       item['last_response_at']  != null ? new Date(String(item['last_response_at']))  : null,
+          data:           item as never,
+        });
       }
     }
 
-    return { tasks };
+    if (rows.length > 0) {
+      await prisma.seoAiPrompt.createMany({ data: rows });
+    }
+
+    return { count: rows.length };
   });
 }
 
