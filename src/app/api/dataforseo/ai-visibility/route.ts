@@ -48,14 +48,13 @@ export async function POST(req: Request) {
             },
           }).catch(() => {});
         } else {
-          const totalSearchVol = total?.['ai_search_volume'] != null ? Number(total['ai_search_volume']) : 0;
           for (const p of platforms) {
             await prisma.seoAiVisibility.create({
               data: {
                 domain:        body.domain,
                 platform:      String(p['key'] ?? 'unknown'),
-                promptsTotal:  totalSearchVol,
-                mentionsCount: p['mentions'] != null ? Number(p['mentions']) : 0,
+                promptsTotal:  p['ai_search_volume'] != null ? Number(p['ai_search_volume']) : 0,
+                mentionsCount: p['mentions']          != null ? Number(p['mentions'])          : 0,
                 avgPosition:   null,
                 data:          p as never,
               },
