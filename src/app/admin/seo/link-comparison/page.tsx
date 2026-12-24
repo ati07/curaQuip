@@ -4,7 +4,8 @@ import React, { useState, useEffect } from 'react';
 import { GitCompare, AlertCircle, Info, Zap, Plus, X } from 'lucide-react';
 
 interface CompareResult {
-  target: string; backlinks: number; referringDomains: number; domainRank: number | null;
+  target: string; backlinks: number; referringDomains: number;
+  domainRank: number | null; spamScore: number | null; error: string | null;
 }
 
 export default function SeoLinkComparisonPage() {
@@ -109,15 +110,24 @@ export default function SeoLinkComparisonPage() {
                 <th className="text-right px-4 py-3 font-bold">Backlinks</th>
                 <th className="text-right px-4 py-3 font-bold">Ref Domains</th>
                 <th className="text-right px-4 py-3 font-bold">Domain Rank</th>
+                <th className="text-right px-4 py-3 font-bold">Spam Score</th>
               </tr>
             </thead>
             <tbody>
               {results.map((r, i) => (
                 <tr key={i} className={`border-b border-slate-700/30 hover:bg-slate-700/20 ${i === 0 ? 'bg-teal-500/5' : ''}`}>
-                  <td className="px-4 py-2.5 text-teal-300 font-mono text-[11px] font-bold">{r.target}</td>
-                  <td className="px-4 py-2.5 text-right text-white font-bold">{Number(r.backlinks).toLocaleString()}</td>
-                  <td className="px-4 py-2.5 text-right text-slate-300">{Number(r.referringDomains).toLocaleString()}</td>
+                  <td className="px-4 py-2.5 font-mono text-[11px] font-bold">
+                    <span className={r.error ? 'text-rose-400' : 'text-teal-300'}>{r.target}</span>
+                    {r.error && <div className="text-[10px] text-rose-400/70 font-normal truncate max-w-xs">{r.error}</div>}
+                  </td>
+                  <td className="px-4 py-2.5 text-right text-white font-bold">{r.error ? '—' : Number(r.backlinks).toLocaleString()}</td>
+                  <td className="px-4 py-2.5 text-right text-slate-300">{r.error ? '—' : Number(r.referringDomains).toLocaleString()}</td>
                   <td className="px-4 py-2.5 text-right text-slate-300">{r.domainRank ?? '—'}</td>
+                  <td className="px-4 py-2.5 text-right">
+                    <span className={r.spamScore != null && r.spamScore > 50 ? 'text-rose-400' : 'text-slate-300'}>
+                      {r.spamScore != null ? `${r.spamScore}%` : '—'}
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>

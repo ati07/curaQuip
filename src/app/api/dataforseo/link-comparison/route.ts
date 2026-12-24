@@ -16,18 +16,23 @@ export async function POST(req: Request) {
     if (!body.confirmed) return badRequest('confirmed must be true — user must acknowledge cost');
 
     // backlinks/summary/live: one task per domain, returns full profile summary
-    const results = await Promise.all(
+    const settled = await Promise.allSettled(
       body.targets.map(t => dfsPost('backlinks/summary/live', [{ target: t }]))
     );
 
     return body.targets.map((target, i) => {
-      const r = results[i].tasks?.[0]?.result?.[0] as Record<string, unknown> | undefined;
+      const res = settled[i];
+      if (res.status === 'rejected') {
+        return { target, backlinks: 0, referringDomains: 0, domainRank: null, spamScore: null, error: String(res.reason) };
+      }
+      const r = res.value.tasks?.[0]?.result?.[0] as Record<string, unknown> | undefined;
       return {
         target,
-        backlinks:        r?.['backlinks']          ?? 0,
-        referringDomains: r?.['referring_domains']  ?? 0,
-        domainRank:       r?.['rank']               ?? null,
-        spamScore:        r?.['backlinks_spam_score'] ?? null,
+        backlinks:        r?.['backlinks']             != null ? Number(r['backlinks'])             : 0,
+        referringDomains: r?.['referring_domains']     != null ? Number(r['referring_domains'])     : 0,
+        domainRank:       r?.['rank']                  != null ? Number(r['rank'])                  : null,
+        spamScore:        r?.['backlinks_spam_score']  != null ? Number(r['backlinks_spam_score'])  : null,
+        error: null,
       };
     });
   });
