@@ -25,7 +25,7 @@ export async function POST(req: Request) {
       limit: 100,
     }];
 
-    const result = await dfsPost('ai_optimization/llm_mentions/search/live', payload);
+    const result = await dfsPost('ai_optimization/llm_mentions/search_mentions/live', payload);
 
     // Each item: { question, answer, platform, model_name, ai_search_volume, sources[], brand_entities[] }
     const tasks = result.tasks ?? [];
