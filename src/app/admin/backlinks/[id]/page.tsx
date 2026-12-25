@@ -119,6 +119,7 @@ function ProspectRow({
   onStatus,
   onLinked,
   onDelete,
+  onDraftComplete,
   updating,
 }: {
   prospect: Prospect;
@@ -126,13 +127,34 @@ function ProspectRow({
   onStatus: (id: string, status: string) => void;
   onLinked: (p: Prospect) => void;
   onDelete: (id: string) => void;
+  onDraftComplete: () => void;
   updating: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
   const outreach = prospect.emails.find((e) => e.type === 'outreach' && e.sentAt != null)
     ?? prospect.emails.find((e) => e.type === 'outreach');
   const wasSent = !!outreach?.sentAt;
+
+  const handleDraft = async () => {
+    setDrafting(true);
+    setDraftError(null);
+    try {
+      const res = await fetch(`/api/bl/prospects/${prospect.id}/draft`, { method: 'POST' });
+      const data = await res.json() as { error?: string };
+      if (!res.ok) {
+        setDraftError(data.error ?? 'Draft failed');
+      } else {
+        onDraftComplete();
+      }
+    } catch {
+      setDraftError('Network error');
+    } finally {
+      setDrafting(false);
+    }
+  };
   const s = prospect.status;
   return (
     <div className="bg-slate-900/60 border border-slate-700/60 rounded-xl overflow-hidden">
@@ -155,6 +177,17 @@ function ProspectRow({
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+          {s === 'email_found' && !outreach && (
+            <button
+              type="button"
+              disabled={drafting}
+              onClick={handleDraft}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-violet-500/10 hover:bg-violet-500/20 text-violet-400 text-[10px] font-bold border border-violet-500/20 transition-colors disabled:opacity-40"
+            >
+              {drafting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+              {drafting ? 'Drafting…' : 'Draft AI'}
+            </button>
+          )}
           {(s === 'emailed' || s === 'followed_up') && (
             <button
               type="button"
@@ -237,6 +270,11 @@ function ProspectRow({
           )}
         </div>
       </div>
+      {draftError && (
+        <div className="px-4 pb-3">
+          <p className="text-[10px] text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg px-2 py-1">{draftError}</p>
+        </div>
+      )}
       {open && prospect.emails.length > 0 && (
         <div className="border-t border-slate-700/60 p-4 space-y-3 bg-slate-800/30">
           {prospect.emails.map((email) => (
@@ -780,6 +818,7 @@ export default function CampaignDetailPage() {
                 onStatus={updateProspectStatus}
                 onLinked={(pr) => { setLinkedModal({ prospect: pr }); setLinkedUrlInput(''); }}
                 onDelete={deleteProspect}
+                onDraftComplete={load}
                 updating={updatingProspect === p.id}
               />
             ))}
