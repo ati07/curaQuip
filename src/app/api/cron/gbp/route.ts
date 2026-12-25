@@ -25,15 +25,16 @@ async function runAll(req: Request) {
 
   const { dailySendLimit, sendDays, searchThreshold } = await getBLSettings();
 
-  // Run all tasks directly in this process (no HTTP round-trips, no timeout issues).
-  // GBP tasks skip automatically when agentEnabled/photosEnabled is off.
-  const [reviews, posts, photos, followups, weeklyBlog, blAgent, dealerFollowups, blSend] = await Promise.allSettled([
+  // blAgent runs first so any campaigns it creates are visible to blSend in the same run.
+  // All other tasks are independent and run in parallel.
+  const [blAgent] = await Promise.allSettled([runBlAgentCron()]);
+
+  const [reviews, posts, photos, followups, weeklyBlog, dealerFollowups, blSend] = await Promise.allSettled([
     runReviewReplier(),
     runPostScheduler(),
     runPhotoPublisher(),
     runFollowUps(),
     runWeeklyBlog(),
-    runBlAgentCron(),
     runDealerFollowUps(),
     runBlSend(base, dailySendLimit, sendDays, searchThreshold),
   ]);

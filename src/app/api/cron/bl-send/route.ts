@@ -298,12 +298,17 @@ export async function runBlSend(base: string, dailySendLimit: number, sendDays: 
   for (const campaign of activeCampaigns) {
     if (campaign._count.prospects < searchThreshold) {
       try {
-        await fetch(`${base}/api/bl/campaigns/${campaign.id}/search`, {
+        const res = await fetch(`${base}/api/bl/campaigns/${campaign.id}/search`, {
           method: 'POST',
           headers: cronHeaders,
         });
+        const data = await res.json().catch(() => ({})) as { created?: number; message?: string };
         searched++;
-        console.log(`[bl-send] Searched for new prospects: ${campaign.name}`);
+        if (data.message) {
+          console.warn(`[bl-send] Search note for ${campaign.name}: ${data.message}`);
+        } else {
+          console.log(`[bl-send] Searched for new prospects: ${campaign.name} (+${data.created ?? '?'})`);
+        }
       } catch (err) {
         console.error(`[bl-send] Search failed for ${campaign.name}:`, err);
       }
@@ -322,12 +327,13 @@ export async function runBlSend(base: string, dailySendLimit: number, sendDays: 
   let scraped = 0;
   for (const campaign of campaignsWithDiscovered) {
     try {
-      await fetch(`${base}/api/bl/campaigns/${campaign.id}/scrape`, {
+      const res = await fetch(`${base}/api/bl/campaigns/${campaign.id}/scrape`, {
         method: 'POST',
         headers: cronHeaders,
       });
+      const data = await res.json().catch(() => ({})) as { scraped?: number; found?: number };
       scraped++;
-      console.log(`[bl-send] Scraped emails: ${campaign.name}`);
+      console.log(`[bl-send] Scraped emails: ${campaign.name} (scraped=${data.scraped ?? '?'}, found=${data.found ?? '?'})`);
     } catch (err) {
       console.error(`[bl-send] Scrape failed for ${campaign.name}:`, err);
     }

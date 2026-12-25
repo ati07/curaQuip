@@ -770,3 +770,111 @@ The following must be confirmed by you before any code is written:
 | **Confirm reporting dates** | Should `REPORT_START_DATE` / `REPORT_END_DATE` be fixed dates (like the Python script) or always a rolling 90-day window? |
 | **Confirm section rules** | The existing Python `.env` has `SECTION_RULES=Products=/product;Repair Services=/repair;...`. Confirm these are the ones to use in the app |
 | **Approve migration** | Adding new Prisma models will create a new migration. This is safe (additive only), but needs confirmation |
+
+
+
+
+
+## Usage:
+
+Here's a practical playbook — how each tool feeds the next, and what actions to take.
+
+---
+The workflow: 4 steps to Rank 1
+
+# Step 1 — Know where you stand (AI Visibility + Backlinks)
+
+Run AI Visibility for zimedcare.com
+
+It tells you:
+- How many AI prompts mention your site (ChatGPT separately from Google AI Overview)
+- Your "mention %" — out of all AI searches about medical equipmeedcare appear in the answer
+
+Run Backlinks for zimedcare.com
+
+It tells you:
+- Total backlinks and referring domains
+- Your Domain Rank (DataForSEO's 0–100 authority score)
+- Dofollow vs nofollow split
+
+What you learn: Your baseline. If Domain Rank is below 30 and AI mentions are near zero, you know authority-building is the priority before anything else.
+
+---
+# Step 2 — Understand the gap (Link Comparison)
+
+Add competitors to the Competitors list, then run Link Comparison
+- zimedcare.com
+- 2–4 direct competitors (e.g. medpick.in, healthgenie.in, rentic
+
+What you learn:
+- Exact backlink gap: if a competitor has 5,000 referring domains and you have 50, you need ~100x the link building
+- Spam score: if a competitor has high spam, they're vulnerable tovertaking them with clean links
+- Domain Rank gap: tells you how aggressive your link building needs to be
+
+---
+# Step 3 — Find the right keywords (Prompt Research)
+
+Run Prompt Research for your core service topics, e.g.:
+- oxygen concentrator rental
+- medical equipment rental Mumbai
+- CPAP machine on rent
+- hospital bed on rent
+
+What the 3 columns tell you:
+
+┌─────────────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│     Column      │                                                        What to do with it                                                        │
+├─────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Volume (Google) │ High volume = lots of competition. If >10k, hard to rank fast                                                                    │
+├─────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ AI Vol          │ High AI vol + low Google vol = early-mover opportunity. AI is sending traffic Google isn't tracking yet                          │
+├─────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Intent          │ informational → write a blog/guide. commercial → optimize your service page. transactional → optimize your checkout/enquiry page │
+└─────────────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+Action: Keywords with high AI volume + commercial/transactional ity pages to build or improve.
+
+---
+# Step 4 — Win the AI citation game (AI Prompts)
+
+Run AI Prompts for zimedcare.com
+
+This shows you the actual questions ChatGPT and Google AI answered where zimedcare was cited. Look at two things:
+
+1. The prompts — these are almost your page titles. If ChatGPT cited you for "where to rent oxygen concentrator in Mumbai", make sure you have a dedicated page
+for that exact query.
+2. The Competitors column (brand entities) — these are the brands appearing in the same AI answer alongside you. If medpick.in appears in 80% of your citations,
+they're your real AI-era competitor. Build content that displaces
+
+---
+Concrete actions to get Rank 1 and more backlinks
+
+For backlinks (most impactful):
+
+1. Medical directory listings — Practo, Sulekha, JustDial, IndiaMART, TradeIndia. Free, high-authority, dofollow. Each listing = 1 referring domain from a DA
+60+ site.
+2. Hospital and clinic partnerships — Ask hospitals/clinics you work with to link to your rental page from their "equipment partners" or "where to rent" page.
+3. Guest posts on health blogs — 2–3 posts per month on health/mesites with DR > 20.
+4. Local news / press — A story about "affordable medical equipment rental" in Times of India Health, Hindustan Times, or any city newspaper gets you a high-DR
+link instantly.
+5. Manufacturer pages — If you rent Philips/ResMed/Medtronic equipment, ask if they have a "find a dealer" or "rental partner" page. Those links carry huge
+authority.
+
+For AI ranking (fastest growing channel):
+
+1. One page per city + equipment — oxygen-concentrator-rental-mumAI tools answer location queries and cite the most specificmatching page.
+2. Add structured data (FAQ schema) — AI tools preferentially cit5 Q&A pairs to every service page answering the exact questionspeople ask AI assistants.
+3. Answer the "why" and "how" — Add a short section on each page:hat equipment do I need for home oxygen therapy?" — these becomeAI citation triggers.
+4. Consistency across the web — Your NAP (Name, Address, Phone) msiness, Practo, JustDial, and your site. AI tools cross-referencethese to confirm you're a real, trustworthy business.
+
+---
+Your priority order right now
+
+1. Run Link Comparison (zimedcare vs 3 competitors) → know the ga
+2. Run Prompt Research on 10 keywords → find AI Vol opportunities
+3. Run AI Prompts → see which questions already cite you
+4. Build 10 directory listings this week → easiest DR boost
+5. Create city+equipment landing pages for top AI Vol keywords
+6. Add FAQ schema to existing service pages                                                                                                                     
+The backlinks tool and AI Visibility track your progress month over month — run them every 4 weeks to see if Domain Rank is climbing and if AI mention count is growing.
+```
