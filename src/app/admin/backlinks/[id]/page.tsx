@@ -49,6 +49,7 @@ interface Campaign {
   _statusCounts: Record<string, number>;
   _sentEmailCount: number;
   _openedEmailCount: number;
+  _unscrapedCount: number;
 }
 
 const PAGE_SIZE = 50;
@@ -521,6 +522,8 @@ export default function CampaignDetailPage() {
   }
 
   const sc            = campaign._statusCounts ?? {};
+  const unscraped     = campaign._unscrapedCount ?? 0;
+  const noEmailCount  = (sc['discovered'] ?? 0) - unscraped;
   const sentCount     = campaign._sentEmailCount ?? 0;
   const openedCount   = campaign._openedEmailCount ?? 0;
   const openRate      = sentCount > 0 ? Math.round((openedCount / sentCount) * 100) : null;
@@ -646,7 +649,8 @@ export default function CampaignDetailPage() {
           <button
             type="button"
             onClick={runScrape}
-            disabled={scraping || (sc['discovered'] ?? 0) === 0}
+            disabled={scraping || unscraped === 0}
+            title={noEmailCount > 0 ? `${noEmailCount} already scraped — no email found on their sites` : undefined}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 text-xs font-bold border border-indigo-500/20 transition-colors disabled:opacity-50"
           >
             {scraping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
@@ -654,8 +658,13 @@ export default function CampaignDetailPage() {
               ? scrapeResult
                 ? `Scraping… (${scrapeResult.remaining} left)`
                 : 'Starting…'
-              : `Extract Emails${(sc['discovered'] ?? 0) > 0 ? ` (${sc['discovered']})` : ''}`}
+              : `Extract Emails${unscraped > 0 ? ` (${unscraped})` : ''}`}
           </button>
+          {!scraping && noEmailCount > 0 && (
+            <span className="text-[10px] text-slate-500 self-center">
+              {noEmailCount} no-email
+            </span>
+          )}
           <button
             type="button"
             onClick={runDraft}

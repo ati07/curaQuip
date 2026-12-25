@@ -24,7 +24,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       } : {}),
     };
 
-    const [campaign, prospects, prospectTotal, statusGroups, sentEmailCount, openedEmailCount] = await Promise.all([
+    const [campaign, prospects, prospectTotal, statusGroups, sentEmailCount, openedEmailCount, unscrapedCount] = await Promise.all([
       prisma.bLCampaign.findUnique({ where: { id } }),
       prisma.bLProspect.findMany({
         where: prospectWhere,
@@ -52,6 +52,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
           prospect: { campaignId: id },
         },
       }),
+      // Prospects not yet scraped (scraper only processes these)
+      prisma.bLProspect.count({
+        where: { campaignId: id, status: 'discovered', siteContent: null },
+      }),
     ]);
 
     if (!campaign) return notFound('Campaign not found');
@@ -65,6 +69,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       _statusCounts,
       _sentEmailCount:   sentEmailCount,
       _openedEmailCount: openedEmailCount,
+      _unscrapedCount:   unscrapedCount,
     };
   });
 }
