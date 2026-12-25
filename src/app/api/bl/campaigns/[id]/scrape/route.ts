@@ -3,24 +3,35 @@ import { handle, notFound } from '@/lib/api-helpers';
 import { scrapeContactEmail } from '@/lib/bl-scraper';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 55; // Stay under Vercel Hobby 60 s limit
 
-// Scraping is slow — allow up to 5 minutes for a full campaign
-export const maxDuration = 300;
-
-export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   return handle(async () => {
     const { id } = await params;
+
+    // `take` limits how many prospects are processed per call so the function
+    // stays well inside the 60 s serverless limit (~8 s per domain worst case).
+    let take = 5;
+    try {
+      const body = await req.json() as { take?: number };
+      if (typeof body.take === 'number') take = Math.min(Math.max(1, body.take), 20);
+    } catch { /* no body — use default */ }
 
     const campaign = await prisma.bLCampaign.findUnique({ where: { id } });
     if (!campaign) return notFound('Campaign not found');
 
-    // Only scrape prospects not yet attempted (siteContent sentinel marks a prior miss)
     const prospects = await prisma.bLProspect.findMany({
+      where: { campaignId: id, status: 'discovered', siteContent: null },
+      take,
+    });
+
+    // Count total remaining BEFORE processing so the caller knows whether to loop
+    const remaining = await prisma.bLProspect.count({
       where: { campaignId: id, status: 'discovered', siteContent: null },
     });
 
     if (!prospects.length) {
-      return { scraped: 0, found: 0, message: 'No unscraped prospects in this campaign.' };
+      return { scraped: 0, found: 0, remaining: 0, message: 'No unscraped prospects in this campaign.' };
     }
 
     let found = 0;
@@ -35,7 +46,6 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
         });
         found++;
       } else {
-        // No email found — mark with sentinel so we don't re-scrape this URL every day
         await prisma.bLProspect.update({
           where: { id: prospect.id },
           data: { siteContent: 'scrape:no_email' },
@@ -43,6 +53,11 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       }
     }
 
-    return { scraped: prospects.length, found };
+    // Remaining after this batch
+    const stillRemaining = await prisma.bLProspect.count({
+      where: { campaignId: id, status: 'discovered', siteContent: null },
+    });
+
+    return { scraped: prospects.length, found, remaining: stillRemaining };
   });
 }

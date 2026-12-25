@@ -80,6 +80,9 @@ async function sendEmail(params: { to: string; subject: string; body: string; em
 
 // ── Route ─────────────────────────────────────────────────────────────────────
 
+const SEND_DELAY_MS = 2000; // 2 s between individual sends — prevents Hostinger rate-limiting
+const BATCH_SIZE    = 5;    // Max emails per manual "Send" click — prevents accidental blasts
+
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   return handle(async () => {
     const { id } = await params;
@@ -111,24 +114,36 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       return { sent: 0, failed: 0, skipped: 0, message: `Daily limit reached (${sentToday}/${dailySendLimit} sent today).` };
     }
 
-    // Find unsent drafts for this campaign only
+    // Find unsent drafts for this campaign only — cap at BATCH_SIZE per click
+    const cap = Math.min(remainingQuota, BATCH_SIZE);
     const prospects = await prisma.bLProspect.findMany({
       where: { campaignId: id, status: 'email_found', contactEmail: { not: null } },
       include: { emails: { where: { type: 'outreach', sentAt: null } } },
-      take: remainingQuota * 2,
+      take: cap * 2,
     });
 
-    const toSend = prospects.filter((p) => p.emails.length > 0).slice(0, remainingQuota);
+    const toSend = prospects.filter((p) => p.emails.length > 0).slice(0, cap);
+
+    // Count how many unsent drafts remain after this batch (for the UI's "X more" indicator)
+    const totalUnsent = await prisma.bLProspect.count({
+      where: {
+        campaignId: id,
+        status: 'email_found',
+        contactEmail: { not: null },
+        emails: { some: { type: 'outreach', sentAt: null } },
+      },
+    });
 
     if (!toSend.length) {
-      return { sent: 0, failed: 0, skipped: 0, message: 'No unsent drafts found. Run Draft Emails (AI) first.' };
+      return { sent: 0, failed: 0, skipped: 0, remaining: 0, message: 'No unsent drafts found. Run Draft Emails (AI) first.' };
     }
 
     let sent = 0;
     let failed = 0;
     let skipped = 0;
 
-    for (const prospect of toSend) {
+    for (let i = 0; i < toSend.length; i++) {
+      const prospect = toSend[i];
       const email = prospect.emails[0];
 
       // Eligibility check (layers 1–3)
@@ -153,16 +168,24 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
         await prisma.bLEmail.update({ where: { id: email.id }, data: { sentAt: new Date(), resendId: msgId } });
         await prisma.bLProspect.update({ where: { id: prospect.id }, data: { status: 'emailed' } });
         sent++;
+
+        // Pace sends — skip delay after the last one
+        if (i < toSend.length - 1) {
+          await new Promise((r) => setTimeout(r, SEND_DELAY_MS));
+        }
       } catch (err) {
         console.error(`[bl/send] Failed for ${prospect.domain}:`, err);
         failed++;
       }
     }
 
+    const remaining = Math.max(0, totalUnsent - sent - skipped);
+
     return {
       sent,
       failed,
       skipped,
+      remaining,
       total: toSend.length,
       dailyQuota: `${sentToday + sent}/${dailySendLimit}`,
     };

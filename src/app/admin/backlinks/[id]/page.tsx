@@ -289,11 +289,11 @@ export default function CampaignDetailPage() {
   const [searching, setSearching] = useState(false);
   const [searchResult, setSearchResult] = useState<{ created: number; total: number; error?: string } | null>(null);
   const [scraping, setScraping] = useState(false);
-  const [scrapeResult, setScrapeResult] = useState<{ scraped: number; found: number; error?: string } | null>(null);
+  const [scrapeResult, setScrapeResult] = useState<{ scraped: number; found: number; remaining: number; error?: string } | null>(null);
   const [drafting, setDrafting] = useState(false);
   const [draftResult, setDraftResult] = useState<{ drafted: number; failed: number; total: number; error?: string } | null>(null);
   const [sending, setSending] = useState(false);
-  const [sendResult, setSendResult] = useState<{ sent: number; failed: number; total: number; message?: string; error?: string } | null>(null);
+  const [sendResult, setSendResult] = useState<{ sent: number; failed: number; total: number; remaining?: number; message?: string; error?: string } | null>(null);
   const [updatingProspect, setUpdatingProspect] = useState<string | null>(null);
   const [importModal, setImportModal] = useState(false);
   const [importTab, setImportTab] = useState<'paste' | 'csv'>('paste');
@@ -341,17 +341,34 @@ export default function CampaignDetailPage() {
   const runScrape = async () => {
     setScraping(true);
     setScrapeResult(null);
+    let totalScraped = 0;
+    let totalFound   = 0;
+
+    // Auto-loop in batches of 5 so each request stays under Vercel's 60 s limit.
+    // Stops automatically when no prospects remain.
     try {
-      const res = await fetch(`/api/bl/campaigns/${id}/scrape`, { method: 'POST' });
-      const data = await res.json();
-      if (!res.ok) {
-        setScrapeResult({ scraped: 0, found: 0, error: data.error ?? 'Scrape failed' });
-      } else {
-        setScrapeResult(data);
-        await load();
+      while (true) {
+        const res = await fetch(`/api/bl/campaigns/${id}/scrape`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ take: 5 }),
+        });
+        const data = await res.json() as { scraped?: number; found?: number; remaining?: number; error?: string };
+        if (!res.ok) {
+          setScrapeResult({ scraped: totalScraped, found: totalFound, remaining: 0, error: data.error ?? 'Scrape failed' });
+          break;
+        }
+        totalScraped += data.scraped ?? 0;
+        totalFound   += data.found   ?? 0;
+        const remaining = data.remaining ?? 0;
+        setScrapeResult({ scraped: totalScraped, found: totalFound, remaining });
+        if (remaining === 0) break;
+        // Brief pause between batches before firing the next request
+        await new Promise((r) => setTimeout(r, 500));
       }
+      await load();
     } catch {
-      setScrapeResult({ scraped: 0, found: 0, error: 'Network error — please try again' });
+      setScrapeResult({ scraped: totalScraped, found: totalFound, remaining: 0, error: 'Network error — please try again' });
     } finally {
       setScraping(false);
     }
@@ -393,6 +410,12 @@ export default function CampaignDetailPage() {
     } finally {
       setSending(false);
     }
+  };
+
+  // Re-trigger send while there are remaining unsent drafts
+  const continueSend = () => {
+    setSendResult(null);
+    runSend();
   };
 
   const updateProspectStatus = async (prospectId: string, status: string, extra?: { linkedUrl?: string }) => {
@@ -627,7 +650,11 @@ export default function CampaignDetailPage() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 text-xs font-bold border border-indigo-500/20 transition-colors disabled:opacity-50"
           >
             {scraping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
-            {scraping ? 'Scraping…' : 'Extract Emails'}
+            {scraping
+              ? scrapeResult
+                ? `Scraping… (${scrapeResult.remaining} left)`
+                : 'Starting…'
+              : `Extract Emails${(sc['discovered'] ?? 0) > 0 ? ` (${sc['discovered']})` : ''}`}
           </button>
           <button
             type="button"
@@ -645,7 +672,7 @@ export default function CampaignDetailPage() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold border border-emerald-500/20 transition-colors disabled:opacity-50"
           >
             {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            {sending ? 'Sending…' : 'Send All'}
+            {sending ? 'Sending…' : 'Send Batch (5)'}
           </button>
         </div>
         {searchResult && (
@@ -653,7 +680,7 @@ export default function CampaignDetailPage() {
             {searchResult.error ?? `Found ${searchResult.created} new prospect${searchResult.created !== 1 ? 's' : ''} — ${searchResult.total} total in this campaign.`}
           </p>
         )}
-        {scrapeResult && (
+        {scrapeResult && !scraping && (
           <p className={`text-[11px] px-3 py-2 rounded-lg border ${scrapeResult.error ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
             {scrapeResult.error ?? `Scraped ${scrapeResult.scraped} site${scrapeResult.scraped !== 1 ? 's' : ''} — found ${scrapeResult.found} email${scrapeResult.found !== 1 ? 's' : ''}.`}
           </p>
@@ -664,9 +691,27 @@ export default function CampaignDetailPage() {
           </p>
         )}
         {sendResult && (
-          <p className={`text-[11px] px-3 py-2 rounded-lg border ${sendResult.error ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
-            {sendResult.error ?? sendResult.message ?? `Sent ${sendResult.sent}/${sendResult.total} email${sendResult.total !== 1 ? 's' : ''}${sendResult.failed > 0 ? ` (${sendResult.failed} failed)` : ''}.`}
-          </p>
+          <div className={`flex items-center justify-between gap-3 px-3 py-2 rounded-lg border text-[11px] ${sendResult.error ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
+            <span>
+              {sendResult.error ?? sendResult.message ?? (
+                <>
+                  Sent {sendResult.sent} email{sendResult.sent !== 1 ? 's' : ''}
+                  {sendResult.failed > 0 && ` (${sendResult.failed} failed)`}
+                  {(sendResult.remaining ?? 0) > 0 && ` — ${sendResult.remaining} more ready`}
+                </>
+              )}
+            </span>
+            {!sendResult.error && !sendResult.message && (sendResult.remaining ?? 0) > 0 && (
+              <button
+                type="button"
+                onClick={continueSend}
+                disabled={sending}
+                className="shrink-0 px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold text-[10px] border border-emerald-500/30 transition-colors disabled:opacity-50"
+              >
+                Send next 5
+              </button>
+            )}
+          </div>
         )}
       </div>
 
