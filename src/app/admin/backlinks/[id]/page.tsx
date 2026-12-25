@@ -333,6 +333,9 @@ export default function CampaignDetailPage() {
   const [draftResult, setDraftResult] = useState<{ drafted: number; failed: number; total: number; error?: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ sent: number; failed: number; total: number; remaining?: number; message?: string; error?: string } | null>(null);
+  const [clearingDrafts, setClearingDrafts] = useState(false);
+  const [clearDraftsResult, setClearDraftsResult] = useState<{ deleted: number; error?: string } | null>(null);
+  const [confirmClearDrafts, setConfirmClearDrafts] = useState(false);
   const [updatingProspect, setUpdatingProspect] = useState<string | null>(null);
   const [importModal, setImportModal] = useState(false);
   const [importTab, setImportTab] = useState<'paste' | 'csv'>('paste');
@@ -448,6 +451,26 @@ export default function CampaignDetailPage() {
       setSendResult({ sent: 0, failed: 0, total: 0, error: 'Network error — please try again' });
     } finally {
       setSending(false);
+    }
+  };
+
+  const runClearDrafts = async () => {
+    setClearingDrafts(true);
+    setClearDraftsResult(null);
+    setConfirmClearDrafts(false);
+    try {
+      const res = await fetch(`/api/bl/campaigns/${id}/clear-drafts`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        setClearDraftsResult({ deleted: 0, error: data.error ?? 'Clear failed' });
+      } else {
+        setClearDraftsResult(data);
+        await load();
+      }
+    } catch {
+      setClearDraftsResult({ deleted: 0, error: 'Network error' });
+    } finally {
+      setClearingDrafts(false);
     }
   };
 
@@ -721,6 +744,32 @@ export default function CampaignDetailPage() {
             {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             {sending ? 'Sending…' : 'Send Batch (5)'}
           </button>
+          {confirmClearDrafts ? (
+            <div className="inline-flex items-center gap-1.5">
+              <span className="text-[10px] text-rose-400 font-bold">Delete all unsent drafts?</span>
+              <button
+                type="button"
+                onClick={runClearDrafts}
+                disabled={clearingDrafts}
+                className="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 text-[10px] font-bold border border-rose-500/30 transition-colors disabled:opacity-50"
+              >Yes</button>
+              <button
+                type="button"
+                onClick={() => setConfirmClearDrafts(false)}
+                className="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 text-[10px] font-bold transition-colors"
+              >No</button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmClearDrafts(true)}
+              disabled={clearingDrafts}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold border border-rose-500/20 transition-colors disabled:opacity-50"
+            >
+              {clearingDrafts ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+              {clearingDrafts ? 'Clearing…' : 'Clear Drafts'}
+            </button>
+          )}
         </div>
         {searchResult && (
           <p className={`text-[11px] px-3 py-2 rounded-lg border ${searchResult.error ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
@@ -735,6 +784,11 @@ export default function CampaignDetailPage() {
         {draftResult && (
           <p className={`text-[11px] px-3 py-2 rounded-lg border ${draftResult.error ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}`}>
             {draftResult.error ?? `AI drafted ${draftResult.drafted}/${draftResult.total} email${draftResult.total !== 1 ? 's' : ''}${draftResult.failed > 0 ? ` (${draftResult.failed} failed)` : ''}.`}
+          </p>
+        )}
+        {clearDraftsResult && (
+          <p className={`text-[11px] px-3 py-2 rounded-lg border ${clearDraftsResult.error ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : 'bg-slate-700/50 text-slate-400 border-slate-600/50'}`}>
+            {clearDraftsResult.error ?? `Deleted ${clearDraftsResult.deleted} unsent draft${clearDraftsResult.deleted !== 1 ? 's' : ''}. Run Draft Emails (AI) to regenerate.`}
           </p>
         )}
         {sendResult && (
