@@ -47,7 +47,7 @@ export function buildDraftPrompt(params: {
   const { domain, title, siteSnippet, goal, keyword, template } = params;
 
   if (isWarm(template)) {
-    return `Write a warm link-insert outreach email for Zimedcare — a home medical equipment rental company in Mumbai (oxygen concentrators, CPAP/BiPAP, nebulizers, wheelchairs).
+    return `Write a warm link-insert outreach email for Zimedcare — a home medical equipment company in Mumbai offering rental, sale, and repair of oxygen concentrators, CPAP/BiPAP, nebulizers, wheelchairs, and more.
 
 TARGET WEBSITE: ${domain}
 Page title: ${title ?? '(unknown)'}
@@ -73,7 +73,7 @@ Output ONLY valid JSON, no markdown fences, no extra text:
 
   // Cold outreach
   const goalCtx = GOAL_CONTEXT[goal] ?? goal;
-  return `Write a cold outreach email for Zimedcare — a home healthcare equipment company in Mumbai (oxygen concentrators, CPAP/BiPAP, nebulizers).
+  return `Write a cold outreach email for Zimedcare — a home medical equipment company in Mumbai offering rental, sale, and repair of oxygen concentrators, CPAP/BiPAP, nebulizers, wheelchairs, and more.
 
 TARGET WEBSITE: ${domain}
 Page title: ${title ?? '(unknown)'}
