@@ -351,7 +351,7 @@ export default function CampaignDetailPage() {
         const res = await fetch(`/api/bl/campaigns/${id}/scrape`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ take: 5 }),
+          body: JSON.stringify({ take: 3 }),
         });
         const data = await res.json() as { scraped?: number; found?: number; remaining?: number; error?: string };
         if (!res.ok) {

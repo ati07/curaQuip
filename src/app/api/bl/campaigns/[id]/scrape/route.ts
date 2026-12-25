@@ -10,8 +10,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const { id } = await params;
 
     // `take` limits how many prospects are processed per call so the function
-    // stays well inside the 60 s serverless limit (~8 s per domain worst case).
-    let take = 5;
+    // stays well inside the 60 s serverless limit (~4 s per domain worst case).
+    let take = 3;
     try {
       const body = await req.json() as { take?: number };
       if (typeof body.take === 'number') take = Math.min(Math.max(1, body.take), 20);

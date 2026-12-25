@@ -4,16 +4,14 @@ const EMAIL_RE = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
 const JUNK_DOMAINS = new Set(['sentry.io', 'wixpress.com', 'example.com', 'yourdomain.com', 'domain.com', 'email.com']);
 const FILE_EXTS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'bmp', 'ico', 'tiff', 'pdf', 'zip', 'mp4', 'mp3', 'woff', 'woff2']);
 
-// Ordered by likelihood of containing an editorial contact email
+// Deduplicated priority list — tried in PARALLEL so count matters less than quality.
+// Each fetch has a 4 s timeout; worst-case per domain ≈ 4 s (all miss) instead of
+// 22 × 8 s = 176 s with the old sequential approach.
 const CONTACT_PATHS = [
-  '/write-for-us', '/write-for-us/', '/writeforus',
-  '/guest-post', '/guest-post/', '/guest-posts',
-  '/contribute', '/contribute/', '/contributors',
-  '/submit', '/submit/', '/submissions',
-  '/contact', '/contact-us', '/contact/',
-  '/about', '/about-us', '/about/',
-  '/team', '/reach-us', '/get-in-touch',
-  '/pitch', '/advertise', '/authors',
+  '/contact', '/contact-us',
+  '/write-for-us', '/guest-post', '/contribute',
+  '/submit', '/about', '/about-us',
+  '/authors', '/pitch',
 ];
 
 function cleanEmails(raw: string[]): string[] {
@@ -35,7 +33,7 @@ function cleanEmails(raw: string[]): string[] {
   )];
 }
 
-async function fetchHtml(url: string, timeoutMs = 8000): Promise<string | null> {
+async function fetchHtml(url: string, timeoutMs = 4000): Promise<string | null> {
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -122,7 +120,7 @@ export async function scrapeContactEmail(baseUrl: string, domain: string): Promi
   })();
   if (!origin) return { email: null, source: '' };
 
-  // Try the prospect URL first (may be a /write-for-us page from Brave)
+  // Try the prospect URL first (may already be a /write-for-us page)
   const homepageHtml = await fetchHtml(baseUrl);
   if (homepageHtml) {
     const emails = extractEmails(homepageHtml);
@@ -130,15 +128,27 @@ export async function scrapeContactEmail(baseUrl: string, domain: string): Promi
     if (best) return { email: best, source: baseUrl };
   }
 
-  // Try contact/guest-post subpages
-  for (const path of CONTACT_PATHS) {
-    const url = `${origin}${path}`;
-    const html = await fetchHtml(url);
-    if (!html) continue;
-    const emails = extractEmails(html);
-    const best = pickBestEmail(emails, domain);
-    if (best) return { email: best, source: url };
-  }
+  // Fire all paths in parallel — resolve to the first one that yields an email.
+  // Worst-case wall-clock ≈ 4 s (all miss) vs. 22 × 8 s = 176 s sequentially.
+  return new Promise((resolve) => {
+    let settled = false;
+    let pending = CONTACT_PATHS.length;
 
-  return { email: null, source: '' };
+    for (const path of CONTACT_PATHS) {
+      const url = `${origin}${path}`;
+      fetchHtml(url).then((html) => {
+        if (settled) return;
+        pending--;
+        if (html) {
+          const best = pickBestEmail(extractEmails(html), domain);
+          if (best) {
+            settled = true;
+            resolve({ email: best, source: url });
+            return;
+          }
+        }
+        if (pending === 0) resolve({ email: null, source: '' });
+      });
+    }
+  });
 }
