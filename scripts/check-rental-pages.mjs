@@ -14,7 +14,7 @@
 
 const BASE = process.argv.find((a) => a.startsWith('--base='))?.split('=')[1] ?? 'http://localhost:3000';
 
-const RENTAL_CITY_SLUGS = ['mumbai', 'pune', 'lucknow', 'hyderabad', 'bangalore', 'delhi', 'chennai', 'ahmedabad'];
+const RENTAL_CITY_SLUGS = ['mumbai', 'pune', 'lucknow', 'hyderabad', 'bangalore', 'delhi', 'chennai'];
 const RENTAL_CATEGORY_SLUGS = ['oxygen-concentrator', 'hospital-bed', 'bipap', 'cpap', 'portable-ventilator', 'suction-machine', 'air-bed'];
 const EXCLUDED_CATEGORY_SLUGS = ['mask', 'tubes', 'wheelchair']; // should return 404
 

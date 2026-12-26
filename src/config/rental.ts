@@ -31,6 +31,7 @@ export const REPAIR_CITY_SLUGS = [
   'pune',
   'lucknow',
   'hyderabad',
+  'bangalore',
 ] as const;
 
 export type RentalCitySlug = typeof RENTAL_CITY_SLUGS[number];
