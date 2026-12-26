@@ -8,19 +8,17 @@ import { categoryRepo, productRepo } from '@/lib/repositories';
 import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
 import { getCategoryRepairFaqs, getCategoryRepairInfo } from '@/data/categoryFaqs';
+import { REPAIR_CITY_SLUGS } from '@/config/rental';
 import { Wrench, Phone, ShieldCheck, Clock, ChevronRight, MessageCircle, MapPin } from 'lucide-react';
 import TrackedLink from '@/components/ui/TrackedLink';
 
 export const revalidate = 3600;
-export const dynamicParams = true;
-
-// Only generate pages for the 3 cities with physical offices
-const SERVICE_CITY_SLUGS = ['mumbai', 'pune', 'lucknow'];
+export const dynamicParams = false;
 
 export async function generateStaticParams() {
   const categories = await categoryRepo.getAll();
   const activeCats = categories.filter((c) => c.isActive && c.slug);
-  return SERVICE_CITY_SLUGS.flatMap((city) =>
+  return REPAIR_CITY_SLUGS.flatMap((city) =>
     activeCats.map((c) => ({ city, category: c.slug }))
   );
 }
@@ -32,7 +30,7 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { city: citySlug, category: categorySlug } = await params;
   const city = getCityBySlug(citySlug);
-  if (!city || !SERVICE_CITY_SLUGS.includes(citySlug)) return {};
+  if (!city || !REPAIR_CITY_SLUGS.includes(citySlug as typeof REPAIR_CITY_SLUGS[number])) return {};
 
   const category = await categoryRepo.getBySlug(categorySlug);
   if (!category) return {};
@@ -52,7 +50,7 @@ export default async function CityCategoryRepairPage({ params }: Props) {
   const { city: citySlug, category: categorySlug } = await params;
 
   const city = getCityBySlug(citySlug);
-  if (!city || !SERVICE_CITY_SLUGS.includes(citySlug)) notFound();
+  if (!city || !REPAIR_CITY_SLUGS.includes(citySlug as typeof REPAIR_CITY_SLUGS[number])) notFound();
 
   const [category, allProducts] = await Promise.all([
     categoryRepo.getBySlug(categorySlug),

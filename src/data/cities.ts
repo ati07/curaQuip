@@ -18,6 +18,7 @@ export interface CityConfig {
   popularEquipment: string[];
   coverageAreas: string[];
   rentIntro?: string;
+  rentDeliveryTime?: string;
   faqs: CityFAQ[];
   repairFaqs?: CityFAQ[];
   rentFaqs?: CityFAQ[];
@@ -40,6 +41,7 @@ export const CITIES: CityConfig[] = [
     popularEquipment: ['Oxygen Concentrators', 'Hospital Beds', 'CPAP / BiPAP', 'Wheelchairs'],
     coverageAreas: ['Andheri', 'Bandra', 'Borivali', 'Dadar', 'Thane', 'Navi Mumbai', 'Mira Road', 'Bhayandar', 'Vasai', 'Virar'],
     rentIntro: 'With our head office in Mira-Bhayandar, we serve Greater Mumbai, Thane, Navi Mumbai, and the extended Metropolitan Region. 2–4 hour express delivery is available for most pin codes — including Andheri, Bandra, Borivali, Dadar, Mira Road, and Virar.',
+    rentDeliveryTime: 'Same-day — typically 2–4 hours within MMR',
     faqs: [
       {
         question: 'Does Zimedcare deliver medical equipment in Mumbai on the same day?',
@@ -128,6 +130,7 @@ export const CITIES: CityConfig[] = [
     popularEquipment: ['Oxygen Concentrators', 'CPAP / BiPAP', 'Patient Monitors', 'Wheelchairs'],
     coverageAreas: ['Shivajinagar', 'Kothrud', 'Hinjewadi', 'Wakad', 'Viman Nagar', 'Hadapsar', 'Pimpri-Chinchwad', 'Kondhwa', 'Baner', 'Aundh'],
     rentIntro: 'Our Pune branch at Mangalwar Peth covers all major Pune localities — from Hinjewadi and Wakad in the west to Hadapsar and Viman Nagar in the east. Same-day delivery is available across the city, with collection from Pimpri-Chinchwad, Baner, Aundh, Kothrud, and Kondhwa.',
+    rentDeliveryTime: 'Same-day delivery across Pune',
     faqs: [
       {
         question: 'Does Zimedcare deliver medical equipment in Pune?',
@@ -216,6 +219,7 @@ export const CITIES: CityConfig[] = [
     popularEquipment: ['Oxygen Concentrators', 'Hospital Beds', 'CPAP / BiPAP', 'Wheelchairs'],
     coverageAreas: ['South Delhi', 'North Delhi', 'Dwarka', 'Rohini', 'Pitampura', 'Lajpat Nagar', 'Saket', 'Vasant Kunj', 'Noida', 'Gurgaon'],
     rentIntro: 'We deliver medical equipment on rent across Delhi NCR — covering South Delhi, Dwarka, Rohini, Pitampura, Lajpat Nagar, Saket, Vasant Kunj, and extending to Noida and Gurgaon. Same-day delivery is available for most areas.',
+    rentDeliveryTime: 'TODO: confirm delivery SLA for Delhi NCR',
     faqs: [
       {
         question: 'Does Zimedcare deliver medical equipment in Delhi?',
@@ -250,6 +254,7 @@ export const CITIES: CityConfig[] = [
     popularEquipment: ['Oxygen Concentrators', 'CPAP / BiPAP', 'Hospital Beds', 'Patient Monitors'],
     coverageAreas: ['Whitefield', 'Koramangala', 'Indiranagar', 'Jayanagar', 'HSR Layout', 'Electronic City', 'Marathahalli', 'JP Nagar', 'Bannerghatta Road', 'Sarjapur Road'],
     rentIntro: 'Our Bangalore service team covers all major tech corridors and residential areas — Whitefield, Koramangala, Indiranagar, HSR Layout, Electronic City, Marathahalli, JP Nagar, and Sarjapur Road. Same-day delivery is available across Bengaluru Urban.',
+    rentDeliveryTime: 'TODO: confirm delivery SLA for Bangalore',
     faqs: [
       {
         question: 'Does Zimedcare deliver medical equipment in Bangalore?',
@@ -284,6 +289,7 @@ export const CITIES: CityConfig[] = [
     popularEquipment: ['Oxygen Concentrators', 'Hospital Beds', 'BiPAP / CPAP', 'Wheelchairs'],
     coverageAreas: ['Banjara Hills', 'Jubilee Hills', 'Madhapur', 'Hitech City', 'Kukatpally', 'Secunderabad', 'Ameerpet', 'Begumpet', 'Kondapur', 'Gachibowli'],
     rentIntro: 'We serve the entire Hyderabad metropolitan area — Banjara Hills, Jubilee Hills, Hitech City, Kukatpally, Secunderabad, Ameerpet, and Gachibowli — with same-day delivery available across the city and Secunderabad.',
+    rentDeliveryTime: 'Same-day delivery across Hyderabad',
     faqs: [
       {
         question: 'Does Zimedcare deliver medical equipment in Hyderabad?',
@@ -368,6 +374,7 @@ export const CITIES: CityConfig[] = [
     popularEquipment: ['Oxygen Concentrators', 'CPAP / BiPAP', 'Hospital Beds', 'Nebulizers'],
     coverageAreas: ['Anna Nagar', 'T. Nagar', 'Adyar', 'Velachery', 'Porur', 'Tambaram', 'Nungambakkam', 'Mylapore', 'Perambur', 'Chrompet'],
     rentIntro: 'Zimedcare delivers medical equipment on rent across Chennai — from Anna Nagar and T. Nagar to Adyar, Velachery, and Tambaram. Same-day delivery is available for most Chennai pin codes including Nungambakkam, Mylapore, and Chrompet.',
+    rentDeliveryTime: 'TODO: confirm delivery SLA for Chennai',
     faqs: [
       {
         question: 'Does Zimedcare deliver medical equipment in Chennai?',
@@ -436,6 +443,7 @@ export const CITIES: CityConfig[] = [
     popularEquipment: ['Oxygen Concentrators', 'Hospital Beds', 'BiPAP / CPAP', 'Air Beds'],
     coverageAreas: ['Gomti Nagar', 'Hazratganj', 'Aliganj', 'Indira Nagar', 'Alambagh', 'Chinhat', 'Vikas Nagar', 'Mahanagar', 'Rajajipuram', 'Charbagh'],
     rentIntro: 'Operated from our Lucknow branch in Chinhat, we cover all major Lucknow localities — Gomti Nagar, Hazratganj, Indira Nagar, Aliganj, Alambagh, Mahanagar, Rajajipuram, and Charbagh. Same-day delivery available from our branch.',
+    rentDeliveryTime: 'Same-day delivery from Chinhat branch',
     faqs: [
       {
         question: 'Does Zimedcare provide medical equipment in Lucknow?',

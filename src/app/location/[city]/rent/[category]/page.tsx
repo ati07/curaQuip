@@ -90,7 +90,17 @@ export default async function CityCategoryRentPage({ params }: Props) {
     .reduce((min, p) => Math.min(min, p.rental!.monthly!), Infinity);
   const minPriceDisplay = isFinite(minPrice) ? `₹${minPrice.toLocaleString('en-IN')}/month` : null;
 
-  const faqs = getCategoryRentFaqs(categorySlug, city.name);
+  const minDeposit = rentableProducts
+    .filter((p) => p.rental?.securityDeposit)
+    .reduce<number | null>((min, p) => {
+      const d = p.rental!.securityDeposit!;
+      return min === null ? d : Math.min(min, d);
+    }, null);
+
+  const faqs = getCategoryRentFaqs(categorySlug, city.name, {
+    monthly: isFinite(minPrice) ? minPrice : undefined,
+    deposit: minDeposit ?? undefined,
+  });
 
   const waMessage = encodeURIComponent(`Hi, I want to rent ${category.name} in ${city.name}.`);
   const waUrl = `https://wa.me/917977336546?text=${waMessage}`;
@@ -236,7 +246,10 @@ export default async function CityCategoryRentPage({ params }: Props) {
               </h1>
               {minPriceDisplay && (
                 <p className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/15 border border-teal-500/30 text-teal-300 text-xs font-bold">
-                  <Sparkles className="w-3.5 h-3.5" /> From {minPriceDisplay} · deposit refundable on return
+                  <Sparkles className="w-3.5 h-3.5" /> From {minPriceDisplay}
+                  {minDeposit
+                    ? ` · ₹${minDeposit.toLocaleString('en-IN')} refundable deposit`
+                    : ' · deposit refundable on return'}
                 </p>
               )}
               <p className="mt-4 text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
@@ -278,7 +291,7 @@ export default async function CityCategoryRentPage({ params }: Props) {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {[
-                  { icon: Truck, label: 'Free Delivery', sub: `Same-day in ${city.name}` },
+                  { icon: Truck, label: 'Free Delivery', sub: city.rentDeliveryTime ?? `Same-day in ${city.name}` },
                   { icon: ShieldCheck, label: '7-Stage Sterilization', sub: 'Hospital-grade hygiene' },
                   { icon: Phone, label: '24/7 Support', sub: 'On-call biomedical team' },
                   { icon: RotateCcw, label: 'Easy Returns', sub: 'Deposit refund on pickup' },

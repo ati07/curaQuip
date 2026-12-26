@@ -268,12 +268,25 @@ export function getCategoryRepairFaqs(slug: string, city: string): CategoryFAQ[]
   return map[slug] ?? [];
 }
 
-export function getCategoryRentFaqs(slug: string, city: string): CategoryFAQ[] {
+export interface RentFaqPrices {
+  monthly?: number;      // lowest rental.monthly across in-category products
+  deposit?: number;      // lowest rental.securityDeposit across in-category products
+}
+
+function fmt(n: number): string {
+  return `₹${n.toLocaleString('en-IN')}`;
+}
+
+export function getCategoryRentFaqs(slug: string, city: string, prices?: RentFaqPrices): CategoryFAQ[] {
+  const mp = prices?.monthly;
+
   const map: Record<string, CategoryFAQ[]> = {
     'oxygen-concentrator': [
       {
         question: `What is the monthly rent for an oxygen concentrator in ${city}?`,
-        answer: `Rental starts from ₹999/month for a 5L machine and ₹1,799/month for a 10L unit in ${city}. Longer durations attract better rates. All rentals include free delivery, installation, and biomedical support.`,
+        answer: mp
+          ? `Rental starts from ${fmt(mp)}/month in ${city}. Higher-flow 10L models are priced higher. Longer durations attract better rates. All rentals include free delivery, installation, and biomedical support.`
+          : `Contact us for current rental pricing in ${city}. All rentals include free delivery, installation, and biomedical support.`,
       },
       {
         question: `How quickly can I get an oxygen concentrator on rent in ${city}?`,
@@ -291,7 +304,9 @@ export function getCategoryRentFaqs(slug: string, city: string): CategoryFAQ[] {
     'hospital-bed': [
       {
         question: `What is the monthly rent for a hospital bed in ${city}?`,
-        answer: `Hospital bed rental in ${city} starts from ₹1,500/month for a standard manual bed. Semi-electric and fully electric models range from ₹2,500–₹5,000/month. All rentals include delivery, assembly, and collection.`,
+        answer: mp
+          ? `Hospital bed rental in ${city} starts from ${fmt(mp)}/month. Semi-electric and fully electric models are priced higher. All rentals include delivery, assembly, and collection.`
+          : `Contact us for current hospital bed rental pricing in ${city}. All rentals include delivery, assembly, and collection.`,
       },
       {
         question: `Do you deliver and assemble hospital beds at home in ${city}?`,
@@ -309,7 +324,9 @@ export function getCategoryRentFaqs(slug: string, city: string): CategoryFAQ[] {
     'bipap': [
       {
         question: `What is the monthly rent for a BiPAP machine in ${city}?`,
-        answer: `BiPAP machine rental in ${city} starts from ₹2,500/month. Auto BiPAP and ventilator-mode devices are priced higher. All rentals include humidifier, mask, and free biomedical setup configured to your prescription.`,
+        answer: mp
+          ? `BiPAP machine rental in ${city} starts from ${fmt(mp)}/month. Auto BiPAP and ventilator-mode devices are priced higher. All rentals include humidifier, mask, and free biomedical setup configured to your prescription.`
+          : `Contact us for current BiPAP rental pricing in ${city}. All rentals include humidifier, mask, and free biomedical setup.`,
       },
       {
         question: `Does the rental BiPAP in ${city} come with a mask and humidifier?`,
@@ -321,13 +338,15 @@ export function getCategoryRentFaqs(slug: string, city: string): CategoryFAQ[] {
       },
       {
         question: `How quickly can I get a BiPAP on rent in ${city}?`,
-        answer: `We typically deliver rental BiPAP machines in ${city} within the same day or next day. For urgent cases, call us and we'll do our best to deliver within 2–4 hours.`,
+        answer: `We typically deliver rental BiPAP machines in ${city} within the same day or next day. For urgent cases, call us and we'll do our best to arrange priority delivery.`,
       },
     ],
     'cpap': [
       {
         question: `What is the monthly rent for a CPAP machine in ${city}?`,
-        answer: `CPAP machine rental in ${city} starts from ₹2,000/month. Auto-CPAP devices with data tracking start at ₹2,500/month. All rentals include mask, humidifier, and free biomedical setup at your prescribed pressure.`,
+        answer: mp
+          ? `CPAP machine rental in ${city} starts from ${fmt(mp)}/month. Auto-CPAP devices with data tracking are priced higher. All rentals include mask, humidifier, and free biomedical setup at your prescribed pressure.`
+          : `Contact us for current CPAP rental pricing in ${city}. All rentals include mask, humidifier, and free biomedical setup.`,
       },
       {
         question: `Can I try a CPAP machine on rent before buying in ${city}?`,
@@ -345,7 +364,9 @@ export function getCategoryRentFaqs(slug: string, city: string): CategoryFAQ[] {
     'wheelchair': [
       {
         question: `What is the monthly rent for a wheelchair in ${city}?`,
-        answer: `Manual wheelchair rental in ${city} starts from ₹500/month. Electric and self-propelled wheelchairs range from ₹2,000–₹5,000/month. All include free delivery and collection.`,
+        answer: mp
+          ? `Manual wheelchair rental in ${city} starts from ${fmt(mp)}/month. Electric and self-propelled wheelchairs are priced higher. All include free delivery and collection.`
+          : `Contact us for current wheelchair rental pricing in ${city}. All include free delivery and collection.`,
       },
       {
         question: `Do you deliver wheelchairs at home in ${city}?`,
@@ -367,7 +388,9 @@ export function getCategoryRentFaqs(slug: string, city: string): CategoryFAQ[] {
       },
       {
         question: `What is the rental cost of a portable ventilator in ${city}?`,
-        answer: `Portable ventilator rental in ${city} starts from ₹8,000/month depending on model and features required. The price includes full biomedical support, emergency call-out, and all consumables. Contact us for a detailed quote.`,
+        answer: mp
+          ? `Portable ventilator rental in ${city} starts from ${fmt(mp)}/month depending on model and features required. The price includes full biomedical support, emergency call-out, and all consumables. Contact us for a detailed quote.`
+          : `Portable ventilator rental pricing varies by model. Contact us for a detailed quote — the price includes full biomedical support and all consumables.`,
       },
       {
         question: `Does the rental ventilator in ${city} come with biomedical support?`,
@@ -381,7 +404,9 @@ export function getCategoryRentFaqs(slug: string, city: string): CategoryFAQ[] {
     'suction-machine': [
       {
         question: `What is the monthly rent for a suction machine in ${city}?`,
-        answer: `Suction machine rental in ${city} starts from ₹800/month for a portable model. Electric high-vacuum suction machines for home ICU care start at ₹1,500/month. All include free delivery and collection.`,
+        answer: mp
+          ? `Suction machine rental in ${city} starts from ${fmt(mp)}/month for a portable model. Electric high-vacuum models for home ICU care are priced higher. All include free delivery and collection.`
+          : `Contact us for current suction machine rental pricing in ${city}. All include free delivery and collection.`,
       },
       {
         question: `Do you deliver suction machines at home in ${city}?`,
@@ -399,7 +424,9 @@ export function getCategoryRentFaqs(slug: string, city: string): CategoryFAQ[] {
     'air-bed': [
       {
         question: `What is the monthly rent for an air bed in ${city}?`,
-        answer: `Air bed (anti-decubitus mattress) rental in ${city} starts from ₹1,000/month for a ripple mattress. Dynamic alternating pressure systems start from ₹1,500/month. Free delivery and setup included.`,
+        answer: mp
+          ? `Air bed (anti-decubitus mattress) rental in ${city} starts from ${fmt(mp)}/month for a ripple mattress. Dynamic alternating pressure systems are priced higher. Free delivery and setup included.`
+          : `Contact us for current air bed rental pricing in ${city}. Free delivery and setup included.`,
       },
       {
         question: `Who needs an air bed for home use?`,

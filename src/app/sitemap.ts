@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { productRepo, categoryRepo, blogRepo } from '@/lib/repositories';
 import { CITIES } from '@/data/cities';
-import { RENTAL_CITY_SLUGS, RENTAL_CATEGORY_SLUGS } from '@/config/rental';
+import { RENTAL_CITY_SLUGS, RENTAL_CATEGORY_SLUGS, REPAIR_CITY_SLUGS } from '@/config/rental';
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.zimedcare.com').replace(/\/$/, '');
 
@@ -91,9 +91,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/location/${c.slug}/buy`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.6 },
   ]);
 
-  // Repair pages: all 8 cities × all active categories
-  const repairCities = CITIES.filter((c) => RENTAL_CITY_SLUGS.includes(c.slug as typeof RENTAL_CITY_SLUGS[number]));
-  const repairCategoryRoutes = repairCities.flatMap((c) =>
+  // Repair pages: 4 confirmed cities × all active categories — must match REPAIR_CITY_SLUGS
+  const repairCitiesList = CITIES.filter((c) => REPAIR_CITY_SLUGS.includes(c.slug as typeof REPAIR_CITY_SLUGS[number]));
+  const repairCategoryRoutes = repairCitiesList.flatMap((c) =>
     categories
       .filter((cat) => cat.isActive && cat.slug)
       .map((cat) => ({
@@ -104,8 +104,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }))
   );
 
-  // Rent pages: 8 cities × 7 priority categories — must match rental.ts exactly
-  const rentalCategoryRoutes = repairCities.flatMap((c) =>
+  // Rent pages: 7 cities × 7 priority categories — must match rental.ts exactly
+  const rentalCitiesList = CITIES.filter((c) => RENTAL_CITY_SLUGS.includes(c.slug as typeof RENTAL_CITY_SLUGS[number]));
+  const rentalCategoryRoutes = rentalCitiesList.flatMap((c) =>
     RENTAL_CATEGORY_SLUGS.map((catSlug) => ({
       url: `${SITE_URL}/location/${c.slug}/rent/${catSlug}`,
       lastModified: now,
