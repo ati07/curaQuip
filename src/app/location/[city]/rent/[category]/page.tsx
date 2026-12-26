@@ -13,7 +13,9 @@ import { Truck, Phone, ShieldCheck, RotateCcw, ChevronRight, MessageCircle, Spar
 import TrackedLink from '@/components/ui/TrackedLink';
 
 export const revalidate = 3600;
-export const dynamicParams = true;
+// Only the exact city×category combinations in rental.ts are served.
+// Next.js returns 404 automatically for anything else — no runtime guard needed.
+export const dynamicParams = false;
 
 export async function generateStaticParams() {
   return RENTAL_CITY_SLUGS.flatMap((city) =>
