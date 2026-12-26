@@ -5,6 +5,8 @@ import Footer from '@/components/layout/Footer';
 import ProductCard from '@/components/product/ProductCard';
 import { categoryRepo, productRepo } from '@/lib/repositories';
 import { SITE_URL } from '@/app/sitemap';
+import { CITIES } from '@/data/cities';
+import { RENTAL_CITY_SLUGS, RENTAL_CATEGORY_SLUGS } from '@/config/rental';
 import { ShieldCheck, Truck, Sparkles, RotateCcw } from 'lucide-react';
 import type { Category, Product } from '@/types';
 
@@ -70,6 +72,14 @@ export default async function RentPage() {
   ]);
   const sections = buildRentSections(allCategories, allProducts);
   const totalProducts = sections.reduce((sum, s) => sum + s.products.length, 0);
+
+  const rentalCities = CITIES.filter((c) =>
+    RENTAL_CITY_SLUGS.includes(c.slug as typeof RENTAL_CITY_SLUGS[number])
+  );
+  const rentalCategoryMap = new Map(allCategories.map((c) => [c.slug, c]));
+  const rentByCityData = RENTAL_CATEGORY_SLUGS
+    .map((slug) => rentalCategoryMap.get(slug))
+    .filter((c): c is Category => !!c && c.isActive);
 
   const itemListJsonLd = {
     '@context': 'https://schema.org',
@@ -220,6 +230,40 @@ export default async function RentPage() {
                 </div>
               </section>
             ))
+          )}
+          {/* Rent by city — grouped by product */}
+          {rentByCityData.length > 0 && (
+            <section className="bg-white border-t border-slate-100">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mb-2">
+                  Rent Medical Equipment by City
+                </h2>
+                <p className="text-xs text-slate-500 mb-8">
+                  Select your city to see available models, pricing, and same-day delivery options.
+                </p>
+                <div className="space-y-8">
+                  {rentByCityData.map((cat) => (
+                    <div key={cat.id}>
+                      <h3 className="text-sm font-black text-slate-900 mb-3 flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block" />
+                        {cat.name} on Rent
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {rentalCities.map((city) => (
+                          <Link
+                            key={city.slug}
+                            href={`/location/${city.slug}/rent/${cat.slug}`}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-xs font-semibold text-slate-700 hover:text-teal-800 transition-colors"
+                          >
+                            {cat.name} in {city.name}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
           )}
         </main>
 

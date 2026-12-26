@@ -8,20 +8,16 @@ import { categoryRepo, productRepo } from '@/lib/repositories';
 import { SITE_URL } from '@/app/sitemap';
 import { CITIES, getCityBySlug } from '@/data/cities';
 import { getCategoryRentFaqs } from '@/data/categoryFaqs';
-import { Truck, Phone, ShieldCheck, RotateCcw, ChevronRight, MessageCircle, Sparkles, Wrench } from 'lucide-react';
+import { RENTAL_CITY_SLUGS, RENTAL_CATEGORY_SLUGS } from '@/config/rental';
+import { Truck, Phone, ShieldCheck, RotateCcw, ChevronRight, MessageCircle, Sparkles, Wrench, MapPin } from 'lucide-react';
 import TrackedLink from '@/components/ui/TrackedLink';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
 
-// Only generate pages for the 3 cities with physical offices
-const SERVICE_CITY_SLUGS = ['mumbai', 'pune', 'lucknow'];
-
 export async function generateStaticParams() {
-  const categories = await categoryRepo.getAll();
-  const activeCats = categories.filter((c) => c.isActive && c.slug);
-  return SERVICE_CITY_SLUGS.flatMap((city) =>
-    activeCats.map((c) => ({ city, category: c.slug }))
+  return RENTAL_CITY_SLUGS.flatMap((city) =>
+    RENTAL_CATEGORY_SLUGS.map((category) => ({ city, category }))
   );
 }
 
@@ -32,13 +28,30 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { city: citySlug, category: categorySlug } = await params;
   const city = getCityBySlug(citySlug);
-  if (!city || !SERVICE_CITY_SLUGS.includes(citySlug)) return {};
+  if (
+    !city ||
+    !RENTAL_CITY_SLUGS.includes(citySlug as typeof RENTAL_CITY_SLUGS[number]) ||
+    !RENTAL_CATEGORY_SLUGS.includes(categorySlug as typeof RENTAL_CATEGORY_SLUGS[number])
+  ) {
+    return {};
+  }
 
-  const category = await categoryRepo.getBySlug(categorySlug);
+  const [category, allProducts] = await Promise.all([
+    categoryRepo.getBySlug(categorySlug),
+    productRepo.getAll(),
+  ]);
   if (!category) return {};
 
-  const title = `${category.name} on Rent in ${city.name} — Free Delivery & Setup | Zimedcare`;
-  const description = `Rent ${category.name} in ${city.name}. Daily, weekly & monthly plans. Free doorstep delivery & biomedical installation. 24/7 support. Call ${city.phone}.`;
+  const rentable = allProducts.filter(
+    (p) => p.status === 'published' && p.categoryId === category.id && p.rental?.enabled && p.rental?.monthly
+  );
+  const minPrice = rentable.length > 0
+    ? Math.min(...rentable.map((p) => p.rental!.monthly!))
+    : null;
+  const priceHint = minPrice ? ` from ₹${minPrice.toLocaleString('en-IN')}/mo` : '';
+
+  const title = `${category.name} on Rent in ${city.name}${priceHint} — Free Delivery & Setup | Zimedcare`;
+  const description = `${category.name} on rent in ${city.name}${minPrice ? ` from ₹${minPrice.toLocaleString('en-IN')}/month` : ''}. Free doorstep delivery & biomedical installation. Daily, weekly & monthly plans. 24/7 support. Call ${city.phone}.`;
 
   return {
     title,
@@ -52,7 +65,13 @@ export default async function CityCategoryRentPage({ params }: Props) {
   const { city: citySlug, category: categorySlug } = await params;
 
   const city = getCityBySlug(citySlug);
-  if (!city || !SERVICE_CITY_SLUGS.includes(citySlug)) notFound();
+  if (
+    !city ||
+    !RENTAL_CITY_SLUGS.includes(citySlug as typeof RENTAL_CITY_SLUGS[number]) ||
+    !RENTAL_CATEGORY_SLUGS.includes(categorySlug as typeof RENTAL_CATEGORY_SLUGS[number])
+  ) {
+    notFound();
+  }
 
   const [category, allProducts] = await Promise.all([
     categoryRepo.getBySlug(categorySlug),
@@ -64,10 +83,20 @@ export default async function CityCategoryRentPage({ params }: Props) {
     (p) => p.status === 'published' && p.categoryId === category.id && p.rental?.enabled
   );
 
+  const minPrice = rentableProducts
+    .filter((p) => p.rental?.monthly)
+    .reduce((min, p) => Math.min(min, p.rental!.monthly!), Infinity);
+  const minPriceDisplay = isFinite(minPrice) ? `₹${minPrice.toLocaleString('en-IN')}/month` : null;
+
   const faqs = getCategoryRentFaqs(categorySlug, city.name);
 
   const waMessage = encodeURIComponent(`Hi, I want to rent ${category.name} in ${city.name}.`);
   const waUrl = `https://wa.me/917977336546?text=${waMessage}`;
+
+  // Other cities that also serve this category — for cross-links
+  const otherRentalCities = CITIES.filter(
+    (c) => c.slug !== citySlug && RENTAL_CITY_SLUGS.includes(c.slug as typeof RENTAL_CITY_SLUGS[number])
+  );
 
   const rentalReturnPolicy = {
     '@type': 'MerchantReturnPolicy',
@@ -103,9 +132,24 @@ export default async function CityCategoryRentPage({ params }: Props) {
         postalCode: city.postalCode,
         addressCountry: 'IN',
       },
+      areaServed: { '@type': 'City', name: city.name },
     },
     areaServed: { '@type': 'City', name: city.name },
     description: `${category.name} on rent in ${city.name}. Daily, weekly and monthly plans with free doorstep delivery, biomedical setup, and 24/7 support.`,
+    ...(isFinite(minPrice) ? {
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'INR',
+        price: minPrice,
+        priceSpecification: {
+          '@type': 'UnitPriceSpecification',
+          price: minPrice,
+          priceCurrency: 'INR',
+          unitText: 'per month',
+        },
+        availability: 'https://schema.org/InStock',
+      },
+    } : {}),
     hasOfferCatalog: rentableProducts.length > 0 ? {
       '@type': 'OfferCatalog',
       name: `${category.name} Rental Plans`,
@@ -188,10 +232,15 @@ export default async function CityCategoryRentPage({ params }: Props) {
                 {category.name} on Rent in {city.name} —{' '}
                 <span className="text-teal-400">Free Delivery &amp; Setup</span>
               </h1>
+              {minPriceDisplay && (
+                <p className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/15 border border-teal-500/30 text-teal-300 text-xs font-bold">
+                  <Sparkles className="w-3.5 h-3.5" /> From {minPriceDisplay} · deposit refundable on return
+                </p>
+              )}
               <p className="mt-4 text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-                {rentableProducts.length > 0
+                {city.rentIntro ?? (rentableProducts.length > 0
                   ? `${rentableProducts.length} model${rentableProducts.length !== 1 ? 's' : ''} available for daily, weekly and monthly rental in ${city.name}. Free doorstep delivery, biomedical installation, and 24/7 support included.`
-                  : `${category.name} available for daily, weekly and monthly rental in ${city.name}. Free doorstep delivery, biomedical installation, and 24/7 support included.`}
+                  : `${category.name} available for daily, weekly and monthly rental in ${city.name}. Free doorstep delivery, biomedical installation, and 24/7 support included.`)}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <TrackedLink
@@ -302,6 +351,32 @@ export default async function CityCategoryRentPage({ params }: Props) {
             </section>
           )}
 
+          {/* Coverage areas */}
+          {city.coverageAreas.length > 0 && (
+            <section className="bg-white border-t border-slate-100">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                <div className="flex items-start gap-3 mb-4">
+                  <MapPin className="w-5 h-5 text-teal-600 mt-0.5 shrink-0" />
+                  <div>
+                    <h2 className="text-lg font-black text-slate-900">
+                      {category.name} Rental Delivery Across {city.name}
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1">
+                      We deliver, install, and collect from all major {city.name} localities.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {city.coverageAreas.map((area) => (
+                    <span key={area} className="px-3 py-1.5 rounded-full text-xs font-semibold bg-teal-50 border border-teal-100 text-teal-800">
+                      {area}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* How it works */}
           <section className="bg-white border-t border-slate-100">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -359,6 +434,28 @@ export default async function CityCategoryRentPage({ params }: Props) {
             </section>
           )}
 
+          {/* Rent same equipment in other cities */}
+          {otherRentalCities.length > 0 && (
+            <section className="bg-slate-50 border-t border-slate-100">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                <h2 className="text-base font-black text-slate-900 mb-4">
+                  Rent {category.name} in Other Cities
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {otherRentalCities.map((c) => (
+                    <Link
+                      key={c.slug}
+                      href={`/location/${c.slug}/rent/${categorySlug}`}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 text-sm font-semibold text-slate-700 hover:text-teal-800 transition-colors"
+                    >
+                      {category.name} on Rent in {c.name}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* CTA + More services */}
           <section className="bg-slate-900 text-white">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -395,8 +492,11 @@ export default async function CityCategoryRentPage({ params }: Props) {
                   <Link href={`/location/${city.slug}/repair/${categorySlug}`} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-slate-200 transition-colors">
                     <Wrench className="w-3.5 h-3.5" /> {category.name} Repair
                   </Link>
-                  <Link href={`/location/${city.slug}/buy`} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-slate-200 transition-colors">
-                    Buy Equipment
+                  <Link href={`/category/${categorySlug}`} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-slate-200 transition-colors">
+                    All {category.name} Options
+                  </Link>
+                  <Link href="/rent" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-slate-200 transition-colors">
+                    Rent Hub →
                   </Link>
                   <Link href={`/location/${city.slug}`} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-slate-200 transition-colors">
                     {city.name} Overview
