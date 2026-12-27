@@ -30,12 +30,62 @@ const GOALS = [
 
 const TEMPLATE_HINTS: Record<string, string> = {
   guest_post:
-    'Subject: Guest post idea\n\nHi, I\'ve been reading your site and found your content on health and wellness really useful. I\'d love to contribute a guest post on home oxygen therapy or CPAP/BiPAP for Indian patients — topics I cover at Zimedcare. Would you be open to a submission?',
+`Hi,
+
+I have been reading your blog — good practical content on home health.
+
+I would like to contribute a guest post. I run Zimedcare, a medical equipment provider in India, and I write about home oxygen therapy, CPAP/BiPAP treatment, and post-surgery home care.
+
+A few article ideas that fit your audience:
+- How to choose an oxygen concentrator for home use in India
+- CPAP therapy: renting vs buying — what patients need to know
+- Setting up a home care environment after hospital discharge
+
+Happy to match your style and word count.
+
+Ibrahim / Zimedcare
++91 7977336546`,
+
   link_insert:
-    'Subject: Resource suggestion for your page\n\nHi, I came across your site while researching home healthcare in India. You might find our Zimedcare page on oxygen concentrators useful to link to — it covers renting and buying medical oxygen equipment in Mumbai. Happy to link back to a relevant page of yours as well.',
+`Hi,
+
+I came across your article while researching home healthcare in India and found it genuinely useful.
+
+We run Zimedcare — we deliver oxygen concentrators, hospital beds, CPAP and BiPAP machines to patients at home across Mumbai, Pune, Hyderabad and other cities. Free delivery and biomedical setup included.
+
+Your readers looking into home care might find our rental guide useful:
+https://www.zimedcare.com/rent
+
+Would you be open to adding it as a resource?
+
+Ibrahim / Zimedcare
++91 7977336546`,
+
   resource_page:
-    'Subject: Zimedcare for your resources list\n\nHi, I noticed you have a resources page on health topics. We run Zimedcare — a medical equipment provider in Mumbai specialising in oxygen concentrators, CPAP/BiPAP and home healthcare. Would you consider adding us?',
-  broken_link: '',
+`Hi,
+
+I noticed you have a resources section for home health topics.
+
+We run Zimedcare — medical equipment rental and repair across 7 Indian cities. We cover oxygen concentrators, hospital beds, CPAP/BiPAP, ventilators and more. Free home delivery and biomedical installation included.
+
+Would you consider adding us to your list?
+
+https://www.zimedcare.com
+
+Ibrahim / Zimedcare
++91 7977336546`,
+
+  broken_link:
+`Hi,
+
+I noticed one of the links on your resources page seems to be broken.
+
+We run Zimedcare — a medical equipment provider across 7 Indian cities covering oxygen concentrators, hospital beds, CPAP/BiPAP and more. If it fits what the original link was about, we would be happy to be the replacement.
+
+https://www.zimedcare.com
+
+Ibrahim / Zimedcare
++91 7977336546`,
 };
 
 export default function NewCampaignPage() {
