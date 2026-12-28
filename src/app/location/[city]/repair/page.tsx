@@ -46,10 +46,10 @@ function repairDescription(categoryName: string, city: string, brands: string[])
   const isOxygen = categoryName.toLowerCase().includes('oxygen');
 
   if (isOxygen) {
-    return `Our certified biomedical engineers repair stationary and portable ${categoryName} in ${city}. Portable Oxygen Concentrator Repair & Services in ${city} are available on priority with same-day response for critical patients. We service ${topBrands}${extra} and handle compressor failure, sieve bed replacement, flow sensor faults, alarm errors, and PCB issues. All repairs come with a service warranty.`;
+    return `Our certified biomedical engineers repair stationary and portable ${categoryName} in ${city}. Portable Oxygen Concentrator Repair & Services in ${city} are available on priority with urgent response for critical patients. We service ${topBrands}${extra} and handle compressor failure, sieve bed replacement, flow sensor faults, alarm errors, and PCB issues. All repairs come with a 90-day service warranty.`;
   }
 
-  return `Our certified biomedical engineers repair ${categoryName} in ${city}. We service ${topBrands}${extra} and handle all common faults — component replacement, calibration, electrical diagnosis, and performance testing. Doorstep repair available with same-day response for critical equipment.`;
+  return `Our certified biomedical engineers repair ${categoryName} in ${city}. We service ${topBrands}${extra} and handle all common faults — component replacement, calibration, electrical diagnosis, and performance testing. Doorstep repair available with same-day engineer visit. Most repairs completed within 24–48 hours.`;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -138,12 +138,12 @@ export default async function CityRepairPage({ params }: Props) {
     '@type': 'HowTo',
     name: `How to get medical equipment repaired in ${city.name}`,
     description: `Step-by-step guide to booking doorstep medical equipment repair in ${city.name} with Zimedcare certified biomedical engineers.`,
-    estimatedCost: { '@type': 'MonetaryAmount', currency: 'INR', minValue: '500', maxValue: '2500' },
-    totalTime: 'PT4H',
+    estimatedCost: { '@type': 'MonetaryAmount', currency: 'INR', minValue: '499', maxValue: '11000' },
+    totalTime: 'PT48H',
     step: [
       { '@type': 'HowToStep', position: 1, name: 'Call or WhatsApp', text: `Call ${city.phone} or WhatsApp to describe your equipment problem. Our team confirms availability in ${city.name} within 15 minutes.` },
-      { '@type': 'HowToStep', position: 2, name: 'Certified Engineer Visits Your Home', text: `A certified biomedical engineer visits your home in ${city.name} on the same day. Free on-site diagnosis — no call-out charge.` },
-      { '@type': 'HowToStep', position: 3, name: 'Equipment Repaired with Written Warranty', text: 'Most repairs are completed on-site in 1–2 hours. You receive a written service warranty covering parts and labour. Pay only if fixed.' },
+      { '@type': 'HowToStep', position: 2, name: 'Certified Engineer Visits Your Home', text: `A certified biomedical engineer visits your home in ${city.name} on the same day. Free on-site diagnosis. ₹499 visiting fee — waived when repair is completed.` },
+      { '@type': 'HowToStep', position: 3, name: 'Equipment Repaired with Written Warranty', text: 'Repairs completed within 24–48 hours. You receive a written 90-day service warranty covering parts and labour. Pay only if fixed.' },
     ],
   };
 
@@ -263,12 +263,12 @@ export default async function CityRepairPage({ params }: Props) {
                       Free Doorstep Diagnosis — Pay Only If We Fix It
                     </h2>
                     <p className="mt-1 text-sm text-teal-100 max-w-xl">
-                      No diagnosis charge, no call-out fee, zero obligation. If our engineer can&apos;t fix your equipment, you don&apos;t pay a rupee.
+                      Free on-site diagnosis. ₹499 visiting fee applies only if no repair is performed — waived completely when we fix your equipment.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-3 text-xs font-semibold text-teal-100">
                       <span className="flex items-center gap-1.5"><Zap className="w-3.5 h-3.5" /> We respond within 15 minutes</span>
                       <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Same-day engineer visit in {city.name}</span>
-                      <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> Written warranty on every repair</span>
+                      <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> 90-day warranty on every repair</span>
                     </div>
                   </div>
                 </div>
@@ -354,7 +354,7 @@ export default async function CityRepairPage({ params }: Props) {
                   Problems We Fix in {city.name}
                 </h2>
                 <p className="mt-2 text-sm text-slate-500 max-w-2xl">
-                  Our biomedical engineers handle these faults on-site at your home — most repaired in 1–2 hours. If you see any of these signs, call us now.
+                  Our biomedical engineers handle these faults at your home — most repaired within 24–48 hours. If you see any of these signs, call us now.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -424,7 +424,7 @@ export default async function CityRepairPage({ params }: Props) {
                   </div>
                   <h3 className="text-base font-black text-white mb-2">Engineer Visits Your Home</h3>
                   <p className="text-sm text-slate-400 leading-relaxed">
-                    A certified biomedical engineer arrives at your home in {city.name} — <span className="text-white font-semibold">same day</span>. Free on-site diagnosis. No call-out charge.
+                    A certified biomedical engineer arrives at your home in {city.name} — <span className="text-white font-semibold">same day</span>. Free on-site diagnosis. ₹499 visit fee waived when repair is done.
                   </p>
                   <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-xs font-bold">
                     <MapPin className="w-3 h-3" /> Same-day visit
@@ -441,7 +441,7 @@ export default async function CityRepairPage({ params }: Props) {
                   </div>
                   <h3 className="text-base font-black text-white mb-2">Repaired with Warranty</h3>
                   <p className="text-sm text-slate-400 leading-relaxed">
-                    Most repairs completed on-site in <span className="text-white font-semibold">1–2 hours</span>. Written service warranty on parts and labour. <span className="text-emerald-400 font-semibold">Pay only if fixed.</span>
+                    Repairs completed within <span className="text-white font-semibold">24–48 hours</span>. Written <span className="text-white font-semibold">90-day warranty</span> on parts and labour. <span className="text-emerald-400 font-semibold">Pay only if fixed.</span>
                   </p>
                   <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-bold">
                     <ShieldCheck className="w-3 h-3" /> Written warranty
@@ -457,7 +457,7 @@ export default async function CityRepairPage({ params }: Props) {
                 >
                   <Wrench className="w-4 h-4" /> Book Free Doorstep Diagnosis in {city.name}
                 </Link>
-                <p className="mt-3 text-xs text-slate-500">Free diagnosis · Same-day visit · Pay only if fixed</p>
+                <p className="mt-3 text-xs text-slate-500">Free diagnosis · Same-day visit · 90-day warranty</p>
               </div>
             </div>
           </section>
@@ -471,7 +471,7 @@ export default async function CityRepairPage({ params }: Props) {
                 </h2>
                 <p className="text-sm text-teal-200 max-w-2xl mb-6">
                   While your concentrator is under repair, we can arrange a rental unit so your care is never
-                  interrupted. Rent a 5L or 10L oxygen concentrator in {city.name} from ₹999/month with
+                  interrupted. Rent a 5L or 10L oxygen concentrator in {city.name} from ₹2,499/month with
                   same-day delivery.
                 </p>
                 <div className="flex flex-wrap gap-3">

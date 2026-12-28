@@ -146,7 +146,7 @@ export default async function CityCategoryRepairPage({ params }: Props) {
               </h1>
               <p className="mt-4 text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
                 Our certified biomedical engineers visit your home in {city.name} to diagnose and repair your {category.name}.
-                Free diagnostic · transparent pricing · all brands covered · 30-day service warranty.
+                Free diagnostic · transparent pricing · all brands covered · 90-day service warranty.
               </p>
               {brands.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -194,7 +194,7 @@ export default async function CityCategoryRepairPage({ params }: Props) {
                   { icon: Wrench, label: 'Free Diagnostic', sub: 'No charge for assessment' },
                   { icon: ShieldCheck, label: 'All Brands Covered', sub: 'No model exclusions' },
                   { icon: Clock, label: 'Same-Day Response', sub: 'Emergency visits available' },
-                  { icon: ShieldCheck, label: '30-Day Warranty', sub: 'On all repair work' },
+                  { icon: ShieldCheck, label: '90-Day Warranty', sub: 'On all repair work' },
                 ].map(({ icon: Icon, label, sub }) => (
                   <div key={label} className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-teal-50 flex items-center justify-center shrink-0">
@@ -248,7 +248,7 @@ export default async function CityCategoryRepairPage({ params }: Props) {
                   { step: '1', title: 'Book Online or Call', desc: 'Fill the repair form or call us. We confirm your slot within 30 minutes.' },
                   { step: '2', title: 'Engineer Visits Your Home', desc: `Our biomedical engineer visits you in ${city.name}. No need to transport equipment.` },
                   { step: '3', title: 'Free Diagnostic & Quote', desc: 'We diagnose the fault and give you a transparent, no-obligation quote.' },
-                  { step: '4', title: 'Repair with 30-Day Warranty', desc: 'Once approved, we repair on-site or take the unit if parts are needed.' },
+                  { step: '4', title: 'Repair with 90-Day Warranty', desc: 'Once approved, we repair on-site or take the unit if parts are needed. Completed within 24–48 hours.' },
                 ].map((s) => (
                   <div key={s.step} className="text-center">
                     <div className="w-10 h-10 rounded-full bg-teal-600 text-white font-black text-sm flex items-center justify-center mx-auto mb-3">
