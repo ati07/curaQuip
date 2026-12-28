@@ -611,7 +611,7 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
                       ))}
                   <div className="flex items-center justify-between py-2 border-b border-slate-100 text-xs">
                     <span className="font-semibold text-slate-500">Sterilization Standard:</span>
-                    <span className="font-bold text-teal-800">ISO 13485:2016 Compliant</span>
+                    <span className="font-bold text-teal-800">7-Stage Hospital Sterilization</span>
                   </div>
                   <div className="flex items-center justify-between py-2 border-b border-slate-100 text-xs">
                     <span className="font-semibold text-slate-500">Manufacturer Warranty:</span>
@@ -742,7 +742,7 @@ export default function ProductPageClient({ product, relatedProducts }: ProductP
                 </div>
                 <ul className="space-y-2 text-xs text-slate-600">
                   {[
-                    'ISO 13485:2016 compliant devices with 7-stage disinfection before every dispatch.',
+                    '7-stage disinfection performed before every dispatch.',
                     'Doorstep repair and calibration service — book anytime from the Repairs section.',
                     '24/7 biomedical helpline at +91 7977336546 for troubleshooting and alarms.',
                     'Genuine spare parts and factory-sealed consumables only.',

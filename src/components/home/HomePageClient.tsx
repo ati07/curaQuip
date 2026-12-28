@@ -281,7 +281,7 @@ export default function HomePageClient({
                 <div className="max-w-2xl space-y-6">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/40 text-teal-300 text-xs font-semibold backdrop-blur-sm">
                     <ShieldCheck className="w-4 h-4 text-teal-400" />
-                    <span>ISO 13485 Biomedical Certified • 2-Hour Express Delivery</span>
+                    <span>2-Hour Express Delivery</span>
                   </div>
 
                   <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight text-white drop-shadow-lg">

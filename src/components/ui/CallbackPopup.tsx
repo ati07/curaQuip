@@ -42,7 +42,7 @@ export default function CallbackPopup() {
   useEffect(() => {
     if (isExcluded) return;
     if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SESSION_KEY)) return;
-    const timer = setTimeout(() => openPopup(), 10000);
+    const timer = setTimeout(() => openPopup(), 25000);
     return () => clearTimeout(timer);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

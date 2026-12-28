@@ -327,14 +327,6 @@ export default function Footer() {
             </span>
             <span>•</span>
             <span className="flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> ISO 13485:2016 Certified
-            </span>
-            <span>•</span>
-            <span className="flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> CDSCO Registered
-            </span>
-            <span>•</span>
-            <span className="flex items-center gap-1">
               <Lock className="w-3.5 h-3.5 text-blue-400" />
               <span>Payments secured by <span className="font-semibold text-blue-400">Razorpay</span></span>
             </span>
