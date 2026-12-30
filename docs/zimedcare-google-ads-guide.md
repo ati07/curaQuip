@@ -556,6 +556,9 @@ To qualify: run Campaign 1 at ₹600/day + Campaign 2 at ₹300/day = ₹900/day
 [oxygen concentrator same day delivery]
 [oxygen concentrator urgent delivery]
 [portable oxygen concentrator rental]
+[oxygen machine rental]
+[oxygen machine for home on rent]
+[home oxygen concentrator rental]
 "oxygen concentrator on rent"
 ```
 
@@ -701,7 +704,7 @@ Headline 5: 25,000+ Devices Delivered
 Description 1: Hospital-grade CPAP rental with home installation by certified engineers.
                Free mask fitting. All brands in stock. Zero maintenance liability.
 Description 2: Zimedcare Medical — 25,000+ devices delivered pan-India.
-               Call +91-7977336546 for same-day availability check.
+               Same-day availability check — book online or via Call asset.
 ```
 
 ---
@@ -780,11 +783,127 @@ video
 
 ---
 
+### Campaign 5 — CPAP / BiPAP Repair ⏸ ON HOLD
+
+**Status:** Not launched — requires Google Healthcare certification (same as Campaign 2)
+
+---
+
+#### Campaign Settings
+
+| Setting | Value |
+|---|---|
+| Campaign name | Campaign 5 — CPAP BiPAP Repair |
+| Goal | Leads |
+| Type | Search (Standard — NOT Smart) |
+| Budget | ₹200/day |
+| Bidding | Maximize Conversions |
+| Networks | Google Search only (uncheck Display Network + Search Partners) |
+| Locations | Mumbai, Pune, Lucknow |
+| Location setting | Presence only (NOT "Presence or interest") |
+| Ad schedule | 24/7 |
+| End date | None |
+
+---
+
+#### Ad Group 5A — CPAP Repair
+
+**Final URL:** `zimedcare.com/location/mumbai/repair/cpap`
+
+**Keywords (exact match only):**
+```
+[CPAP machine repair Mumbai]
+[CPAP machine repair Pune]
+[CPAP machine repair Lucknow]
+[CPAP machine service near me]
+[ResMed CPAP repair service]
+[Philips CPAP service center]
+[CPAP machine not working]
+"CPAP repair service"
+```
+
+---
+
+#### Ad Group 5B — BiPAP Repair
+
+**Final URL:** `zimedcare.com/location/mumbai/repair/bipap`
+
+**Keywords (exact match only):**
+```
+[BiPAP machine repair Mumbai]
+[BiPAP machine repair Pune]
+[BiPAP machine repair Lucknow]
+[BiPAP machine service near me]
+[BMC BiPAP repair service]
+[BiPAP machine not working]
+"BiPAP repair service"
+"BiPAP service center"
+```
+
+---
+
+#### Ad Copy
+
+**Ad 1:**
+```
+Headline 1: CPAP & BiPAP Repair Service
+Headline 2: Doorstep Pickup — All Brands
+Headline 3: Certified Biomedical Engineers
+Headline 4: Mumbai · Pune · Lucknow
+Headline 5: ResMed · Philips · BMC & More
+Headline 6: 90-Day Repair Warranty
+Headline 7: ₹499 Visit Fee — Waived on Repair
+Headline 8: Transparent Pricing · Track Online
+Headline 9: 24–48 Hr Turnaround · Book Now
+
+Description 1: Free home diagnosis. CPAP & BiPAP repair by certified
+               engineers. 90-day warranty.
+Description 2: Doorstep repair · ResMed, Philips, BMC & more. Same-day
+               visit in Mumbai, Pune & Lucknow.
+Description 3: ₹499 visit fee waived when repair is done. Completed in
+               24–48 hrs. Book online now.
+Description 4: Zimedcare — certified engineers in Mumbai, Pune & Lucknow.
+               Transparent pricing. Book now.
+```
+
+---
+
+#### Negative Keywords
+```
+rent
+rental
+buy
+purchase
+price
+second hand
+used
+job
+vacancy
+how to use
+manual
+instructions
+YouTube
+video
+insurance
+Ayushman
+government scheme
+```
+
+---
+
+#### Assets
+- Call asset: +91 7977336546
+- Sitelinks: CPAP Repair, BiPAP Repair, Oxygen Concentrator Repair, Repair Booking
+- Callouts: Free Home Diagnosis, 90-Day Warranty, 24–48 Hr Turnaround, Transparent Pricing
+
+---
+
 ### Lessons Learned
 
 | Lesson | Detail |
 |---|---|
 | Smart Campaigns waste money | First two campaigns (₹851 wasted) used Smart Campaign type — no keyword control. Always use Standard Search. |
+| Reject Google's Broad match suggestions | Google recommends "Add keywords +3.5% impressions" using Broad match. Ignore all Broad — adds irrelevant traffic. Only accept Exact match from suggestions, and only if not already covered. |
 | Never use Broad match at start | Google auto-adds broad match keywords during setup. Delete all broad match on day 1. Use exact match only for first 2 weeks. |
 | Phone numbers not allowed in ad text | Add phone via Call asset only, never in headlines or descriptions. |
 | Delhi removed from all campaigns | User decision — not targeting Delhi. |

@@ -742,7 +742,7 @@ export default function HomePageClient({
               {
                 name: 'Vikram Joshi',
                 role: 'COPD Home Care',
-                location: 'Delhi NCR',
+                location: 'Hyderabad',
                 rating: 5,
                 text: 'Their 24/7 hotline is truly real. At 11 PM when our humidifier bottle developed a slight whistle, an engineer guided me through the seal adjustment in 3 minutes. Truly professional service.',
               },

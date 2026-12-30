@@ -8,7 +8,6 @@ export const RENTAL_CITY_SLUGS = [
   'lucknow',
   'hyderabad',
   'bangalore',
-  'delhi',
   'chennai',
   // ahmedabad removed — confirm before re-adding
 ] as const;
@@ -32,7 +31,6 @@ export const REPAIR_CITY_SLUGS = [
   'lucknow',
   'hyderabad',
   'bangalore',
-  'delhi',
 ] as const;
 
 export type RentalCitySlug = typeof RENTAL_CITY_SLUGS[number];

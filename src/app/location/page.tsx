@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Zimedcare Service Locations Across India',
     description:
-      'Doorstep medical equipment rental, repair, and buy in Mumbai, Pune, Delhi, Bangalore, Hyderabad, Chennai, Ahmedabad & Lucknow.',
+      'Doorstep medical equipment rental, repair, and buy in Mumbai, Pune, Bangalore, Hyderabad, Chennai, Ahmedabad & Lucknow.',
     url: `${SITE_URL}/location`,
     type: 'website',
   },

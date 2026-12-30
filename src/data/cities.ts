@@ -205,41 +205,6 @@ export const CITIES: CityConfig[] = [
     ],
   },
   {
-    slug: 'delhi',
-    name: 'Delhi',
-    state: 'Delhi',
-    area: 'Central Delhi',
-    address: 'Doorstep service across Delhi NCR. Contact our helpline or book online for same-day delivery.',
-    streetAddress: 'Service operations — Delhi NCR',
-    addressLocality: 'New Delhi',
-    postalCode: '110001',
-    phone: '+91 7977336546',
-    badge: 'Service Area',
-    geo: { lat: 28.6139, lng: 77.2090 },
-    popularEquipment: ['Oxygen Concentrators', 'Hospital Beds', 'CPAP / BiPAP', 'Wheelchairs'],
-    coverageAreas: ['South Delhi', 'North Delhi', 'Dwarka', 'Rohini', 'Pitampura', 'Lajpat Nagar', 'Saket', 'Vasant Kunj', 'Noida', 'Gurgaon'],
-    rentIntro: 'We deliver medical equipment on rent across Delhi NCR — covering South Delhi, Dwarka, Rohini, Pitampura, Lajpat Nagar, Saket, Vasant Kunj, and extending to Noida and Gurgaon. Same-day delivery is available for most areas.',
-    rentDeliveryTime: 'TODO: confirm delivery SLA for Delhi NCR',
-    faqs: [
-      {
-        question: 'Does Zimedcare deliver medical equipment in Delhi?',
-        answer: 'Yes, Zimedcare delivers oxygen concentrators, hospital beds, CPAP/BiPAP machines, and wheelchairs across Delhi NCR including South Delhi, Dwarka, Rohini, Noida, and Gurgaon. Same-day delivery is available for most areas.',
-      },
-      {
-        question: 'Can I rent an oxygen concentrator in Delhi?',
-        answer: 'Yes, Zimedcare offers oxygen concentrator rentals in Delhi on daily, weekly, and monthly plans. Delivery includes free setup and demo by a certified biomedical technician. Call +91 7977336546 to book.',
-      },
-      {
-        question: 'Is medical equipment repair available in Delhi?',
-        answer: 'Yes, Zimedcare provides doorstep repair for all medical equipment brands across Delhi NCR. Book a repair visit online at zimedcare.com/repair or call +91 7977336546. Inspection within 24 hours.',
-      },
-      {
-        question: 'What areas in Delhi does Zimedcare cover?',
-        answer: 'Zimedcare covers all major Delhi NCR localities including South Delhi, North Delhi, East Delhi, West Delhi, Dwarka, Rohini, Vasant Kunj, Lajpat Nagar, Saket, Noida, and Gurgaon.',
-      },
-    ],
-  },
-  {
     slug: 'bangalore',
     name: 'Bangalore',
     state: 'Karnataka',

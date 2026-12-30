@@ -4,7 +4,7 @@ import './globals.css';
 import { AppProviders } from '@/context/AppProvider';
 import TopProgressBar from '@/components/layout/TopProgressBar';
 import WhatsAppButton from '@/components/layout/WhatsAppButton';
-import { GA_ID, GADS_ID } from '@/lib/analytics';
+import { GA_ID } from '@/lib/analytics';
 import { settingsRepo, marqueeRepo } from '@/lib/repositories';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.zimedcare.com').replace(/\/$/, '');
@@ -106,7 +106,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             id="ga4-init"
             strategy="afterInteractive"
             dangerouslySetInnerHTML={{
-              __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');${GADS_ID ? `gtag('config','${GADS_ID}');` : ''}`,
+              __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`,
             }}
           />
         </>

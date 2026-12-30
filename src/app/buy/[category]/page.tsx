@@ -169,7 +169,6 @@ const CITIES = [
   { slug: 'mumbai', name: 'Mumbai' },
   { slug: 'pune', name: 'Pune' },
   { slug: 'lucknow', name: 'Lucknow' },
-  { slug: 'delhi', name: 'Delhi' },
   { slug: 'bangalore', name: 'Bangalore' },
   { slug: 'hyderabad', name: 'Hyderabad' },
   { slug: 'chennai', name: 'Chennai' },

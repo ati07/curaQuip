@@ -1,5 +1,4 @@
 export const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? '';
-export const GADS_ID = process.env.NEXT_PUBLIC_GADS_ID ?? '';
 
 declare global {
   interface Window {

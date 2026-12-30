@@ -353,7 +353,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       {
         id: 'rev-3',
         userName: 'Vikram Joshi',
-        userLocation: 'Delhi NCR',
+        userLocation: 'Hyderabad',
         rating: 5,
         date: '2026-08-02',
         comment: 'Absolute lifesaver for my mother with chronic COPD. The machine is quiet enough that she sleeps right next to it without any disturbance.',
@@ -2122,7 +2122,7 @@ export const INITIAL_SETTINGS: SiteSettings = {
   deliveryFeeStandard: 150,
   freeDeliveryThreshold: 2000,
   taxRate: 0.12, // 12% GST standard
-  announcementText: '✨ Express 2-hour medical equipment delivery active in Mumbai, Bangalore, Delhi NCR & Pune | 24/7 Clinical Support',
+  announcementText: '✨ Express 2-hour medical equipment delivery active in Mumbai, Bangalore, Hyderabad & Pune | 24/7 Clinical Support',
   announcementActive: true,
   showStockBadge: true,
 };
