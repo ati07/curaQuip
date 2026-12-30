@@ -80,7 +80,10 @@ export default function AdminDashboardPage() {
     .filter((r) => r.rentalPaymentStatus === 'Paid' && r.status !== 'Cancelled')
     .reduce((sum, r) => sum + (r.totalAmount ?? 0), 0);
   const rentalPending = rentals
-    .filter((r) => (r.rentalPaymentStatus ?? 'Pending') === 'Pending' && r.status !== 'Cancelled')
+    .filter((r) => {
+      const ps = r.rentalPaymentStatus ?? 'Pending';
+      return (ps === 'Pending' || ps === 'Link Sent' || ps === 'Failed') && r.status !== 'Cancelled';
+    })
     .reduce((sum, r) => sum + (r.totalAmount ?? 0), 0);
 
   // ---- Revenue: Repairs ----
