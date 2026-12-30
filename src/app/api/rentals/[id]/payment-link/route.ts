@@ -35,6 +35,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: 'This rental is already paid.' }, { status: 409 });
   }
 
+  // If a link already exists and hasn't been paid/cancelled, return it instead of creating a duplicate.
+  // Razorpay enforces reference_id uniqueness globally — re-posting the same id causes a 400.
+  if (rental.rentalPaymentStatus === 'Link Sent' && rental.paymentLinkUrl) {
+    return NextResponse.json({ shortUrl: rental.paymentLinkUrl, status: 'created', reused: true });
+  }
+
   const body = await req.json().catch(() => ({}));
   const amountRupees = Number(body.amountRupees ?? 0);
   const amountPaise = Math.round(amountRupees * 100);
@@ -46,11 +52,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     );
   }
 
+  // Append a timestamp so regenerations never collide with Razorpay's uniqueness constraint.
+  const referenceId = `${rental.rentalId}-${Date.now()}`;
+
   try {
     const link = await createPaymentLink({
       amountPaise,
       description: `Rental ${rental.rentalId} — ${rental.productName}`,
-      referenceId: rental.rentalId,
+      referenceId,
       customer: {
         name: rental.customerName,
         email: rental.customerEmail,
@@ -77,9 +86,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     return NextResponse.json({ shortUrl: link.short_url, status: link.status });
   } catch (err) {
-    console.error('[rentals/payment-link]', err);
+    const message = err instanceof Error ? err.message : String(err);
+    console.error('[rentals/payment-link]', message);
     return NextResponse.json(
-      { error: 'Could not create the payment link. Please try again.' },
+      { error: `Could not create the payment link: ${message}` },
       { status: 502 }
     );
   }
