@@ -55,6 +55,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // Append a timestamp so regenerations never collide with Razorpay's uniqueness constraint.
   const referenceId = `${rental.rentalId}-${Date.now()}`;
 
+  // Razorpay rejects contacts with spaces, hidden Unicode chars (e.g. copied from WhatsApp),
+  // or empty email strings. Strip everything non-digit from the phone; omit email if blank.
+  const rawPhone = (rental.customerPhone ?? '').replace(/\D/g, '');
+  const cleanPhone = rawPhone.startsWith('91') && rawPhone.length === 12 ? rawPhone : rawPhone.slice(-10);
+  const cleanEmail = rental.customerEmail?.trim() || undefined;
+
   try {
     const link = await createPaymentLink({
       amountPaise,
@@ -62,8 +68,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       referenceId,
       customer: {
         name: rental.customerName,
-        email: rental.customerEmail,
-        contact: rental.customerPhone,
+        email: cleanEmail,
+        contact: cleanPhone,
       },
       callbackUrl: `${siteUrl()}/account/rentals`,
       notes: { rentalId: rental.id, rentalNumber: rental.rentalId, kind: 'rental' },

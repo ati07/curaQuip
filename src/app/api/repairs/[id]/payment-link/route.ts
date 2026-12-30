@@ -47,6 +47,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     );
   }
 
+  const rawPhone = (repair.customerPhone ?? '').replace(/\D/g, '');
+  const cleanPhone = rawPhone.startsWith('91') && rawPhone.length === 12 ? rawPhone : rawPhone.slice(-10);
+  const cleanEmail = repair.customerEmail?.trim() || undefined;
+
   try {
     const link = await createPaymentLink({
       amountPaise,
@@ -54,8 +58,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       referenceId: repair.ticketNumber,
       customer: {
         name: repair.customerName,
-        email: repair.customerEmail,
-        contact: repair.customerPhone,
+        email: cleanEmail,
+        contact: cleanPhone,
       },
       callbackUrl: `${siteUrl()}/repair?tab=track&ticket=${encodeURIComponent(repair.ticketNumber)}`,
       notes: { repairId: repair.id, ticketNumber: repair.ticketNumber, kind: 'repair' },
