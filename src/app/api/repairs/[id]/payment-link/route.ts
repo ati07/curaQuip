@@ -51,6 +51,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const cleanPhone = rawPhone.startsWith('91') && rawPhone.length === 12 ? rawPhone : rawPhone.slice(-10);
   const cleanEmail = repair.customerEmail?.trim() || undefined;
 
+  if (!cleanPhone || cleanPhone.length < 8) {
+    return NextResponse.json(
+      { error: `Customer phone "${repair.customerPhone}" is invalid — please update it to a valid 10-digit mobile number before generating a payment link.` },
+      { status: 400 }
+    );
+  }
+
   try {
     const link = await createPaymentLink({
       amountPaise,

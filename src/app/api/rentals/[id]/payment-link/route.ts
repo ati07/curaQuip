@@ -55,11 +55,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // Append a timestamp so regenerations never collide with Razorpay's uniqueness constraint.
   const referenceId = `${rental.rentalId}-${Date.now()}`;
 
-  // Razorpay rejects contacts with spaces, hidden Unicode chars (e.g. copied from WhatsApp),
-  // or empty email strings. Strip everything non-digit from the phone; omit email if blank.
+  // Razorpay rejects contacts with spaces or hidden Unicode chars (e.g. copied from WhatsApp).
+  // Strip everything non-digit, keep last 10 digits (or 12 if +91 country code present).
   const rawPhone = (rental.customerPhone ?? '').replace(/\D/g, '');
   const cleanPhone = rawPhone.startsWith('91') && rawPhone.length === 12 ? rawPhone : rawPhone.slice(-10);
   const cleanEmail = rental.customerEmail?.trim() || undefined;
+
+  if (!cleanPhone || cleanPhone.length < 8) {
+    return NextResponse.json(
+      { error: `Customer phone "${rental.customerPhone}" is invalid — please update it to a valid 10-digit mobile number before generating a payment link.` },
+      { status: 400 }
+    );
+  }
 
   try {
     const link = await createPaymentLink({
