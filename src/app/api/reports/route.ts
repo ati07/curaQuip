@@ -26,11 +26,11 @@ export async function GET(req: Request) {
       rentals, prevRentals,
       repairs, prevRepairs,
     ] = await Promise.all([
-      prisma.order.findMany({ where: baseWhere(start, end), select: { status: true, data: true } }),
+      prisma.order.findMany({ where: baseWhere(start, end), select: { orderNumber: true, status: true, createdAt: true, data: true } }),
       prisma.order.findMany({ where: baseWhere(prevStart, prevEnd), select: { data: true } }),
-      prisma.rental.findMany({ where: { createdAt: { gte: start, lte: end }, isDeleted: false, isMockData: false }, select: { status: true, data: true } }),
+      prisma.rental.findMany({ where: { createdAt: { gte: start, lte: end }, isDeleted: false, isMockData: false }, select: { rentalId: true, status: true, createdAt: true, data: true } }),
       prisma.rental.findMany({ where: { createdAt: { gte: prevStart, lte: prevEnd }, isDeleted: false, isMockData: false }, select: { data: true } }),
-      prisma.repairRequest.findMany({ where: baseWhere(start, end), select: { status: true, data: true } }),
+      prisma.repairRequest.findMany({ where: baseWhere(start, end), select: { ticketNumber: true, status: true, createdAt: true, data: true } }),
       prisma.repairRequest.findMany({ where: baseWhere(prevStart, prevEnd), select: { data: true } }),
     ]);
 
@@ -47,16 +47,20 @@ export async function GET(req: Request) {
     const salesPaidCount = countPaid(activeOd, 'paymentStatus');
 
     const productMap = new Map<string, { units: number; revenue: number }>();
+    let salesProfit = 0;
     for (const o of activeOd) {
-      const items = (o.items as { productName?: string; quantity?: number; totalPrice?: number }[]) ?? [];
+      const items = (o.items as { productName?: string; quantity?: number; totalPrice?: number; unitPrice?: number; mrp?: number }[]) ?? [];
       for (const item of items) {
         const name = item.productName ?? 'Unknown';
         const prev = productMap.get(name) ?? { units: 0, revenue: 0 };
         productMap.set(name, { units: prev.units + (item.quantity ?? 1), revenue: prev.revenue + (item.totalPrice ?? 0) });
+        if (item.mrp != null) {
+          salesProfit += ((item.unitPrice ?? 0) - item.mrp) * (item.quantity ?? 1);
+        }
       }
     }
     const topProducts = [...productMap.entries()]
-      .sort((a, b) => b[1].units - a[1].units).slice(0, 5)
+      .sort((a, b) => b[1].units - a[1].units)
       .map(([name, v]) => ({ name, ...v }));
 
     const salesSection = {
@@ -64,6 +68,7 @@ export async function GET(req: Request) {
       prevCount:       activePod.length,
       revenue:         salesRevenue,
       prevRevenue:     revenueWherePaid(activePod, 'paymentStatus', 'totalAmount'),
+      profit:          salesProfit,
       paidCount:       salesPaidCount,
       avgOrderValue:   salesPaidCount > 0 ? Math.round(salesRevenue / salesPaidCount) : 0,
       byStatus:        tally(orders.map((o) => o.status)),
@@ -104,6 +109,67 @@ export async function GET(req: Request) {
       byCity:          tally(repd.map((r) => String(r.city ?? '')).filter(Boolean)),
     };
 
+    // ── Individual records (newest first) ─────────────────────────────────────
+    const orderRecords = [...orders]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((o) => {
+        const d = o.data as Rec;
+        return {
+          orderNumber:   o.orderNumber,
+          createdAt:     o.createdAt.toISOString(),
+          status:        o.status,
+          customerName:  String(d.customerName ?? ''),
+          customerPhone: String(d.customerPhone ?? ''),
+          items:         (d.items as { productName?: string; quantity?: number; unitPrice?: number; mrp?: number }[]) ?? [],
+          totalAmount:   Number(d.totalAmount ?? d.total ?? 0),
+          paymentStatus: String(d.paymentStatus ?? ''),
+          paymentMethod: String(d.paymentMethod ?? ''),
+          deliveryFee:   Number(d.deliveryFee ?? 0),
+        };
+      });
+
+    const rentalRecords = [...rentals]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((r) => {
+        const d = r.data as Rec;
+        return {
+          rentalId:            r.rentalId,
+          createdAt:           r.createdAt.toISOString(),
+          status:              r.status,
+          customerName:        String(d.customerName ?? ''),
+          customerPhone:       String(d.customerPhone ?? d.patientPhone ?? ''),
+          productName:         String(d.productName ?? ''),
+          startDate:           String(d.startDate ?? ''),
+          endDate:             String(d.endDate ?? ''),
+          monthlyAmount:       Number(d.monthlyAmount ?? 0),
+          duration:            String(d.duration ?? 'monthly'),
+          totalAmount:         Number(d.totalAmount ?? 0),
+          rentalPaymentStatus: String(d.rentalPaymentStatus ?? ''),
+          refundAmount:        Number(d.refundAmount ?? 0),
+          deliveryCharge:      Number(d.deliveryCharge ?? 0),
+        };
+      });
+
+    const repairRecords = [...repairs]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((r) => {
+        const d = r.data as Rec;
+        return {
+          ticketNumber:        r.ticketNumber,
+          createdAt:           r.createdAt.toISOString(),
+          status:              r.status,
+          customerName:        String(d.customerName ?? ''),
+          customerPhone:       String(d.customerPhone ?? ''),
+          city:                String(d.city ?? ''),
+          equipmentType:       String(d.equipmentType ?? ''),
+          brand:               String(d.brand ?? ''),
+          serviceType:         String(d.serviceType ?? ''),
+          contactDate:         String(d.contactDate ?? ''),
+          cost:                Number(d.finalCost ?? d.estimatedCost ?? 0),
+          repairPaymentStatus: String(d.repairPaymentStatus ?? ''),
+        };
+      });
+
     return {
       period: { label, prevLabel, start: start.toISOString(), end: end.toISOString() },
       summary: {
@@ -116,6 +182,9 @@ export async function GET(req: Request) {
       sales:   salesSection,
       rentals: rentalsSection,
       repairs: repairsSection,
+      orderRecords,
+      rentalRecords,
+      repairRecords,
     };
   });
 }

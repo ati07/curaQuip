@@ -112,12 +112,12 @@ export function countPaid(rows: Rec[], statusField: string): number {
 // paymentStatus check is a no-op for them — only the status field matters).
 export function filterActive(rows: Rec[]): Rec[] {
   return rows.filter((r) => {
-    const status    = String(r.status ?? '');
-    const payStatus = String(r.paymentStatus ?? '');
+    const status    = String(r.status ?? '').toLowerCase();
+    const payStatus = String(r.paymentStatus ?? '').toLowerCase();
     return (
-      status !== 'Cancelled' &&
-      status !== 'Returned'  &&
-      status !== 'Refunded'  &&
+      status !== 'cancelled' &&
+      status !== 'returned'  &&
+      status !== 'refunded'  &&
       payStatus !== 'refunded'
     );
   });

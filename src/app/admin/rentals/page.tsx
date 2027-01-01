@@ -73,6 +73,7 @@ export default function AdminRentalsPage() {
     productName: '', deliveryAddress: '',
     startDate: '', endDate: '', duration: 'monthly' as RentalDuration,
     monthlyAmount: '' as number | '', securityDeposit: '' as number | '',
+    deliveryCharge: '' as number | '',
     notes: '',
     manualTotal: false,
     totalAmountOverride: '' as number | '',
@@ -84,6 +85,8 @@ export default function AdminRentalsPage() {
   const [manageStatus, setManageStatus] = useState<RentalStatus>('Booked');
   const [manageNotes, setManageNotes] = useState('');
   const [manageAmount, setManageAmount] = useState<number | ''>('');
+  const [manageRefundAmount, setManageRefundAmount] = useState<number | ''>('');
+  const [savingRefund, setSavingRefund] = useState(false);
   const [savingManage, setSavingManage] = useState(false);
   const [plinkBusy, setPlinkBusy] = useState(false);
   const [manualPayMethod, setManualPayMethod] = useState('Cash');
@@ -95,6 +98,7 @@ export default function AdminRentalsPage() {
     setManageStatus(rental.status);
     setManageNotes(rental.notes || '');
     setManageAmount('');
+    setManageRefundAmount(rental.refundAmount ?? '');
     setManualPayMethod('Cash');
   };
 
@@ -167,6 +171,25 @@ export default function AdminRentalsPage() {
     }
   };
 
+  const handleSaveRefundAmount = async () => {
+    if (!manageRental) return;
+    setSavingRefund(true);
+    try {
+      const refund = Number(manageRefundAmount) || 0;
+      const updated = await RentalService.update(manageRental.id, { refundAmount: refund });
+      if (updated) {
+        setRentals((prev) => prev.map((r) => (r.id === manageRental.id ? updated : r)));
+        setManageRental(updated);
+        setManageRefundAmount(updated.refundAmount ?? '');
+      }
+      showToast('Refund amount saved.', 'success');
+    } catch {
+      showToast('Failed to save refund amount.', 'error');
+    } finally {
+      setSavingRefund(false);
+    }
+  };
+
   const handleResetRentalPayment = async () => {
     if (!manageRental) return;
     setCancelPayBusy(true);
@@ -205,6 +228,7 @@ export default function AdminRentalsPage() {
     duration: 'monthly' as RentalDuration,
     monthlyAmount: '' as number | '',
     securityDeposit: '' as number | '',
+    deliveryCharge: '' as number | '',
     status: 'Booked' as RentalStatus,
     notes: '',
     manualTotal: false,
@@ -224,6 +248,7 @@ export default function AdminRentalsPage() {
       duration: 'monthly',
       monthlyAmount: '',
       securityDeposit: '',
+      deliveryCharge: '',
       status: 'Booked',
       notes: '',
       manualTotal: false,
@@ -240,9 +265,11 @@ export default function AdminRentalsPage() {
     try {
       const monthly = Number(monthlyAmount);
       const deposit = Number(securityDeposit) || 0;
-      const total = createForm.manualTotal && createForm.totalAmountOverride !== ''
+      const delivery = Number(createForm.deliveryCharge) || 0;
+      const baseTotal = createForm.manualTotal && createForm.totalAmountOverride !== ''
         ? Number(createForm.totalAmountOverride)
         : calcRentalTotal(startDate, endDate, createForm.duration, monthly);
+      const total = baseTotal + delivery;
       const ts = Date.now();
       await RentalService.create({
         orderId: `manual-${ts}`,
@@ -263,6 +290,7 @@ export default function AdminRentalsPage() {
         depositRefundStatus: 'Held in Escrow',
         status: createForm.status,
         deliveryAddress,
+        deliveryCharge: delivery,
         notes: createForm.notes || undefined,
       });
       showToast('Rental created successfully.', 'success');
@@ -309,6 +337,7 @@ export default function AdminRentalsPage() {
       duration: rental.duration,
       monthlyAmount: rental.monthlyAmount,
       securityDeposit: rental.securityDeposit,
+      deliveryCharge: rental.deliveryCharge ?? '',
       notes: rental.notes || '',
       manualTotal: false,
       totalAmountOverride: rental.totalAmount,
@@ -320,9 +349,11 @@ export default function AdminRentalsPage() {
     setSavingEdit(true);
     try {
       const monthly = Number(editForm.monthlyAmount) || editRental.monthlyAmount;
-      const total = editForm.manualTotal && editForm.totalAmountOverride !== ''
+      const delivery = Number(editForm.deliveryCharge) || 0;
+      const baseTotal = editForm.manualTotal && editForm.totalAmountOverride !== ''
         ? Number(editForm.totalAmountOverride)
         : calcRentalTotal(editForm.startDate, editForm.endDate, editForm.duration, monthly);
+      const total = baseTotal + delivery;
       const updated = await RentalService.update(editRental.id, {
         customerName: editForm.customerName,
         customerPhone: editForm.customerPhone,
@@ -336,6 +367,7 @@ export default function AdminRentalsPage() {
         monthlyAmount: monthly,
         totalAmount: total,
         securityDeposit: editForm.securityDeposit !== '' ? Number(editForm.securityDeposit) : editRental.securityDeposit,
+        deliveryCharge: delivery,
         notes: editForm.notes || undefined,
       });
       if (updated) setRentals((prev) => prev.map((r) => (r.id === editRental.id ? updated : r)));
@@ -376,13 +408,13 @@ export default function AdminRentalsPage() {
     const headers = [
       'Rental ID', 'Order ID', 'Customer Name', 'Phone', 'Patient Phone', 'Email',
       'Product', 'Delivery Address', 'Start Date', 'End Date', 'Duration',
-      'Monthly Amount (INR)', 'Final Total Cost (INR)', 'Security Deposit (INR)', 'Deposit Status',
+      'Monthly Amount (INR)', 'Delivery Charge (INR)', 'Final Total Cost (INR)', 'Security Deposit (INR)', 'Deposit Status',
       'Status', 'Notes',
     ];
     const rows = filtered.map((r) => [
       r.rentalId, r.orderId, r.customerName, r.customerPhone, r.patientPhone ?? '',
       r.customerEmail ?? '', r.productName, r.deliveryAddress, r.startDate, r.endDate,
-      r.duration, r.monthlyAmount, r.totalAmount, r.securityDeposit, r.depositRefundStatus,
+      r.duration, r.monthlyAmount, r.deliveryCharge ?? 0, r.totalAmount, r.securityDeposit, r.depositRefundStatus,
       r.status, r.notes ?? '',
     ]);
     const csv = [headers, ...rows]
@@ -481,6 +513,7 @@ export default function AdminRentalsPage() {
               <th className="p-4">Patient &amp; Contact</th>
               <th className="p-4">Equipment Model</th>
               <th className="p-4">Tenure Period</th>
+              <th className="p-4">Expiry</th>
               <th className="p-4">Financials</th>
               <th className="p-4">Lifecycle Status</th>
               <th className="p-4 text-right">Actions</th>
@@ -505,12 +538,37 @@ export default function AdminRentalsPage() {
                   <div className="font-bold text-teal-400">To: {rental.endDate}</div>
                 </td>
                 <td className="p-4">
+                  {(() => {
+                    const TERMINAL = new Set(['Completed', 'Returned', 'Cancelled']);
+                    if (TERMINAL.has(rental.status)) return <span className="text-slate-600 text-[11px]">—</span>;
+                    const daysLeft = Math.ceil((new Date(rental.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+                    if (daysLeft <= 0) return (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                        Expired
+                      </span>
+                    );
+                    if (daysLeft <= 7) return (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                        {daysLeft === 1 ? '1 day left' : `${daysLeft} days left`}
+                      </span>
+                    );
+                    return (
+                      <span className="text-[11px] text-slate-400">{daysLeft} days</span>
+                    );
+                  })()}
+                </td>
+                <td className="p-4">
                   <div className="font-bold text-white">
                     ₹{rental.monthlyAmount.toLocaleString('en-IN')}{RATE_LABEL[rental.duration] ?? '/mo'}
                   </div>
                   <div className="text-[10px] text-slate-400">
                     Deposit: ₹{rental.securityDeposit.toLocaleString('en-IN')} ({rental.depositRefundStatus})
                   </div>
+                  {(rental.deliveryCharge ?? 0) > 0 && (
+                    <div className="text-[10px] text-slate-400">
+                      Delivery: ₹{(rental.deliveryCharge ?? 0).toLocaleString('en-IN')}
+                    </div>
+                  )}
                   <div className={`text-[11px] font-bold mt-1 ${
                     rental.status === 'Completed' || rental.status === 'Returned'
                       ? 'text-teal-400'
@@ -694,14 +752,47 @@ export default function AdminRentalsPage() {
               <div className="border-t border-slate-800 pt-4">
                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Payment</p>
                 {manageRental.rentalPaymentStatus === 'Paid' ? (
-                  <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <div>
+                        <span className="text-emerald-400 font-bold text-xs">
+                          Paid{manageRental.paymentAmount ? ` ₹${manageRental.paymentAmount.toLocaleString('en-IN')}` : ''}
+                        </span>
+                        {manageRental.paymentMethod && (
+                          <span className="text-emerald-300/70 text-[10px] ml-1.5">via {manageRental.paymentMethod}</span>
+                        )}
+                        {(manageRental.refundAmount ?? 0) > 0 && (
+                          <div className="text-rose-400 text-[10px] mt-0.5">
+                            Refunded: ₹{manageRental.refundAmount!.toLocaleString('en-IN')} · Net: ₹{((manageRental.paymentAmount ?? 0) - manageRental.refundAmount!).toLocaleString('en-IN')}
+                          </div>
+                        )}
+                      </div>
+                    </div>
                     <div>
-                      <span className="text-emerald-400 font-bold text-xs">
-                        Paid{manageRental.paymentAmount ? ` ₹${manageRental.paymentAmount.toLocaleString('en-IN')}` : ''}
-                      </span>
-                      {manageRental.paymentMethod && (
-                        <span className="text-emerald-300/70 text-[10px] ml-1.5">via {manageRental.paymentMethod}</span>
+                      <label className="block font-bold text-slate-300 text-xs mb-1">Refund Amount (₹)</label>
+                      <div className="flex gap-2">
+                        <input
+                          type="number"
+                          value={manageRefundAmount}
+                          onChange={(e) => setManageRefundAmount(e.target.value !== '' ? Number(e.target.value) : '')}
+                          placeholder="0"
+                          min={0}
+                          className="flex-1 py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={savingRefund}
+                          onClick={handleSaveRefundAmount}
+                          className="py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs disabled:opacity-40"
+                        >
+                          {savingRefund ? 'Saving…' : 'Save'}
+                        </button>
+                      </div>
+                      {manageRefundAmount !== '' && Number(manageRefundAmount) > 0 && (
+                        <p className="text-[10px] text-slate-400 mt-1">
+                          Net kept: ₹{((manageRental.paymentAmount ?? 0) - Number(manageRefundAmount)).toLocaleString('en-IN')}
+                        </p>
                       )}
                     </div>
                   </div>
@@ -896,6 +987,12 @@ export default function AdminRentalsPage() {
                   </div>
                 </div>
                 <div>
+                  <label className="block font-bold text-slate-300 mb-1">Delivery Charge (₹)</label>
+                  <input type="number" value={editForm.deliveryCharge} onChange={(e) => setEditForm((f) => ({ ...f, deliveryCharge: e.target.value !== '' ? Number(e.target.value) : '' }))}
+                    placeholder="0"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
                       type="checkbox"
@@ -1050,6 +1147,13 @@ export default function AdminRentalsPage() {
                   </div>
                 </div>
                 <div>
+                  <label className="block font-bold text-slate-300 mb-1">Delivery Charge (₹)</label>
+                  <input type="number" value={createForm.deliveryCharge}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, deliveryCharge: e.target.value ? Number(e.target.value) : '' }))}
+                    placeholder="0"
+                    className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+                </div>
+                <div>
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
                       type="checkbox"
@@ -1092,15 +1196,24 @@ export default function AdminRentalsPage() {
             </div>
 
             {createForm.monthlyAmount && createForm.startDate && createForm.endDate && (
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs flex justify-between font-bold text-white">
-                <span className="text-slate-400">{createForm.manualTotal ? 'Total (manual):' : 'Estimated Total:'}</span>
-                <span className="text-teal-400">
-                  ₹{(
-                    createForm.manualTotal && createForm.totalAmountOverride !== ''
-                      ? Number(createForm.totalAmountOverride)
-                      : calcRentalTotal(createForm.startDate, createForm.endDate, createForm.duration, Number(createForm.monthlyAmount))
-                  ).toLocaleString('en-IN')}
-                </span>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1">
+                {(Number(createForm.deliveryCharge) || 0) > 0 && (
+                  <div className="flex justify-between text-slate-400">
+                    <span>Delivery Charge:</span>
+                    <span>₹{(Number(createForm.deliveryCharge) || 0).toLocaleString('en-IN')}</span>
+                  </div>
+                )}
+                <div className="flex justify-between font-bold text-white">
+                  <span className="text-slate-400">{createForm.manualTotal ? 'Total (manual):' : 'Estimated Total:'}</span>
+                  <span className="text-teal-400">
+                    ₹{(
+                      (createForm.manualTotal && createForm.totalAmountOverride !== ''
+                        ? Number(createForm.totalAmountOverride)
+                        : calcRentalTotal(createForm.startDate, createForm.endDate, createForm.duration, Number(createForm.monthlyAmount))
+                      ) + (Number(createForm.deliveryCharge) || 0)
+                    ).toLocaleString('en-IN')}
+                  </span>
+                </div>
               </div>
             )}
 

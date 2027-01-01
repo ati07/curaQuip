@@ -511,8 +511,11 @@ export default function AdminOrdersPage() {
                 <td className="p-4 text-slate-300 max-w-[200px] truncate">
                   {order.items.map((i) => `${i.productName} (${i.quantity})`).join(', ')}
                 </td>
-                <td className="p-4 font-bold text-white">
-                  ₹{(order.totalAmount ?? order.total).toLocaleString('en-IN')}
+                <td className="p-4">
+                  <div className="font-bold text-white">₹{(order.totalAmount ?? order.total).toLocaleString('en-IN')}</div>
+                  {(order.deliveryFee ?? 0) > 0 && (
+                    <div className="text-[10px] text-slate-400">Delivery: ₹{(order.deliveryFee ?? 0).toLocaleString('en-IN')}</div>
+                  )}
                 </td>
                 <td className="p-4">
                   {(() => {

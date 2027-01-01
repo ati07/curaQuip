@@ -439,30 +439,6 @@ export default function ReportsPage() {
               )}
             </div>
 
-            {data.sales.topProducts.length > 0 && (
-              <SubSection title="Top Products (by units)">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="text-slate-500 border-b border-slate-700">
-                        <th className="text-left pb-2 font-extrabold uppercase tracking-wide">Product</th>
-                        <th className="text-right pb-2 font-extrabold uppercase tracking-wide">Units</th>
-                        <th className="text-right pb-2 font-extrabold uppercase tracking-wide">Revenue</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800">
-                      {data.sales.topProducts.map((p) => (
-                        <tr key={p.name}>
-                          <td className="py-2 text-slate-200 max-w-xs truncate pr-4">{p.name}</td>
-                          <td className="py-2 text-right text-slate-300 font-bold">{p.units}</td>
-                          <td className="py-2 text-right text-teal-400 font-bold">{fmtRupee(p.revenue)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </SubSection>
-            )}
           </SectionWrap>
 
           {/* Rentals section */}

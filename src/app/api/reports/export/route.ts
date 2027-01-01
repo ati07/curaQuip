@@ -47,12 +47,21 @@ export async function GET(req: Request) {
     const repd  = repairs.map((r)     => { const d = r.data as Rec; return { ...d, paymentAmount: d.paymentAmount ?? d.finalCost ?? d.estimatedCost } as Rec; });
     const prepd = prevRepairs.map((r) => { const d = r.data as Rec; return { ...d, paymentAmount: d.paymentAmount ?? d.finalCost ?? d.estimatedCost } as Rec; });
 
-    const salesRev  = revenueWherePaid(filterActive(od),    'paymentStatus',       'totalAmount');
+    const activeOd = filterActive(od);
+    const salesRev  = revenueWherePaid(activeOd,              'paymentStatus',       'totalAmount');
     const rentRev   = revenueWherePaid(filterActive(rd),    'rentalPaymentStatus', 'totalAmount');
     const repRev    = revenueWherePaid(filterActive(repd),  'repairPaymentStatus', 'paymentAmount');
     const pSalesRev = revenueWherePaid(filterActive(pod),   'paymentStatus',       'totalAmount');
     const pRentRev  = revenueWherePaid(filterActive(prd),   'rentalPaymentStatus', 'totalAmount');
     const pRepRev   = revenueWherePaid(filterActive(prepd), 'repairPaymentStatus', 'paymentAmount');
+
+    let salesProfit = 0;
+    for (const o of activeOd) {
+      const items = (o.items as { unitPrice?: number; mrp?: number; quantity?: number }[]) ?? [];
+      for (const item of items) {
+        if (item.mrp != null) salesProfit += ((item.unitPrice ?? 0) - item.mrp) * (item.quantity ?? 1);
+      }
+    }
 
     const wb = XLSX.utils.book_new();
 
@@ -61,26 +70,20 @@ export async function GET(req: Request) {
       ['Zimedcare Business Report'],
       [''],
       ['Period', label],
-      ['Previous Period', prevLabel],
       ['Generated', toISTString(new Date())],
       [''],
-      ['Metric', `${label} (Current)`, `${prevLabel} (Previous)`, 'Change'],
-      ['Total Revenue (₹)', salesRev + rentRev + repRev, pSalesRev + pRentRev + pRepRev, 0],
-      ['Sales Revenue (₹)', salesRev, pSalesRev, 0],
-      ['Rentals Revenue (₹)', rentRev, pRentRev, 0],
-      ['Repairs Revenue (₹)', repRev, pRepRev, 0],
-      ['Order Count', orders.length, prevOrders.length, 0],
-      ['Rental Count', rentals.length, prevRentals.length, 0],
-      ['Repair Count', repairs.length, prevRepairs.length, 0],
+      ['Metric', label],
+      ['Total Revenue (₹)', salesRev + rentRev + repRev],
+      ['Sales Revenue (₹)', salesRev],
+      ['Sales Profit (₹)', salesProfit],
+      ['Rentals Revenue (₹)', rentRev],
+      ['Repairs Revenue (₹)', repRev],
+      ['Order Count', orders.length],
+      ['Rental Count', rentals.length],
+      ['Repair Count', repairs.length],
     ];
-    // Fill Change column (rows 7–13)
-    for (let i = 7; i <= 13; i++) {
-      const curr = summaryRows[i][1] as number;
-      const prev = summaryRows[i][2] as number;
-      (summaryRows[i] as (string | number)[])[3] = prev === 0 ? '—' : `${((curr - prev) / prev * 100).toFixed(1)}%`;
-    }
     const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-    wsSummary['!cols'] = [{ wch: 28 }, { wch: 22 }, { wch: 22 }, { wch: 12 }];
+    wsSummary['!cols'] = [{ wch: 28 }, { wch: 22 }];
     XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
 
     // ── Sheet 2: Sales ────────────────────────────────────────────────────────
@@ -122,10 +125,12 @@ export async function GET(req: Request) {
     const rentalHeader = [
       'Date (IST)', 'Rental ID', 'Customer Name', 'Customer Phone', 'Customer Email',
       'Product', 'Duration', 'Start Date', 'End Date',
-      'Status', 'Payment Status', 'Monthly Amount (₹)', 'Amount Paid (₹)',
+      'Status', 'Payment Status', 'Monthly Amount (₹)', 'Amount Paid (₹)', 'Refund Amount (₹)', 'Net Amount (₹)',
     ];
     const rentalData = rentals.map((r) => {
       const d = r.data as Rec;
+      const paid   = num(d.paymentAmount);
+      const refund = num(d.refundAmount);
       return [
         toISTString(r.createdAt),
         str(d.rentalId),
@@ -139,14 +144,16 @@ export async function GET(req: Request) {
         str(d.status ?? r.status),
         str(d.rentalPaymentStatus),
         num(d.monthlyAmount ?? d.totalAmount),
-        num(d.paymentAmount),
+        paid,
+        refund,
+        paid - refund,
       ];
     });
     const wsRentals = XLSX.utils.aoa_to_sheet([rentalHeader, ...rentalData]);
     wsRentals['!cols'] = [
       { wch: 20 }, { wch: 16 }, { wch: 20 }, { wch: 14 }, { wch: 26 },
       { wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 14 },
-      { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 16 },
+      { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 16 }, { wch: 16 },
     ];
     XLSX.utils.book_append_sheet(wb, wsRentals, 'Rentals');
 
@@ -186,6 +193,26 @@ export async function GET(req: Request) {
       { wch: 18 }, { wch: 20 }, { wch: 16 }, { wch: 16 },
     ];
     XLSX.utils.book_append_sheet(wb, wsRepairs, 'Repairs');
+
+    // ── Sheet 5: Partnership Split ────────────────────────────────────────────
+    const yourSales   = Math.round(salesProfit * 0.5);
+    const partSales   = Math.round(salesProfit * 0.5);
+    const yourRentals = Math.round(rentRev * 0.3);
+    const partRentals = Math.round(rentRev * 0.7);
+    const yourRepairs = Math.round(repRev * 0.3);
+    const partRepairs = Math.round(repRev * 0.7);
+    const partnerRows: (string | number)[][] = [
+      ['Partnership Split — ' + label],
+      [''],
+      ['Module', 'Basis', 'Total (₹)', 'Zimedcare %', 'Zimedcare Amount (₹)', 'Madina Medical %', 'Madina Medical Amount (₹)'],
+      ['Sales',   'Profit',  salesProfit, '50%', yourSales,   '50%', partSales],
+      ['Rentals', 'Revenue', rentRev,     '30%', yourRentals, '70%', partRentals],
+      ['Repairs', 'Revenue', repRev,      '30%', yourRepairs, '70%', partRepairs],
+      ['Total',   '',        salesProfit + rentRev + repRev, '', yourSales + yourRentals + yourRepairs, '', partSales + partRentals + partRepairs],
+    ];
+    const wsPartner = XLSX.utils.aoa_to_sheet(partnerRows);
+    wsPartner['!cols'] = [{ wch: 12 }, { wch: 10 }, { wch: 14 }, { wch: 14 }, { wch: 22 }, { wch: 16 }, { wch: 26 }];
+    XLSX.utils.book_append_sheet(wb, wsPartner, 'Partnership');
 
     const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
     const filename = `zimedcare-report-${label.replace(/[\s–—]/g, '-').replace(/[^a-zA-Z0-9\-]/g, '')}.xlsx`;

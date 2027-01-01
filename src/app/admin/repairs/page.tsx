@@ -54,6 +54,7 @@ export default function AdminRepairsPage() {
   const [modalNotes, setModalNotes] = useState('');
   const [modalEstCost, setModalEstCost] = useState<number | ''>('');
   const [modalFinalCost, setModalFinalCost] = useState<number | ''>('');
+  const [modalDeliveryCharge, setModalDeliveryCharge] = useState<number | ''>('');
   const [saving, setSaving] = useState(false);
   const [plinkBusy, setPlinkBusy] = useState(false);
   const [manualPayMethod, setManualPayMethod] = useState('Cash');
@@ -80,6 +81,7 @@ export default function AdminRepairsPage() {
     serviceType: 'Doorstep Inspection' as RepairRequest['serviceType'],
     assignedTechnician: '',
     estimatedCost: '' as number | '',
+    deliveryCharge: '' as number | '',
     contactDate: new Date().toISOString().split('T')[0],
   });
 
@@ -98,6 +100,7 @@ export default function AdminRepairsPage() {
       serviceType: 'Doorstep Inspection',
       assignedTechnician: '',
       estimatedCost: '',
+      deliveryCharge: '',
       contactDate: new Date().toISOString().split('T')[0],
     });
 
@@ -118,6 +121,7 @@ export default function AdminRepairsPage() {
     contactDate: '',
     estimatedCost: '' as number | '',
     finalCost: '' as number | '',
+    deliveryCharge: '' as number | '',
   });
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -143,6 +147,7 @@ export default function AdminRepairsPage() {
         serviceType: createForm.serviceType,
         assignedTechnician: createForm.assignedTechnician || undefined,
         estimatedCost: createForm.estimatedCost ? Number(createForm.estimatedCost) : undefined,
+        deliveryCharge: Number(createForm.deliveryCharge) || 0,
         contactDate: createForm.contactDate || undefined,
       });
       showToast('Ticket created successfully.', 'success');
@@ -209,8 +214,10 @@ export default function AdminRepairsPage() {
     setModalNotes(ticket.diagnosticNotes || '');
     setModalEstCost(ticket.estimatedCost || '');
     setModalFinalCost(ticket.finalCost || '');
+    setModalDeliveryCharge(ticket.deliveryCharge ?? '');
     setManualPayMethod('Cash');
-    setManualPayAmount(ticket.finalCost ?? ticket.estimatedCost ?? '');
+    const base = ticket.finalCost ?? ticket.estimatedCost ?? 0;
+    setManualPayAmount(base + (ticket.deliveryCharge ?? 0) || '');
   };
 
   const openEditInfo = (ticket: RepairRequest) => {
@@ -230,6 +237,7 @@ export default function AdminRepairsPage() {
       contactDate: ticket.contactDate || new Date().toISOString().split('T')[0],
       estimatedCost: ticket.estimatedCost ?? '',
       finalCost: ticket.finalCost ?? '',
+      deliveryCharge: ticket.deliveryCharge ?? '',
     });
   };
 
@@ -252,6 +260,7 @@ export default function AdminRepairsPage() {
         contactDate: editForm.contactDate || undefined,
         estimatedCost: editForm.estimatedCost !== '' ? Number(editForm.estimatedCost) : undefined,
         finalCost: editForm.finalCost !== '' ? Number(editForm.finalCost) : undefined,
+        deliveryCharge: Number(editForm.deliveryCharge) || 0,
       });
       showToast(`Updated ticket ${editTicket.ticketNumber}`, 'success');
       setEditTicket(null);
@@ -288,6 +297,7 @@ export default function AdminRepairsPage() {
         diagnosticNotes: modalNotes || undefined,
         estimatedCost: modalEstCost !== '' ? Number(modalEstCost) : undefined,
         finalCost: modalFinalCost !== '' ? Number(modalFinalCost) : undefined,
+        deliveryCharge: Number(modalDeliveryCharge) || 0,
       });
 
       showToast(`Updated ticket ${selectedTicket.ticketNumber}`, 'success');
@@ -318,6 +328,7 @@ export default function AdminRepairsPage() {
         diagnosticNotes: modalNotes || undefined,
         estimatedCost: modalEstCost !== '' ? Number(modalEstCost) : undefined,
         finalCost: modalFinalCost !== '' ? Number(modalFinalCost) : undefined,
+        deliveryCharge: Number(modalDeliveryCharge) || 0,
       });
       const { shortUrl } = await RepairService.createPaymentLink(selectedTicket.id);
       showToast('Payment link created and sent to the customer.', 'success');
@@ -400,14 +411,15 @@ export default function AdminRepairsPage() {
       'Ticket #', 'Customer Name', 'Phone', 'Email', 'City', 'Address',
       'Equipment Type', 'Brand', 'Model / Serial', 'Issue Description',
       'Priority', 'Service Type', 'Assigned Technician', 'Contact Date',
-      'Status', 'Estimated Cost (INR)', 'Final Cost (INR)', 'Payment Status',
+      'Status', 'Estimated Cost (INR)', 'Final Cost (INR)', 'Delivery Charge (INR)', 'Total (INR)', 'Payment Status',
     ];
     const rows = filteredRepairs.map((r) => [
       r.ticketNumber, r.customerName, r.customerPhone, r.customerEmail ?? '',
       r.city, r.address ?? '', r.equipmentType, r.brand, r.modelOrSerial ?? '',
       r.issueDescription, r.priority, r.serviceType, r.assignedTechnician ?? '',
       r.contactDate ?? new Date(r.createdAt).toLocaleDateString('en-IN'),
-      r.status, r.estimatedCost ?? '', r.finalCost ?? '', r.repairPaymentStatus ?? '',
+      r.status, r.estimatedCost ?? '', r.finalCost ?? '', r.deliveryCharge ?? 0,
+      (r.finalCost ?? r.estimatedCost ?? 0) + (r.deliveryCharge ?? 0), r.repairPaymentStatus ?? '',
     ]);
     const csv = [headers, ...rows]
       .map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
@@ -650,6 +662,16 @@ export default function AdminRepairsPage() {
                     <div className="font-bold text-slate-200">
                       {r.finalCost ? `₹${r.finalCost}` : r.estimatedCost ? `₹${r.estimatedCost} (Est)` : '—'}
                     </div>
+                    {(r.deliveryCharge ?? 0) > 0 && (
+                      <div className="text-[10px] text-slate-400">
+                        Delivery: ₹{(r.deliveryCharge ?? 0).toLocaleString('en-IN')}
+                      </div>
+                    )}
+                    {(r.deliveryCharge ?? 0) > 0 && (r.finalCost || r.estimatedCost) && (
+                      <div className="text-[10px] font-bold text-white">
+                        Total: ₹{((r.finalCost ?? r.estimatedCost ?? 0) + (r.deliveryCharge ?? 0)).toLocaleString('en-IN')}
+                      </div>
+                    )}
                     {(() => {
                       const ps = r.repairPaymentStatus ?? 'Pending';
                       return (
@@ -924,6 +946,16 @@ export default function AdminRepairsPage() {
                 />
               </div>
               <div>
+                <label className="block font-bold text-slate-300 mb-1">Delivery Charge (₹)</label>
+                <input
+                  type="number"
+                  value={createForm.deliveryCharge}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, deliveryCharge: e.target.value ? Number(e.target.value) : '' }))}
+                  placeholder="optional"
+                  className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                />
+              </div>
+              <div>
                 <label className="block font-bold text-slate-300 mb-1">Contact Date <span className="text-rose-400">*</span></label>
                 <input
                   type="date"
@@ -1064,6 +1096,13 @@ export default function AdminRepairsPage() {
                 <label className="block font-bold text-slate-300 mb-1">Final Cost (₹)</label>
                 <input type="number" value={editForm.finalCost}
                   onChange={(e) => setEditForm((f) => ({ ...f, finalCost: e.target.value !== '' ? Number(e.target.value) : '' }))}
+                  placeholder="optional"
+                  className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Delivery Charge (₹)</label>
+                <input type="number" value={editForm.deliveryCharge}
+                  onChange={(e) => setEditForm((f) => ({ ...f, deliveryCharge: e.target.value !== '' ? Number(e.target.value) : '' }))}
                   placeholder="optional"
                   className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none" />
               </div>
@@ -1236,6 +1275,17 @@ export default function AdminRepairsPage() {
                     className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Delivery Charge (₹)</label>
+                <input
+                  type="number"
+                  value={modalDeliveryCharge}
+                  onChange={(e) => setModalDeliveryCharge(e.target.value ? Number(e.target.value) : '')}
+                  placeholder="optional"
+                  className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                />
               </div>
 
               {/* Payment */}

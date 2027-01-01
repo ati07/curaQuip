@@ -306,9 +306,11 @@ export interface RentalRecord {
   depositRefundStatus?: 'Held in Escrow' | 'Processing Refund' | 'Refunded';
   status: RentalStatus;
   deliveryAddress: string;
+  deliveryCharge?: number;
   notes?: string;
   rentalPaymentStatus?: 'Unpaid' | 'Pending' | 'Link Sent' | 'Paid' | 'Failed' | 'Cancelled';
   paymentAmount?: number;
+  refundAmount?: number;
   paymentMethod?: string;
   razorpayPaymentLinkId?: string;
   paymentLinkUrl?: string;
@@ -519,6 +521,7 @@ export interface RepairRequest {
   diagnosticNotes?: string;
   estimatedCost?: number;
   finalCost?: number;
+  deliveryCharge?: number;
   status: RepairStatus;
   // Razorpay Payment Link settlement (stored in the jsonb blob — no migration).
   // Repairs are quoted manually, then collected via a payment link on the quote.
@@ -552,6 +555,7 @@ export interface RepairTrackingInfo {
   diagnosticNotes?: string;
   estimatedCost?: number;
   finalCost?: number;
+  deliveryCharge?: number;
   city: string;
   createdAt: string;
   updatedAt: string;
