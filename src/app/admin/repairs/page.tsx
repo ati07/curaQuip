@@ -37,6 +37,15 @@ const STATUS_LIST: RepairStatus[] = [
   'Cancelled',
 ];
 
+const PAGE_SIZE = 25;
+
+function currentMonthRange() {
+  const now = new Date();
+  const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  const to   = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+  return { from, to };
+}
+
 export default function AdminRepairsPage() {
   const { showToast } = useToast();
 
@@ -45,6 +54,9 @@ export default function AdminRepairsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
+  const [dateFrom, setDateFrom] = useState(() => currentMonthRange().from);
+  const [dateTo, setDateTo]     = useState(() => currentMonthRange().to);
+  const [page, setPage] = useState(1);
 
   // Selected Request for Editing Modal
   const [selectedTicket, setSelectedTicket] = useState<RepairRequest | null>(null);
@@ -448,11 +460,17 @@ export default function AdminRepairsPage() {
       r.equipmentType.toLowerCase().includes(searchQuery.toLowerCase()) ||
       r.brand.toLowerCase().includes(searchQuery.toLowerCase());
 
-    const matchesStatus = statusFilter === 'all' || r.status === statusFilter;
+    const matchesStatus   = statusFilter   === 'all' || r.status   === statusFilter;
     const matchesPriority = priorityFilter === 'all' || r.priority === priorityFilter;
+    const matchesDateFrom = !dateFrom || r.createdAt >= dateFrom;
+    const matchesDateTo   = !dateTo   || r.createdAt <= dateTo + 'T23:59:59';
 
-    return matchesSearch && matchesStatus && matchesPriority;
+    return matchesSearch && matchesStatus && matchesPriority && matchesDateFrom && matchesDateTo;
   });
+
+  const totalPages  = Math.max(1, Math.ceil(filteredRepairs.length / PAGE_SIZE));
+  const safePage    = Math.min(page, totalPages);
+  const pageRows    = filteredRepairs.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6">
@@ -529,42 +547,76 @@ export default function AdminRepairsPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by ticket #, customer, equipment, or brand..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:border-teal-500 focus:outline-none"
-          />
+      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+        <div className="flex flex-col md:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+              placeholder="Search by ticket #, customer, equipment, or brand..."
+              className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:border-teal-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex gap-2">
+            <select
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+              className="py-2 px-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 focus:border-teal-500 focus:outline-none"
+            >
+              <option value="all">All Statuses</option>
+              {STATUS_LIST.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={priorityFilter}
+              onChange={(e) => { setPriorityFilter(e.target.value); setPage(1); }}
+              className="py-2 px-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 focus:border-teal-500 focus:outline-none"
+            >
+              <option value="all">All Urgency</option>
+              <option value="Critical ICU (2 Hours)">Critical ICU (2 Hours)</option>
+              <option value="Urgent (Same-Day)">Urgent (Same-Day)</option>
+              <option value="Standard (24-48 hrs)">Standard (24-48 hrs)</option>
+            </select>
+          </div>
         </div>
 
-        <div className="flex gap-2">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="py-2 px-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 focus:border-teal-500 focus:outline-none"
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-slate-500 font-semibold">Date:</span>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+            className="py-1.5 px-3 text-xs rounded-xl bg-slate-900 border border-slate-800 text-slate-200 focus:outline-none focus:border-teal-500"
+          />
+          <span className="text-slate-600 text-xs">–</span>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+            className="py-1.5 px-3 text-xs rounded-xl bg-slate-900 border border-slate-800 text-slate-200 focus:outline-none focus:border-teal-500"
+          />
+          <button
+            type="button"
+            onClick={() => { const r = currentMonthRange(); setDateFrom(r.from); setDateTo(r.to); setPage(1); }}
+            className="py-1.5 px-3 text-[11px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold transition-colors"
           >
-            <option value="all">All Statuses</option>
-            {STATUS_LIST.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value)}
-            className="py-2 px-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 focus:border-teal-500 focus:outline-none"
+            This Month
+          </button>
+          <button
+            type="button"
+            onClick={() => { setDateFrom(''); setDateTo(''); setPage(1); }}
+            className="py-1.5 px-3 text-[11px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold transition-colors"
           >
-            <option value="all">All Urgency</option>
-            <option value="Critical ICU (2 Hours)">Critical ICU (2 Hours)</option>
-            <option value="Urgent (Same-Day)">Urgent (Same-Day)</option>
-            <option value="Standard (24-48 hrs)">Standard (24-48 hrs)</option>
-          </select>
+            All Time
+          </button>
+          <span className="text-[11px] text-slate-500 ml-auto">{filteredRepairs.length} ticket{filteredRepairs.length !== 1 ? 's' : ''}</span>
         </div>
       </div>
 
@@ -586,7 +638,7 @@ export default function AdminRepairsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {filteredRepairs.map((r) => (
+              {pageRows.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-900/40 transition-colors">
                   <td className="py-3.5 px-4">
                     <div className="font-bold text-white flex items-center gap-1.5">
@@ -756,6 +808,34 @@ export default function AdminRepairsPage() {
           </table>
         </div>
       </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-1">
+          <span className="text-xs text-slate-500">
+            Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filteredRepairs.length)} of {filteredRepairs.length}
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              className="py-1.5 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 disabled:opacity-40 transition-colors"
+            >
+              ← Prev
+            </button>
+            <span className="px-3 text-xs text-slate-400">{safePage} / {totalPages}</span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => p + 1)}
+              className="py-1.5 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 disabled:opacity-40 transition-colors"
+            >
+              Next →
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Create Ticket Modal */}
       {showCreateModal && (

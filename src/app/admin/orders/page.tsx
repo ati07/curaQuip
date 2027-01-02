@@ -22,11 +22,23 @@ import { Order, OrderStatus, OrderItemSummary, PaymentMethod, PaymentStatus } fr
 import { OrderService } from '@/services';
 import { useToast } from '@/context/ToastContext';
 
+const PAGE_SIZE = 25;
+
+function currentMonthRange() {
+  const now = new Date();
+  const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  const to   = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+  return { from, to };
+}
+
 export default function AdminOrdersPage() {
   const { showToast } = useToast();
   const [orders, setOrders] = useState<Order[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [dateFrom, setDateFrom] = useState(() => currentMonthRange().from);
+  const [dateTo, setDateTo]     = useState(() => currentMonthRange().to);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   // Selected Order for detail view modal
@@ -406,6 +418,8 @@ export default function AdminOrdersPage() {
 
   const filtered = orders.filter((o) => {
     if (statusFilter !== 'all' && o.status !== statusFilter) return false;
+    if (dateFrom && o.createdAt < dateFrom) return false;
+    if (dateTo   && o.createdAt > dateTo + 'T23:59:59') return false;
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
       return (
@@ -417,6 +431,10 @@ export default function AdminOrdersPage() {
     }
     return true;
   });
+
+  const totalPages  = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage    = Math.min(page, totalPages);
+  const pageRows    = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <div className="space-y-6">
@@ -454,30 +472,64 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row gap-3 bg-slate-950 p-4 rounded-2xl border border-slate-800">
-        <div className="relative flex-1">
-          <input
-            type="search"
-            placeholder="Search by Order #, Patient name, Phone, Email..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 focus:outline-hidden focus:border-teal-500"
-          />
-          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+      <div className="flex flex-col gap-3 bg-slate-950 p-4 rounded-2xl border border-slate-800">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <input
+              type="search"
+              placeholder="Search by Order #, Patient name, Phone, Email..."
+              value={searchTerm}
+              onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+              className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 focus:outline-hidden focus:border-teal-500"
+            />
+            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+          </div>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+            className="px-3 py-2 text-xs rounded-xl bg-slate-900 border border-slate-800 text-slate-200 font-semibold focus:outline-hidden"
+          >
+            <option value="all">All Order Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Dispatched">Dispatched</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
         </div>
 
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 text-xs rounded-xl bg-slate-900 border border-slate-800 text-slate-200 font-semibold focus:outline-hidden"
-        >
-          <option value="all">All Order Statuses</option>
-          <option value="Pending">Pending</option>
-          <option value="Confirmed">Confirmed</option>
-          <option value="Dispatched">Dispatched</option>
-          <option value="Delivered">Delivered</option>
-          <option value="Cancelled">Cancelled</option>
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-slate-500 font-semibold">Date:</span>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+            className="py-1.5 px-3 text-xs rounded-xl bg-slate-900 border border-slate-800 text-slate-200 focus:outline-hidden focus:border-teal-500"
+          />
+          <span className="text-slate-600 text-xs">–</span>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+            className="py-1.5 px-3 text-xs rounded-xl bg-slate-900 border border-slate-800 text-slate-200 focus:outline-hidden focus:border-teal-500"
+          />
+          <button
+            type="button"
+            onClick={() => { const r = currentMonthRange(); setDateFrom(r.from); setDateTo(r.to); setPage(1); }}
+            className="py-1.5 px-3 text-[11px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold transition-colors"
+          >
+            This Month
+          </button>
+          <button
+            type="button"
+            onClick={() => { setDateFrom(''); setDateTo(''); setPage(1); }}
+            className="py-1.5 px-3 text-[11px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold transition-colors"
+          >
+            All Time
+          </button>
+          <span className="text-[11px] text-slate-500 ml-auto">{filtered.length} order{filtered.length !== 1 ? 's' : ''}</span>
+        </div>
       </div>
 
       {/* Orders Table */}
@@ -496,7 +548,7 @@ export default function AdminOrdersPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-900">
-            {filtered.map((order) => (
+            {pageRows.map((order) => (
               <tr key={order.id} className="hover:bg-slate-900/50">
                 <td className="p-4">
                   <div className="font-mono font-bold text-white">{order.orderNumber}</div>
@@ -641,6 +693,34 @@ export default function AdminOrdersPage() {
           </tbody>
         </table>
       </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-1">
+          <span className="text-xs text-slate-500">
+            Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length}
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              className="py-1.5 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 disabled:opacity-40 transition-colors"
+            >
+              ← Prev
+            </button>
+            <span className="px-3 text-xs text-slate-400">{safePage} / {totalPages}</span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => p + 1)}
+              className="py-1.5 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 disabled:opacity-40 transition-colors"
+            >
+              Next →
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Edit Order Modal */}
       {editOrder && (

@@ -316,6 +316,7 @@ export interface RentalRecord {
   paymentLinkUrl?: string;
   razorpayRentalPaymentId?: string;
   paidAt?: string;
+  createdAt?: string;
   renewalHistory?: {
     extendedAt: string;
     previousEndDate: string;
