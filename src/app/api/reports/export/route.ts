@@ -197,17 +197,17 @@ export async function GET(req: Request) {
     // ── Sheet 5: Partnership Split ────────────────────────────────────────────
     const yourSales   = Math.round(salesProfit * 0.5);
     const partSales   = Math.round(salesProfit * 0.5);
-    const yourRentals = Math.round(rentRev * 0.3);
-    const partRentals = Math.round(rentRev * 0.7);
-    const yourRepairs = Math.round(repRev * 0.3);
-    const partRepairs = Math.round(repRev * 0.7);
+    const yourRentals = Math.round(rentRev * 0.35);
+    const partRentals = Math.round(rentRev * 0.65);
+    const yourRepairs = Math.round(repRev * 0.35);
+    const partRepairs = Math.round(repRev * 0.65);
     const partnerRows: (string | number)[][] = [
       ['Partnership Split — ' + label],
       [''],
       ['Module', 'Basis', 'Total (₹)', 'Zimedcare %', 'Zimedcare Amount (₹)', 'Madina Medical %', 'Madina Medical Amount (₹)'],
       ['Sales',   'Profit',  salesProfit, '50%', yourSales,   '50%', partSales],
-      ['Rentals', 'Revenue', rentRev,     '30%', yourRentals, '70%', partRentals],
-      ['Repairs', 'Revenue', repRev,      '30%', yourRepairs, '70%', partRepairs],
+      ['Rentals', 'Revenue', rentRev,     '35%', yourRentals, '65%', partRentals],
+      ['Repairs', 'Revenue', repRev,      '35%', yourRepairs, '65%', partRepairs],
       ['Total',   '',        salesProfit + rentRev + repRev, '', yourSales + yourRentals + yourRepairs, '', partSales + partRentals + partRepairs],
     ];
     const wsPartner = XLSX.utils.aoa_to_sheet(partnerRows);

@@ -429,10 +429,10 @@ export default function ReportPrintPage({ searchParams }: PrintPageProps) {
         {(() => {
           const yourSales    = Math.round(sales.profit * 0.5);
           const partSales    = Math.round(sales.profit * 0.5);
-          const yourRentals  = Math.round(rentals.revenue * 0.3);
-          const partRentals  = Math.round(rentals.revenue * 0.7);
-          const yourRepairs  = Math.round(repairs.revenue * 0.3);
-          const partRepairs  = Math.round(repairs.revenue * 0.7);
+          const yourRentals  = Math.round(rentals.revenue * 0.35);
+          const partRentals  = Math.round(rentals.revenue * 0.65);
+          const yourRepairs  = Math.round(repairs.revenue * 0.35);
+          const partRepairs  = Math.round(repairs.revenue * 0.65);
           const yourTotal    = yourSales + yourRentals + yourRepairs;
           const partTotal    = partSales + partRentals + partRepairs;
           const grandTotal   = sales.profit + rentals.revenue + repairs.revenue;
@@ -452,8 +452,8 @@ export default function ReportPrintPage({ searchParams }: PrintPageProps) {
               <tbody>
                 {[
                   { module: 'Sales', basis: 'Profit', total: sales.profit, yourPct: '50%', yours: yourSales, partPct: '50%', part: partSales },
-                  { module: 'Rentals', basis: 'Revenue', total: rentals.revenue, yourPct: '30%', yours: yourRentals, partPct: '70%', part: partRentals },
-                  { module: 'Repairs', basis: 'Revenue', total: repairs.revenue, yourPct: '30%', yours: yourRepairs, partPct: '70%', part: partRepairs },
+                  { module: 'Rentals', basis: 'Revenue', total: rentals.revenue, yourPct: '35%', yours: yourRentals, partPct: '65%', part: partRentals },
+                  { module: 'Repairs', basis: 'Revenue', total: repairs.revenue, yourPct: '35%', yours: yourRepairs, partPct: '65%', part: partRepairs },
                 ].map((row) => (
                   <tr key={row.module} className="border-b border-gray-100">
                     <td className="py-1.5 px-2 font-semibold text-gray-900 border border-gray-200">{row.module}</td>
