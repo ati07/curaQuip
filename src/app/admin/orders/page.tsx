@@ -74,6 +74,7 @@ export default function AdminOrdersPage() {
   const [savingManage, setSavingManage] = useState(false);
   const [plinkBusy, setPlinkBusy] = useState(false);
   const [manualPayMethod, setManualPayMethod] = useState('Cash');
+  const [cashCollectedBy, setCashCollectedBy] = useState('');
   const [markPaidBusy, setMarkPaidBusy] = useState(false);
   const [cancelPayBusy, setCancelPayBusy] = useState(false);
 
@@ -83,6 +84,7 @@ export default function AdminOrdersPage() {
     setManageNotes(order.notes || '');
     setManageAmount(order.totalAmount ?? order.total);
     setManualPayMethod('Cash');
+    setCashCollectedBy('');
   };
 
   const handleSaveManage = async () => {
@@ -124,7 +126,7 @@ export default function AdminOrdersPage() {
     if (manageAmount <= 0) { showToast('Enter a valid amount.', 'error'); return; }
     setMarkPaidBusy(true);
     try {
-      const updated = await OrderService.markPaid(manageOrder.id, manualPayMethod, manageAmount);
+      const updated = await OrderService.markPaid(manageOrder.id, manualPayMethod, manageAmount, manualPayMethod === 'Cash' ? cashCollectedBy || undefined : undefined);
       if (updated) {
         setOrders((prev) => prev.map((o) => (o.id === manageOrder.id ? updated : o)));
         setManageOrder(updated);
@@ -592,17 +594,22 @@ export default function AdminOrdersPage() {
                     const isCancelled = order.paymentStatus === 'Cancelled';
                     const isLinkSent = !isPaid && order.paymentLinkStatus === 'Link Sent';
                     return (
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
-                        isPaid ? 'bg-emerald-500/10 text-emerald-400'
-                        : isCancelled ? 'bg-slate-700 text-slate-400'
-                        : isLinkSent ? 'bg-blue-500/10 text-blue-400'
-                        : 'bg-amber-500/10 text-amber-400'
-                      }`}>
-                        {isPaid ? `Paid · ${order.paymentMethod}`
-                        : isCancelled ? 'Cancelled'
-                        : isLinkSent ? `${order.paymentMethod} · Link Sent`
-                        : `${order.paymentMethod} · Pending`}
-                      </span>
+                      <div>
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
+                          isPaid ? 'bg-emerald-500/10 text-emerald-400'
+                          : isCancelled ? 'bg-slate-700 text-slate-400'
+                          : isLinkSent ? 'bg-blue-500/10 text-blue-400'
+                          : 'bg-amber-500/10 text-amber-400'
+                        }`}>
+                          {isPaid ? `Paid · ${order.paymentMethod}`
+                          : isCancelled ? 'Cancelled'
+                          : isLinkSent ? `${order.paymentMethod} · Link Sent`
+                          : `${order.paymentMethod} · Pending`}
+                        </span>
+                        {isPaid && order.cashCollectedBy && (
+                          <div className="text-[10px] text-slate-400 mt-0.5">By: {order.cashCollectedBy}</div>
+                        )}
+                      </div>
                     );
                   })()}
                 </td>
@@ -1355,6 +1362,15 @@ export default function AdminOrdersPage() {
                         {markPaidBusy ? 'Saving…' : 'Mark as Paid'}
                       </button>
                     </div>
+                    {manualPayMethod === 'Cash' && (
+                      <input
+                        type="text"
+                        value={cashCollectedBy}
+                        onChange={(e) => setCashCollectedBy(e.target.value)}
+                        placeholder="Cash collected by (name)"
+                        className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                      />
+                    )}
                     <button
                       type="button"
                       disabled={cancelPayBusy}

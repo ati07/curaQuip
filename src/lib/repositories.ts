@@ -465,7 +465,7 @@ export const orderRepo = {
 
   async markPaidManual(
     id: string,
-    { method, amount }: { method: string; amount: number }
+    { method, amount, cashCollectedBy }: { method: string; amount: number; cashCollectedBy?: string }
   ): Promise<Order | null> {
     const existing = await prisma.order.findUnique({ where: { id } });
     if (!existing) return null;
@@ -474,6 +474,7 @@ export const orderRepo = {
     order.paymentStatus = 'Paid';
     order.paymentLinkStatus = 'Paid';
     order.paymentMethod = method as Order['paymentMethod'];
+    if (cashCollectedBy) order.cashCollectedBy = cashCollectedBy;
     order.updatedAt = new Date().toISOString();
     await prisma.order.update({ where: { id }, data: { paymentStatus: 'Paid', data: json(order) } });
     return order;
@@ -657,7 +658,7 @@ export const rentalRepo = {
 
   async markPaidManual(
     id: string,
-    { method, amount }: { method: string; amount: number }
+    { method, amount, cashCollectedBy }: { method: string; amount: number; cashCollectedBy?: string }
   ): Promise<RentalRecord | null> {
     const existing = await prisma.rental.findUnique({ where: { id } });
     if (!existing) return null;
@@ -667,6 +668,7 @@ export const rentalRepo = {
     record.paymentMethod = method;
     record.paymentAmount = amount;
     record.paidAt = new Date().toISOString();
+    if (cashCollectedBy) record.cashCollectedBy = cashCollectedBy;
     await prisma.rental.update({ where: { id }, data: { data: json(record) } });
     return record;
   },
@@ -1211,7 +1213,7 @@ export const repairRepo = {
 
   async markPaidManual(
     id: string,
-    { method, amount }: { method: string; amount: number }
+    { method, amount, cashCollectedBy }: { method: string; amount: number; cashCollectedBy?: string }
   ): Promise<RepairRequest | null> {
     const existing = await prisma.repairRequest.findUnique({ where: { id } });
     if (!existing) return null;
@@ -1222,6 +1224,7 @@ export const repairRepo = {
     repair.paymentAmount = amount;
     repair.paidAt = new Date().toISOString();
     repair.updatedAt = repair.paidAt;
+    if (cashCollectedBy) repair.cashCollectedBy = cashCollectedBy;
     await prisma.repairRequest.update({ where: { id }, data: { data: json(repair) } });
     return repair;
   },

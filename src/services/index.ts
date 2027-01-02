@@ -174,8 +174,8 @@ export const OrderService = {
     );
   },
 
-  async markPaid(id: string, method: string, amount: number): Promise<Order | null> {
-    return apiSend<Order | null>(`/api/orders/${id}/mark-paid`, 'POST', { method, amount });
+  async markPaid(id: string, method: string, amount: number, cashCollectedBy?: string): Promise<Order | null> {
+    return apiSend<Order | null>(`/api/orders/${id}/mark-paid`, 'POST', { method, amount, cashCollectedBy });
   },
 
   async cancelPayment(id: string): Promise<Order | null> {
@@ -255,8 +255,8 @@ export const RentalService = {
     return apiSend<{ shortUrl: string; status: string }>(`/api/rentals/${id}/payment-link`, 'POST', { amountRupees });
   },
 
-  async markPaid(id: string, method: string, amount: number): Promise<RentalRecord | null> {
-    return apiSend<RentalRecord | null>(`/api/rentals/${id}/mark-paid`, 'POST', { method, amount });
+  async markPaid(id: string, method: string, amount: number, cashCollectedBy?: string): Promise<RentalRecord | null> {
+    return apiSend<RentalRecord | null>(`/api/rentals/${id}/mark-paid`, 'POST', { method, amount, cashCollectedBy });
   },
 
   async cancelPayment(id: string): Promise<RentalRecord | null> {
@@ -438,8 +438,8 @@ export const RepairService = {
     return apiSend<{ shortUrl: string; status: string }>(`/api/repairs/${id}/payment-link`, 'POST');
   },
 
-  async markPaid(id: string, method: string, amount: number): Promise<RepairRequest | null> {
-    return apiSend<RepairRequest | null>(`/api/repairs/${id}/mark-paid`, 'POST', { method, amount });
+  async markPaid(id: string, method: string, amount: number, cashCollectedBy?: string): Promise<RepairRequest | null> {
+    return apiSend<RepairRequest | null>(`/api/repairs/${id}/mark-paid`, 'POST', { method, amount, cashCollectedBy });
   },
 
   async cancelPayment(id: string): Promise<RepairRequest | null> {

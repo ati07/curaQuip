@@ -17,9 +17,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const body = await req.json().catch(() => ({}));
   const method = String(body.method || 'Cash');
   const amount = Number(body.amount ?? 0);
+  const cashCollectedBy = body.cashCollectedBy ? String(body.cashCollectedBy) : undefined;
   if (amount <= 0) return NextResponse.json({ error: 'Amount must be greater than zero.' }, { status: 400 });
 
-  const updated = await rentalRepo.markPaidManual(id, { method, amount });
+  const updated = await rentalRepo.markPaidManual(id, { method, amount, cashCollectedBy });
   if (!updated) return NextResponse.json({ error: 'Failed to update.' }, { status: 500 });
 
   const session = await getSession();

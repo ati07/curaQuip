@@ -76,6 +76,7 @@ export default function AdminRepairsPage() {
   const [plinkBusy, setPlinkBusy] = useState(false);
   const [manualPayMethod, setManualPayMethod] = useState('Cash');
   const [manualPayAmount, setManualPayAmount] = useState<number | ''>('');
+  const [cashCollectedBy, setCashCollectedBy] = useState('');
   const [markPaidBusy, setMarkPaidBusy] = useState(false);
   const [cancelPayBusy, setCancelPayBusy] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -233,6 +234,7 @@ export default function AdminRepairsPage() {
     setModalFinalCost(ticket.finalCost || '');
     setModalDeliveryCharge(ticket.deliveryCharge ?? '');
     setManualPayMethod('Cash');
+    setCashCollectedBy('');
     const base = ticket.finalCost ?? ticket.estimatedCost ?? 0;
     setManualPayAmount(base + (ticket.deliveryCharge ?? 0) || '');
   };
@@ -376,7 +378,7 @@ export default function AdminRepairsPage() {
     if (amount <= 0) { showToast('Enter a valid amount.', 'error'); return; }
     setMarkPaidBusy(true);
     try {
-      const updated = await RepairService.markPaid(selectedTicket.id, manualPayMethod, amount);
+      const updated = await RepairService.markPaid(selectedTicket.id, manualPayMethod, amount, manualPayMethod === 'Cash' ? cashCollectedBy || undefined : undefined);
       if (updated) {
         setSelectedTicket(updated);
         await loadRepairs();
@@ -732,15 +734,20 @@ export default function AdminRepairsPage() {
                     {(() => {
                       const ps = r.repairPaymentStatus ?? 'Pending';
                       return (
-                        <span className={`mt-1 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          ps === 'Paid' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                          : ps === 'Cancelled' ? 'bg-slate-700 text-slate-400 border border-slate-600'
-                          : ps === 'Link Sent' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                          : ps === 'Failed' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                          : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                        }`}>
-                          {ps === 'Paid' && r.paymentMethod ? `Paid · ${r.paymentMethod}` : ps}
-                        </span>
+                        <div>
+                          <span className={`mt-1 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            ps === 'Paid' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                            : ps === 'Cancelled' ? 'bg-slate-700 text-slate-400 border border-slate-600'
+                            : ps === 'Link Sent' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                            : ps === 'Failed' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                            : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                          }`}>
+                            {ps === 'Paid' && r.paymentMethod ? `Paid · ${r.paymentMethod}` : ps}
+                          </span>
+                          {ps === 'Paid' && r.cashCollectedBy && (
+                            <div className="text-[10px] text-slate-400 mt-0.5">By: {r.cashCollectedBy}</div>
+                          )}
+                        </div>
                       );
                     })()}
                   </td>
@@ -1482,6 +1489,15 @@ export default function AdminRepairsPage() {
                         {markPaidBusy ? 'Saving…' : 'Mark Paid'}
                       </button>
                     </div>
+                    {manualPayMethod === 'Cash' && (
+                      <input
+                        type="text"
+                        value={cashCollectedBy}
+                        onChange={(e) => setCashCollectedBy(e.target.value)}
+                        placeholder="Cash collected by (name)"
+                        className="w-full py-1.5 px-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                      />
+                    )}
                     <button
                       type="button"
                       disabled={cancelPayBusy}

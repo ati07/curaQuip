@@ -259,6 +259,7 @@ export interface Order {
   paymentLinkId?: string;
   paymentLinkUrl?: string;
   paymentLinkStatus?: 'Unpaid' | 'Pending' | 'Link Sent' | 'Paid' | 'Failed' | 'Cancelled';
+  cashCollectedBy?: string;
   rentalStartDate?: string;
   rentalDuration?: RentalDuration;
   notes?: string;
@@ -316,6 +317,7 @@ export interface RentalRecord {
   paymentLinkUrl?: string;
   razorpayRentalPaymentId?: string;
   paidAt?: string;
+  cashCollectedBy?: string;
   createdAt?: string;
   renewalHistory?: {
     extendedAt: string;
@@ -529,6 +531,7 @@ export interface RepairRequest {
   repairPaymentStatus?: 'Unpaid' | 'Pending' | 'Link Sent' | 'Paid' | 'Failed' | 'Cancelled';
   paymentAmount?: number;
   paymentMethod?: string;
+  cashCollectedBy?: string;
   razorpayPaymentLinkId?: string;
   paymentLinkUrl?: string;
   razorpayRepairPaymentId?: string;

@@ -107,6 +107,7 @@ export default function AdminRentalsPage() {
   const [savingManage, setSavingManage] = useState(false);
   const [plinkBusy, setPlinkBusy] = useState(false);
   const [manualPayMethod, setManualPayMethod] = useState('Cash');
+  const [cashCollectedBy, setCashCollectedBy] = useState('');
   const [markPaidBusy, setMarkPaidBusy] = useState(false);
   const [cancelPayBusy, setCancelPayBusy] = useState(false);
 
@@ -117,6 +118,7 @@ export default function AdminRentalsPage() {
     setManageAmount('');
     setManageRefundAmount(rental.refundAmount ?? '');
     setManualPayMethod('Cash');
+    setCashCollectedBy('');
   };
 
   const handleSaveManage = async () => {
@@ -158,7 +160,7 @@ export default function AdminRentalsPage() {
     if (!manageAmount || Number(manageAmount) <= 0) { showToast('Enter a valid amount.', 'error'); return; }
     setMarkPaidBusy(true);
     try {
-      const updated = await RentalService.markPaid(manageRental.id, manualPayMethod, Number(manageAmount));
+      const updated = await RentalService.markPaid(manageRental.id, manualPayMethod, Number(manageAmount), manualPayMethod === 'Cash' ? cashCollectedBy || undefined : undefined);
       if (updated) {
         setRentals((prev) => prev.map((r) => (r.id === manageRental.id ? updated : r)));
         setManageRental(updated);
@@ -639,17 +641,22 @@ export default function AdminRentalsPage() {
                     const isCancelled = ps === 'Cancelled';
                     const isLinkSent = ps === 'Link Sent';
                     return (
-                      <span className={`mt-1 inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
-                        isPaid ? 'bg-emerald-500/10 text-emerald-400'
-                        : isCancelled ? 'bg-slate-700 text-slate-400'
-                        : isLinkSent ? 'bg-blue-500/10 text-blue-400'
-                        : 'bg-amber-500/10 text-amber-400'
-                      }`}>
-                        {isPaid ? `Paid${rental.paymentMethod ? ` · ${rental.paymentMethod}` : ''}`
-                        : isCancelled ? 'Cancelled'
-                        : isLinkSent ? 'Link Sent'
-                        : 'Pending'}
-                      </span>
+                      <div>
+                        <span className={`mt-1 inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
+                          isPaid ? 'bg-emerald-500/10 text-emerald-400'
+                          : isCancelled ? 'bg-slate-700 text-slate-400'
+                          : isLinkSent ? 'bg-blue-500/10 text-blue-400'
+                          : 'bg-amber-500/10 text-amber-400'
+                        }`}>
+                          {isPaid ? `Paid${rental.paymentMethod ? ` · ${rental.paymentMethod}` : ''}`
+                          : isCancelled ? 'Cancelled'
+                          : isLinkSent ? 'Link Sent'
+                          : 'Pending'}
+                        </span>
+                        {isPaid && rental.cashCollectedBy && (
+                          <div className="text-[10px] text-slate-400 mt-0.5">By: {rental.cashCollectedBy}</div>
+                        )}
+                      </div>
                     );
                   })()}
                 </td>
@@ -962,6 +969,15 @@ export default function AdminRentalsPage() {
                         {markPaidBusy ? 'Saving…' : 'Mark as Paid'}
                       </button>
                     </div>
+                    {manualPayMethod === 'Cash' && (
+                      <input
+                        type="text"
+                        value={cashCollectedBy}
+                        onChange={(e) => setCashCollectedBy(e.target.value)}
+                        placeholder="Cash collected by (name)"
+                        className="w-full py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:border-teal-500 focus:outline-none"
+                      />
+                    )}
                     <button
                       type="button"
                       disabled={cancelPayBusy}
