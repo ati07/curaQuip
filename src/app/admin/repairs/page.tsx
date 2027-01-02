@@ -39,11 +39,16 @@ const STATUS_LIST: RepairStatus[] = [
 
 const PAGE_SIZE = 25;
 
+function localDateStr(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function currentMonthRange() {
   const now = new Date();
-  const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
-  const to   = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
-  return { from, to };
+  return {
+    from: localDateStr(new Date(now.getFullYear(), now.getMonth(), 1)),
+    to:   localDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+  };
 }
 
 export default function AdminRepairsPage() {
